@@ -71,10 +71,44 @@ static int cmp_row(const int *scores, int a_id, int b_id, int col, int asc) {
   return asc ? cmp : -cmp;
 }
 
+static int merge_tmp[ROWS];
+static int g_scores[ROWS];
+static int g_filt[ROWS];
+
+static void stable_merge_sort(const int *scores, int *arr, int n, int col, int asc) {
+  if (n <= 1) return;
+  int *src = arr;
+  int *dst = merge_tmp;
+  for (int width = 1; width < n; width <<= 1) {
+    for (int left = 0; left < n; left += width << 1) {
+      int mid = left + width;
+      if (mid > n) mid = n;
+      int right = left + (width << 1);
+      if (right > n) right = n;
+      int i = left, j = mid, k = left;
+      while (i < mid && j < right) {
+        if (cmp_row(scores, src[j], src[i], col, asc) < 0) {
+          dst[k++] = src[j++];
+        } else {
+          dst[k++] = src[i++];
+        }
+      }
+      while (i < mid) dst[k++] = src[i++];
+      while (j < right) dst[k++] = src[j++];
+    }
+    int *swap = src;
+    src = dst;
+    dst = swap;
+  }
+  if (src != arr) {
+    for (int i = 0; i < n; i++) arr[i] = src[i];
+  }
+}
+
 extern "C" __attribute__((export_name("table_sort_trace")))
 int table_sort_trace() {
-  int scores[ROWS];
-  int filt[ROWS];
+  int *scores = g_scores;
+  int *filt = g_filt;
   unsigned int *results = reinterpret_cast<unsigned int *>(RES_OFFSET);
 
   for (int i = 0; i < ROWS; i++) {
@@ -93,15 +127,7 @@ int table_sort_trace() {
     if (op_type < 0.35) {
       const int col = static_cast<int>(rand_next() * 5.0);
       const int asc = rand_next() > 0.5 ? 1 : 0;
-      for (int i = 1; i < filtered_count; i++) {
-        const int key = filt[i];
-        int j = i - 1;
-        while (j >= 0 && cmp_row(scores, key, filt[j], col, asc) < 0) {
-          filt[j + 1] = filt[j];
-          j--;
-        }
-        filt[j + 1] = key;
-      }
+      stable_merge_sort(scores, filt, filtered_count, col, asc);
       total_sorts++;
     } else if (op_type < 0.70) {
       const int f_idx = static_cast<int>(rand_next() * 6.0);

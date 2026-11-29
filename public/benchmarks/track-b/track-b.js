@@ -85,7 +85,7 @@ function emptyStateNote(summary) {
       All ${esc(String(summary.baselineEngineRows))} engine rows across
       ${esc(String(summary.workloads))} multi-language manifests are Track A baselines:
       one algorithm, byte-identical inputs, no target-specific substitution. Every
-      language is built at a single fixed optimization setting — C and C++ at
+      language is built at a single fixed optimization setting: C and C++ at
       <code>-O3</code>, Rust at <code>-O</code>, AssemblyScript at <code>-O3</code>, and
       Dart with no <code>-O</code> flag, which leaves dart2wasm at its default
       <code>-O1</code>.
@@ -145,16 +145,16 @@ export async function initTrackB(selector) {
     ),
     `</div>`,
     `<p class="notice">
-      <strong>Standalone CLI Reference Scope (Deno 2.9 / V8 — Non-Browser Diagnostic):</strong>
-      Alongside the hand-authored Track B manifest entries below (which run live in your browser), all 45 multi-language kernels have pre-computed <code>-O3 -msimd128 -funroll-loops</code> binaries and 5-dimension runtime profiles captured offline in standalone Deno/V8 on Apple M4 Pro and isolated under <code>/artifacts/autoresearch/</code> so Track A baseline artifacts remain untouched. Standalone CLI evidence is never pooled with browser claims.
-      Inspect <a class="commit-link" href="/docs/autoresearch-log.md">docs/autoresearch-log.md</a> and <a class="commit-link" href="/data/autoresearch-log.v1.json">autoresearch-log.v1.json</a>, or open Group 3 on any benchmark page to re-measure in your browser.
+      <strong>Reference CLI numbers (V8 CLI, non-browser):</strong>
+      Alongside the hand-tuned Track B entries below (which run live in your browser), all 45 multi-language kernels also have pre-built <code>-O3 -msimd128 -funroll-loops</code> binaries and offline timings captured in standalone V8 CLI on Apple M4 Pro under <code>/artifacts/autoresearch/</code>. Track A baselines stay untouched, and CLI timings are never mixed with browser numbers.
+      See <a class="commit-link" href="/docs/autoresearch-log.md">docs/autoresearch-log.md</a> and <a class="commit-link" href="/data/autoresearch-log.v1.json">autoresearch-log.v1.json</a>, or open Group 3 on any benchmark page to measure in your browser.
     </p>`,
   ];
 
   if (s.variantRows === 0) parts.push(emptyStateNote(s));
 
   parts.push(
-    `<table class="data-matrix tb-table">
+    `<div class="table-wrap"><table class="data-matrix tb-table">
       <caption>Track A baselines and Track B variants per workload</caption>
       <thead><tr>
         <th scope="col">Workload</th>
@@ -162,7 +162,7 @@ export async function initTrackB(selector) {
         <th scope="col">Track B variants</th>
       </tr></thead>
       <tbody>${data.workloads.map(row).join("")}</tbody>
-    </table>`,
+    </table></div>`,
   );
 
   if (s.variantRows > 0) {

@@ -1,44 +1,27 @@
 // Real-DOM vdom-diff-patch host for the iframe orchestration bridge.
 //
-// Builds a REAL DOM tree from the frozen 1,000-node fixture, computes the
-// diff (JS or the REAL Wasm kernel /artifacts/vdom-diff-patch/vdom-diff-patch.wasm),
-// applies the 250 patches with real DOM APIs (DOMHostAdapter: createElement /
-// createTextNode / setAttribute / replaceChild / removeChild / appendChild),
-// then serializes the rendered DOM back to canonical HTML and requires it to
-// match the treeB oracle byte-for-byte.
-//
-// Bridge contract: createTodomvcHost() export (shared message validator).
+// Mounts treeA into a real DOM container BEFORE timing, then times ONLY:
+//   1. computeMs: pure VDOM diff (JS createVDOMPatches vs Wasm diffVdomWasmOnly)
+//   2. domApplyMs: DOMHostAdapter.applyPatches(patches) on the live DOM tree
+//   3. layoutMs: synchronous forced style/layout via getBoundingClientRect()
+// Canonical HTML serialization and byte-for-byte treeB verification run AFTER timing.
 
 import {
+  createVDOMPatches,
+  diffVdomWasmOnly,
   DOMHostAdapter,
   generateVDOMFixture,
-  runVdomJS,
-  runVdomWasm,
   serializeVDOMToCanonicalHTML,
 } from "/benchmarks/vdom-diff-patch-demo/engine.js";
+import {
+  forceStyleAndLayout,
+  runMeasuredTargetLoop,
+  selectSupportedTargets,
+} from "/dom-hosts/dom-host-utils.js";
 
 const WORKLOAD = "vdom-diff-patch-demo";
 const WASM_URL = "/artifacts/vdom-diff-patch/vdom-diff-patch.wasm";
-
-function median(values) {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
-}
-
-function statsFor(runs) {
-  if (!runs || runs.length === 0) return null;
-  const sorted = [...runs].sort((a, b) => a - b);
-  return {
-    coldMs: runs[0],
-    warmMedianMs: median(runs),
-    minMs: sorted[0],
-    maxMs: sorted[sorted.length - 1],
-    // The parent computes confidence intervals from these; a median alone
-    // cannot say whether a difference was measured or observed once.
-    samples: sorted,
-  };
-}
+const SUPPORTED_TARGETS = ["js", "wasm"];
 
 async function fetchWasm() {
   const response = await fetch(WASM_URL, { credentials: "omit", cache: "no-store" });
@@ -46,11 +29,9 @@ async function fetchWasm() {
   return await WebAssembly.instantiate(await WebAssembly.compile(await response.arrayBuffer()), {});
 }
 
-/** Serialize the REAL rendered DOM back to the canonical HTML format
- * (k-attrs sorted, then data-key; text nodes verbatim; input self-closes). */
-function serializeRenderedDom(mount) {
+export function serializeRenderedDom(mount) {
   const render = (el) => {
-    if (el.nodeType === Node.TEXT_NODE) return el.data;
+    if (el.nodeType === 3) return el.data ?? el.textContent ?? "";
     const tag = el.tagName.toLowerCase();
     const kAttrs = el.getAttributeNames()
       .filter((name) => name.startsWith("k"))
@@ -67,7 +48,9 @@ function serializeRenderedDom(mount) {
 
 export function createTodomvcHost() {
   return {
+    supportedTargets: SUPPORTED_TARGETS,
     run: async ({ iterations = 30, targets = ["js", "wasm"], onProgress = () => {} }) => {
+      const { targets: activeTargets, skipped } = selectSupportedTargets(targets, SUPPORTED_TARGETS);
       const fixture = generateVDOMFixture();
       const canonicalHtml = serializeVDOMToCanonicalHTML(fixture.treeB);
 
@@ -80,17 +63,13 @@ export function createTodomvcHost() {
       section.style.borderRadius = "6px";
       section.style.background = "#101014";
       const heading = document.createElement("h2");
-      heading.textContent =
-        "Real DOM tree (under test — frozen 1,000-node fixture, 250 diff patches)";
+      heading.textContent = "Real DOM tree (1,000-node fixture, 250 diff patches)";
       heading.style.margin = "0 0 8px";
       heading.style.fontSize = "13px";
       heading.style.color = "#bcd";
       const note = document.createElement("p");
       note.textContent =
-        "The diff is computed by the JS model or the REAL Wasm kernel; the rendered " +
-        "DOM is driven with real DOM APIs (createElement/createTextNode/setAttribute/" +
-        "replaceChild/removeChild/appendChild) and serialized back to canonical HTML " +
-        "which must match the treeB oracle byte-for-byte.";
+        "Initial treeA is mounted before timing; each pass times pure VDOM diffing (JS vs Wasm), real DOM patch application, and forced layout, then checks rendered HTML byte-for-byte against treeB.";
       note.style.margin = "0 0 10px";
       note.style.fontSize = "11px";
       note.style.color = "#89a";
@@ -105,62 +84,71 @@ export function createTodomvcHost() {
       section.append(heading, note, mount);
       document.querySelector("#main")?.prepend(section);
 
-      const wasmInstance = targets.includes("wasm") ? await fetchWasm() : null;
+      const wasmInstance = activeTargets.includes("wasm") ? await fetchWasm() : null;
 
-      const measuredPass = async (target, { keep = false } = {}) => {
-        try {
-          const t0 = performance.now();
-          let patches;
-          if (target === "wasm") {
-            const result = await runVdomWasm(fixture, wasmInstance);
-            patches = result.patches;
-          } else {
-            const result = await runVdomJS(fixture);
-            patches = result.patches;
-          }
-          // Real DOM application
-          const host = new DOMHostAdapter(document, mount);
-          host.createTree(fixture.treeA);
-          host.applyPatches(patches);
-          const renderedHtml = serializeRenderedDom(mount);
-          const ms = performance.now() - t0;
-          if (!keep) mount.replaceChildren();
-          const ok = renderedHtml === canonicalHtml;
-          return {
-            ms,
-            domOps: host.domMutations,
-            verified: {
-              ok,
-              firstBad: ok
-                ? ""
-                : `rendered DOM != oracle (${renderedHtml.length} vs ${canonicalHtml.length} chars)`,
-            },
-            renderedHtml,
-          };
-        } catch (error) {
-          throw new Error(
-            `${target} host pass failed: ${error instanceof Error ? error.stack : String(error)}`,
-          );
+      const runPass = (target, { keep = false } = {}) => {
+        if (target !== "js" && target !== "wasm") {
+          throw new Error(`Unsupported target for ${WORKLOAD}: ${target}`);
         }
+        // Setup initial rendered treeA BEFORE the timed window (fair VDOM update benchmark).
+        mount.replaceChildren();
+        const host = new DOMHostAdapter(document, mount);
+        host.createTree(fixture.treeA);
+
+        const t0 = performance.now();
+        const { patches } = target === "wasm"
+          ? diffVdomWasmOnly(fixture, wasmInstance)
+          : createVDOMPatches(fixture.treeA, fixture.treeB);
+        const tComputeEnd = performance.now();
+        host.applyPatches(patches);
+        const tApplyEnd = performance.now();
+        const layoutMs = forceStyleAndLayout(mount);
+        const tEnd = performance.now();
+
+        // Oracle verification runs AFTER timing so serialization never pollutes benchmark time.
+        const renderedHtml = serializeRenderedDom(mount);
+        if (!keep) mount.replaceChildren();
+        const ok = renderedHtml === canonicalHtml;
+        return {
+          ms: tEnd - t0,
+          phases: {
+            computeMs: tComputeEnd - t0,
+            domApplyMs: tApplyEnd - tComputeEnd,
+            layoutMs,
+          },
+          domOps: host.domMutations,
+          verified: {
+            ok,
+            firstBad: ok
+              ? ""
+              : `rendered DOM != oracle (${renderedHtml.length} vs ${canonicalHtml.length} chars)`,
+          },
+        };
       };
 
       const perTarget = {};
-      for (const target of targets) {
-        await measuredPass(target);
-        const runs = [];
-        for (let iteration = 1; iteration <= iterations; iteration++) {
-          const isLast = iteration === iterations && target === targets[targets.length - 1];
-          const { ms, verified } = await measuredPass(target, { keep: isLast });
-          if (!verified.ok) {
-            throw new Error(`real-DOM verification failed (${target}): ${verified.firstBad}`);
-          }
-          runs.push(ms);
-          onProgress({ target, iteration, total: iterations });
-        }
-        perTarget[target] = statsFor(runs);
+      for (let idx = 0; idx < activeTargets.length; idx++) {
+        const target = activeTargets[idx];
+        perTarget[target] = await runMeasuredTargetLoop({
+          target,
+          iterations,
+          isLastTarget: idx === activeTargets.length - 1,
+          runPass,
+          onProgress,
+        });
       }
 
-      return { perTarget, detail: { workload: WORKLOAD, iterations, domMutations: 250 } };
+      return {
+        perTarget,
+        detail: {
+          workload: WORKLOAD,
+          iterations,
+          domMutations: 250,
+          skippedTargets: skipped,
+          note:
+            "treeA mount and post-pass HTML serialization run outside the timer; no MemoryHostAdapter or SHA-256 hashing happens inside the timed real-DOM pass.",
+        },
+      };
     },
   };
 }

@@ -12,6 +12,26 @@ const MLP_Y_OFF = MLP_SCRATCH_B_OFF + MLP_BATCH * WIDTH * 4;
 let running = false;
 let token = 0;
 
+function parseTargets(target) {
+  const normalized = String(target || "both").toLowerCase();
+  if (normalized === "both" || normalized === "all") return { runJs: true, runWasm: true };
+  if (normalized === "js" || normalized === "javascript" || normalized.startsWith("js-")) {
+    return { runJs: true, runWasm: false };
+  }
+  if (normalized === "wasm" || normalized.startsWith("wasm")) {
+    return { runJs: false, runWasm: true };
+  }
+  throw new Error(`Unsupported target for ml-dense-mlp: ${target}`);
+}
+
+async function sha256Layers(layers) {
+  const combined = new Float32Array(layers.length * LAYER_LEN);
+  for (let i = 0; i < layers.length; i++) combined.set(layers[i], i * LAYER_LEN);
+  const bytes = new Uint8Array(combined.buffer, combined.byteOffset, combined.byteLength);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 self.onmessage = async (event) => {
   const msg = event.data;
   if (msg.type === "run" && !running) {
@@ -93,14 +113,16 @@ async function runMlp(runToken, target, mode) {
   post("phase", { message: "Generating input..." });
   const { x, w, bias } = mlp.generateInput();
 
+  const { runJs, runWasm } = parseTargets(target);
   const results = {};
+  let outputSha256 = null;
 
   // Layer outputs declared at function scope so both JS and Wasm paths can access them
   let jsLayerOutputs = null;
   let wasmLayerOutputs = null;
 
   // JS: collect per-layer outputs for all-9-layer validation
-  if (target === "both" || target === "js") {
+  if (runJs) {
     if (myToken !== token) return;
     post("phase", { message: "Running JS MLP (all 9 layers)..." });
     const scratchA = new Float32Array(LAYER_LEN);
@@ -135,6 +157,8 @@ async function runMlp(runToken, target, mode) {
       jsMaxDev = Math.max(jsMaxDev, v.maxDev);
       jsTotalViolations += v.violations;
     }
+    const jsSha256 = await sha256Layers(jsLayerOutputs);
+    outputSha256 = jsSha256;
     post("phase", {
       message: `JS: ${jsMs.toFixed(2)}ms, all-9-layer max dev ${
         jsMaxDev.toExponential(3)
@@ -144,13 +168,14 @@ async function runMlp(runToken, target, mode) {
       ms: jsMs.toFixed(2),
       maxDeviation: jsMaxDev.toExponential(3),
       boundViolations: jsTotalViolations,
+      outputSha256: jsSha256,
     };
     if (jsTotalViolations > 0) {
       throw new Error(`JS has ${jsTotalViolations} bound violations across 9 layers`);
     }
   }
 
-  if (target === "both" || target === "wasm") {
+  if (runWasm) {
     if (myToken !== token) return;
     post("phase", { message: "Running Wasm MLP (all 9 layers)..." });
     const mod = await WebAssembly.compile(wasmBytes);
@@ -192,6 +217,8 @@ async function runMlp(runToken, target, mode) {
       wasmMaxDev = Math.max(wasmMaxDev, v.maxDev);
       wasmTotalViolations += v.violations;
     }
+    const wasmSha256 = await sha256Layers(wasmLayerOutputs);
+    outputSha256 = wasmSha256;
     post("phase", {
       message: `Wasm: ${wasmMs.toFixed(2)}ms, all-9-layer max dev ${
         wasmMaxDev.toExponential(3)
@@ -201,6 +228,7 @@ async function runMlp(runToken, target, mode) {
       ms: wasmMs.toFixed(2),
       maxDeviation: wasmMaxDev.toExponential(3),
       boundViolations: wasmTotalViolations,
+      outputSha256: wasmSha256,
     };
     if (wasmTotalViolations > 0) {
       throw new Error(`Wasm has ${wasmTotalViolations} bound violations across 9 layers`);
@@ -231,6 +259,7 @@ async function runMlp(runToken, target, mode) {
   post("result", {
     passed: true,
     outputElements: LAYERS * LAYER_LEN, // ALL 9 layers
+    outputSha256,
     layers: LAYERS,
     jsCounters,
     wasmCounters,

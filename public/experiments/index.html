@@ -5,102 +5,129 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="Frozen M1 Chrome sum-u32 experiment, stopping contract, and suite experimental architecture.">
-    <title>Experiments &amp; Preregistration · Wasm vs JavaScript</title>
+      content="Preregistered repeated cold and warm Chrome launch protocol, stopping rules, and pinned artifacts for sum-u32.">
+    <title>Experiment Protocol · Wasm vs JavaScript</title>
     <link rel="stylesheet" href="/styles.css">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   </head>
   <body>
-    <a class="skip" href="#main">Skip to experiment</a>
+    <a class="skip" href="#main">Skip to main content</a>
     <header class="masthead">
-      <a class="brand" href="/">Wasm vs JavaScript benchmark</a>
-      <a href="/benchmarks/">Browse Catalog</a>
-      <a href="/methodology/">Methodology</a>
-      <a href="/benchmarks/track-b/">Track B</a>
-      <a href="/coverage/">Coverage</a>
-      <a href="/results/">Results</a>
-      <strong>experiment</strong>
-      <a href="/evidence/">Evidence</a>
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/" aria-current="page">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
     </header>
     <main id="main">
       <section class="hero compact">
-        <p class="eyebrow">M1 · frozen before collection</p>
+        <p class="eyebrow">Preregistered Protocol</p>
         <h1>Repeated cold and warm Chrome launches</h1>
-        <p
-          class="notice"><strong>Corpus status: not collected.</strong> This preregistration fixes the schedule, stopping rule, Chrome build, cache strata, source hashes, failure accounting, and permit envelope. The published envelope grants no browser authorization.</p>
-        <p><a class="button-link" href="/experiments/m1-chrome-sum-u32-v1.json">Open the machine-readable experiment</a></p>
+        <p class="lede">
+          Running benchmarks in an existing browser tab is fast for exploring, but warm caches and
+          shared processes add noise. This page defines the fixed fresh-launch Chrome protocol used
+          before publishing formal timing claims.
+        </p>
+        <p class="notice">
+          <strong>Status: not yet collected.</strong> This protocol pins the Chrome build, cold vs
+          warm cache states, source hashes, failure handling, and stopping rule ahead of time.
+        </p>
+        <p><a class="button-link" href="/experiments/m1-chrome-sum-u32-v1.json">Open protocol JSON</a></p>
       </section>
 
       <section aria-labelledby="pinned-artifacts-title">
-        <h2 id="pinned-artifacts-title">Pinned M1 artifacts, sources, and binaries</h2>
-        <p>The controlled <code>sum-u32</code> experiment pins exact source implementations, build recipes, and binary hashes:</p>
+        <h2 id="pinned-artifacts-title">Pinned calibration artifacts (sum-u32)</h2>
+        <p>The initial calibration protocol pins exact source files, build commands, and binary hashes for <code>sum-u32</code>:</p>
         <ul>
-          <li><strong>Machine-readable experiment:</strong> <a class="commit-link" href="/experiments/m1-chrome-sum-u32-v1.json">m1-chrome-sum-u32-v1.json</a></li>
+          <li><strong>Protocol definition:</strong> <a class="commit-link" href="/experiments/m1-chrome-sum-u32-v1.json">m1-chrome-sum-u32-v1.json</a></li>
           <li><strong>Build manifest:</strong> <a class="commit-link" href="/artifacts/sum-u32/build-manifest.json">build-manifest.json</a></li>
-          <li><strong>JavaScript baseline source:</strong> <a class="commit-link" href="/benchmarks/sum-u32/workload.js">workload.js</a></li>
+          <li><strong>JavaScript baseline:</strong> <a class="commit-link" href="/benchmarks/sum-u32/workload.js">workload.js</a></li>
           <li><strong>Raw WAT source (Track A):</strong> <a class="commit-link" href="/benchmarks/multilang-wasm/sum_u32.wat">sum_u32.wat</a></li>
           <li><strong>Raw WAT SIMD source (Track B):</strong> <a class="commit-link" href="/benchmarks/multilang-wasm/sum_u32_simd.wat">sum_u32_simd.wat</a></li>
-          <li><strong>Compiled WebAssembly binary:</strong> <a class="commit-link" href="/artifacts/sum-u32/sum-u32.wasm">sum-u32.wasm (96 B)</a></li>
-          <li><strong>Interactive runner:</strong> <a href="/benchmarks/sum-u32/">sum-u32 benchmark page</a></li>
+          <li><strong>Compiled Wasm binary:</strong> <a class="commit-link" href="/artifacts/sum-u32/sum-u32.wasm">sum-u32.wasm (96 B)</a></li>
+          <li><strong>Interactive benchmark:</strong> <a href="/benchmarks/sum-u32/">sum-u32 page</a></li>
         </ul>
       </section>
 
       <section aria-labelledby="denominator-title">
-        <h2 id="denominator-title">Fixed denominator</h2>
+        <h2 id="denominator-title">Launch budget</h2>
         <dl class="metric-grid">
           <div>
-            <dt>Cache strata</dt>
-            <dd>Cold and warm, never pooled</dd>
+            <dt>Cache states</dt>
+            <dd>Cold and warm, kept separate</dd>
           </div>
           <div>
-            <dt>Minimum</dt>
-            <dd>20 committed pairs before analysis</dd>
+            <dt>Minimum pairs</dt>
+            <dd>20 valid pairs before checking precision</dd>
           </div>
           <div>
-            <dt>Fixed cap</dt>
-            <dd>60 attempted launches per stratum</dd>
+            <dt>Per-state cap</dt>
+            <dd>60 launch attempts each</dd>
           </div>
           <div>
-            <dt>Maximum envelope</dt>
-            <dd>120 owned Chrome launches</dd>
+            <dt>Total cap</dt>
+            <dd>120 fresh Chrome launches</dd>
           </div>
         </dl>
-        <p>Each fresh launch measures both exact variants in a balanced order. A pair enters timing summaries only when both records pass output, fixed-work, source/artifact, cache, provenance, and cleanup checks. Partial pairs, failed launches, and blocked launches stay in the denominator; they supply no timing pair and receive no substitute or automatic retry.</p>
+        <p>
+          Each fresh launch runs both JS and Wasm in balanced order. A pair enters the timing
+          summary only if both targets pass output, fixed-work, hash, cache, and cleanup checks.
+          Failed or partial launches stay counted in the total attempts and are never silently
+          retried or replaced.
+        </p>
       </section>
 
       <section aria-labelledby="stopping-title">
-        <h2 id="stopping-title">Stopping and uncertainty</h2>
-        <p>Precision is checked after 20, 30, 40, 50, and 60 attempts in each stratum, provided at least 20 pairs have committed. Every checkpoint uses a two-sided exact distribution-free sign/order-statistic interval for the median paired log ratio at alpha 0.01. Bonferroni assigns the family-wise alpha of 0.05 across the five checks. For an even sample count, the point estimate averages the two central values.</p>
-        <p>The stratum stops once the finite interval has multiplicative half-width at most 3%. At 60 attempts, its state becomes <strong>precision-met</strong> or <strong>cap-inconclusive</strong>; the latter also applies when failures leave fewer than 20 committed pairs. A deterministic 10,000-resample bootstrap of per-launch paired log ratios supplies descriptive sensitivity. It does not control confidence or stopping, and it rejects absolute differences and target medians as inputs.</p>
+        <h2 id="stopping-title">Stopping rule and intervals</h2>
+        <p>
+          Precision is checked after 20, 30, 40, 50, and 60 attempts per cache state once at least
+          20 valid pairs exist. Each check computes a two-sided distribution-free order-statistic
+          interval for the median paired log ratio at alpha = 0.01 (Bonferroni-adjusted to 0.05
+          across the five checks).
+        </p>
+        <p>
+          Collection stops early if the interval half-width drops to 3% or less. At 60 attempts,
+          the state is marked either <strong>precision-met</strong> or
+          <strong>cap-inconclusive</strong>. A deterministic 10,000-resample bootstrap of paired
+          log ratios provides a secondary check without changing the stopping rule.
+        </p>
       </section>
 
       <section aria-labelledby="scope-title">
-        <h2 id="scope-title">Exact scope</h2>
+        <h2 id="scope-title">Environment controls</h2>
         <ul>
-          <li>Google Chrome for Testing 150.0.7871.24 with exact binary SHA-256 and ordinary cache enabled.</li>
-          <li>Exact local origin, source commit, benchmark, build manifest, input, oracle, JavaScript, and Wasm hashes.</li>
-          <li>Cold profiles have no priming, Service Worker, or origin storage; warm profiles prime only the three exact assets.</li>
-          <li>Headline launches are uninstrumented: no profiler, trace, heap snapshot, forced GC, or memory polling.</li>
-          <li>CDP, process-memory, tiering, and heap diagnostics require separate launches and a separate permit; they cannot enter headline cells.</li>
-          <li>Unavailable evidence remains typed with a reason and is never changed to numeric zero.</li>
+          <li>Pinned Google Chrome for Testing 150.0.7871.24 binary verified by SHA-256.</li>
+          <li>Pinned source commit, input fixture, oracle, JavaScript, and Wasm hashes.</li>
+          <li>Cold profiles start completely empty (no priming, no Service Worker, no storage); warm profiles prime only the exact benchmark assets once.</li>
+          <li>Headline launches run uninstrumented (no profiler, tracing, heap snapshots, or forced GC).</li>
+          <li>Memory, tiering, and heap diagnostics run in separate launches and never enter headline tables.</li>
+          <li>Unavailable metrics keep an explicit reason instead of recording zero.</li>
         </ul>
       </section>
 
-      <section aria-labelledby="boundary-title">
-        <h2 id="boundary-title">Authorization boundary</h2>
-        <p>The JSON contains a <code>template-only-not-consumed</code> envelope bound to the experiment, origin, Chrome version and hash, deadline, operation, and 60-launch cap per stratum. Collection requires a separate permit tied to Paul’s explicit request, and the collector consumes that permit atomically. Publishing this page consumes nothing and starts no browser.</p>
-      </section>
-
       <section aria-labelledby="suite-experiments-title">
-        <h2
-          id="suite-experiments-title">Suite-wide experimental architecture (49 demos across 38 workloads)</h2>
-        <p>In addition to the frozen M1 single-workload preregistration, the benchmark suite evaluates 49 runnable in-browser demos across 38 catalog workloads under three controlled progression stages and three strictly isolated measurement scopes (see <a href="/methodology/">methodology</a>):</p>
+        <h2 id="suite-experiments-title">How the full 48-benchmark suite is organized</h2>
+        <p>
+          Beyond the single-workload Chrome launch protocol above, the interactive suite runs 48
+          benchmarks directly in your browser across three comparison groups and four isolated
+          scopes (see <a href="/methodology/">Methodology</a>):
+        </p>
         <ol>
-          <li><strong>Group 1 — Core Baseline (JavaScript vs Raw WAT):</strong> First-principles comparison between handwritten JavaScript and handwritten WebAssembly bytecode text before compiler transformations.</li>
-          <li><strong>Group 2 — Multi-Language Comparison (Track A Controlled):</strong> Identical algorithms implemented across compiled language toolchains (C, C++, Rust, AssemblyScript, and Dart with WasmGC or typed memory).</li>
-          <li><strong>Group 3 — Idiomatic &amp; Hardware Optimizations (Track B):</strong> Specialized optimizations including 128-bit SIMD vectorization and cache blocking, evaluated against each target's own baseline alongside local exploratory experiments.</li>
+          <li><strong>Group 1 (JS vs Raw WAT):</strong> Direct comparison between JavaScript and handwritten WebAssembly text before compiler optimizations.</li>
+          <li><strong>Group 2 (Track A: Controlled Compilers):</strong> Identical algorithms across C, C++, Rust, AssemblyScript, and Dart/WasmGC.</li>
+          <li><strong>Group 3 (Track B: SIMD &amp; Tuned):</strong> Target-specific optimizations like SIMD128 and loop tiling, compared only against that same language's Track A baseline.</li>
         </ol>
-        <p>Each workload separates measurements into <strong>Kernel compute</strong> (bare in-memory loop on pre-instantiated engines), <strong>Task pipeline</strong> (worker dispatch, serialization, and oracle verification), and <strong>Real-DOM journey</strong> (driving real DOM nodes in an inspectable iframe stage).</p>
+        <p>
+          Every benchmark separates <strong>Delivery</strong>, <strong>Kernel compute</strong>,
+          <strong>Task pipeline</strong>, and (for the 11 UI workloads)
+          <strong>Real-DOM journey</strong> timings.
+        </p>
       </section>
     </main>
   </body>

@@ -1,7 +1,6 @@
 // Real-DOM form-validation host for the iframe orchestration bridge.
-// Renders a REAL form (10 inputs + per-rule error messages) and applies the
-// frozen 240-action trace with real DOM APIs (input.value, error display),
-// per target: "js" vs "wasm" (REAL kernel).
+// Renders 10 labelled inputs + ARIA invalid states + per-rule alert messages and
+// applies the 240-action trace (including invalid email inputs so all 5 rules fire).
 
 import {
   generateFormActions,
@@ -10,33 +9,17 @@ import {
   runFormValidationJSSteps,
   runFormValidationWasmSteps,
 } from "/benchmarks/dom-dependent-form-validation/engine.js";
+import { runMeasuredTargetLoop, selectSupportedTargets } from "/dom-hosts/dom-host-utils.js";
 
 const WORKLOAD = "dom-dependent-form-validation";
-
-function median(values) {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
-}
-
-function statsFor(runs) {
-  if (!runs || runs.length === 0) return null;
-  const sorted = [...runs].sort((a, b) => a - b);
-  return {
-    coldMs: runs[0],
-    warmMedianMs: median(runs),
-    minMs: sorted[0],
-    maxMs: sorted[sorted.length - 1],
-    // The parent computes confidence intervals from these; a median alone
-    // cannot say whether a difference was measured or observed once.
-    samples: sorted,
-  };
-}
+const SUPPORTED_TARGETS = ["js", "wasm"];
 
 export function createTodomvcHost() {
   return {
+    supportedTargets: SUPPORTED_TARGETS,
     run: async ({ iterations = 30, targets = ["js", "wasm"], onProgress = () => {} }) => {
-      const actions = generateFormActions();
+      const { targets: activeTargets, skipped } = selectSupportedTargets(targets, SUPPORTED_TARGETS);
+      const actions = generateFormActions({ includeInvalidEmails: true });
 
       const section = document.createElement("section");
       section.id = "wvj-todomvc-host";
@@ -47,15 +30,13 @@ export function createTodomvcHost() {
       section.style.borderRadius = "6px";
       section.style.background = "#101014";
       const heading = document.createElement("h2");
-      heading.textContent =
-        "Real DOM form (under test — frozen 240-op input/blur validation trace)";
+      heading.textContent = "Real DOM form (240-op input and blur validation trace)";
       heading.style.margin = "0 0 8px";
       heading.style.fontSize = "13px";
       heading.style.color = "#bcd";
       const note = document.createElement("p");
       note.textContent =
-        "10 dependent fields · every action sets input.value and toggles per-rule " +
-        "error messages with real DOM APIs.";
+        "10 dependent fields: every step updates input.value, aria-invalid, and role=alert error banners via real DOM APIs, exercising all 5 validation rules.";
       note.style.margin = "0 0 10px";
       note.style.fontSize = "11px";
       note.style.color = "#89a";
@@ -64,44 +45,52 @@ export function createTodomvcHost() {
       section.append(heading, note, container);
       document.querySelector("#main")?.prepend(section);
 
-      const wasmInstance = targets.includes("wasm") ? await instantiateFormValidateWasm() : null;
+      const wasmInstance = activeTargets.includes("wasm")
+        ? await instantiateFormValidateWasm()
+        : null;
 
-      const measuredPass = async (target, { keep = false } = {}) => {
+      const runPass = (target, { keep = false } = {}) => {
         if (target === "wasm") {
-          return await runFormDomTraceOnce({
+          return runFormDomTraceOnce({
             actions,
             computeSteps: () => runFormValidationWasmSteps(actions, wasmInstance),
             container,
             keep,
           });
         }
-        return await runFormDomTraceOnce({
-          actions,
-          computeSteps: () => runFormValidationJSSteps(actions),
-          container,
-          keep,
-        });
+        if (target === "js") {
+          return runFormDomTraceOnce({
+            actions,
+            computeSteps: () => runFormValidationJSSteps(actions),
+            container,
+            keep,
+          });
+        }
+        throw new Error(`Unsupported target for ${WORKLOAD}: ${target}`);
       };
 
       const perTarget = {};
-      for (const target of targets) {
-        await measuredPass(target);
-        const runs = [];
-        for (let iteration = 1; iteration <= iterations; iteration++) {
-          const isLast = iteration === iterations && target === targets[targets.length - 1];
-          const { ms, verified } = await measuredPass(target, { keep: isLast });
-          if (!verified.ok) {
-            throw new Error(
-              `real-DOM verification failed (${target}): ${JSON.stringify(verified)}`,
-            );
-          }
-          runs.push(ms);
-          onProgress({ target, iteration, total: iterations });
-        }
-        perTarget[target] = statsFor(runs);
+      for (let idx = 0; idx < activeTargets.length; idx++) {
+        const target = activeTargets[idx];
+        perTarget[target] = await runMeasuredTargetLoop({
+          target,
+          iterations,
+          isLastTarget: idx === activeTargets.length - 1,
+          runPass,
+          onProgress,
+        });
       }
 
-      return { perTarget, detail: { workload: WORKLOAD, iterations, actions: actions.length } };
+      return {
+        perTarget,
+        detail: {
+          workload: WORKLOAD,
+          iterations,
+          actions: actions.length,
+          skippedTargets: skipped,
+          note: "Wasm zeroes field memory at the start of every run; every pass verifies all 10 input values, aria-invalid attributes, and error masks.",
+        },
+      };
     },
   };
 }

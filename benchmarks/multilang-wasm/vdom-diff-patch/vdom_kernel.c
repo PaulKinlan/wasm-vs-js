@@ -52,10 +52,14 @@ static i16 A_textId[NODE_COUNT];
 static u16 A_childCount[NODE_COUNT];
 static u16 A_children[NODE_COUNT][MAX_CHILDREN];
 
-// per-node mutation flags (treeB derived from treeA + these flags)
-static u8 has_reorder[NODE_COUNT];
-static u8 has_attr[NODE_COUNT];
-static u8 has_text[NODE_COUNT];
+// ---- tree B storage (explicitly materialized and diffed against tree A) ----
+static i16 B_tag[NODE_COUNT];
+static i16 B_key[NODE_COUNT];
+static i16 B_attrKey[NODE_COUNT];
+static i16 B_attrVal[NODE_COUNT];
+static i16 B_textId[NODE_COUNT];
+static u16 B_childCount[NODE_COUNT];
+static u16 B_children[NODE_COUNT][MAX_CHILDREN];
 
 // scratch lists for filter+shuffle
 static u16 items[NODE_COUNT];
@@ -122,18 +126,17 @@ static void shuffle(int len) {
   }
 }
 
-// filter into items[] then shuffle then copy first `take` into chosen[],
-// then mark flags[] for those ids.
-static int filter_shuffle_mark(int predicate, int take, u8 *flags) {
+// filter into items[] then shuffle then copy first `take` into chosen[].
+static int filter_shuffle(int predicate, int take) {
   int len = 0;
   for (int id = 0; id < NODE_COUNT; id++) {
     int keep = 0;
     if (predicate == 0) { // children.length >= 2
-      keep = (A_childCount[id] >= 2) ? 1 : 0;
+      keep = (B_childCount[id] >= 2) ? 1 : 0;
     } else if (predicate == 1) { // tag !== -1
-      keep = (A_tag[id] != -1) ? 1 : 0;
+      keep = (B_tag[id] != -1) ? 1 : 0;
     } else { // tag === -1
-      keep = (A_tag[id] == -1) ? 1 : 0;
+      keep = (B_tag[id] == -1) ? 1 : 0;
     }
     if (keep) items[len++] = (u16)id;
   }
@@ -141,129 +144,134 @@ static int filter_shuffle_mark(int predicate, int take, u8 *flags) {
   const int limit = take < len ? take : len;
   for (int i = 0; i < limit; i++) {
     chosen[i] = items[i];
-    flags[items[i]] = 1;
   }
   return limit;
 }
 
-// ---- treeB canonical serialization (byte-stream FNV) ---------------------
-// A node's treeB fields are treeA fields with per-flag mutations applied.
-static void mix_treeB_dfs(int id) {
-  const int isText = (A_tag[id] == -1);
-  i16 textId = A_textId[id];
-  i16 attrVal = A_attrVal[id];
-  if (has_text[id] && isText) textId = (i16)(((int)A_textId[id] + 31) % 100);
-  if (has_attr[id] && !isText) attrVal = (i16)(((int)A_attrVal[id] + 17) % 100);
-
-  fnv_mix_u16((u16)id);
-  fnv_mix_i16(A_tag[id]);
-  fnv_mix_i16(A_key[id]);
-  fnv_mix_i16(A_attrKey[id]);
-  fnv_mix_i16(attrVal);
-  fnv_mix_i16(textId);
-  const u16 cc = A_childCount[id];
-  fnv_mix_u16(cc);
-
-  // compute the current child order for treeB (rotate-left first→last if flagged)
-  u16 order[MAX_CHILDREN];
-  for (int c = 0; c < cc; c++) order[c] = A_children[id][c];
-  if (has_reorder[id] && cc >= 2) {
-    const u16 first = order[0];
-    for (int c = 0; c < cc - 1; c++) order[c] = order[c + 1];
-    order[cc - 1] = first;
+static void clone_a_to_b(void) {
+  for (int id = 0; id < NODE_COUNT; id++) {
+    B_tag[id] = A_tag[id];
+    B_key[id] = A_key[id];
+    B_attrKey[id] = A_attrKey[id];
+    B_attrVal[id] = A_attrVal[id];
+    B_textId[id] = A_textId[id];
+    const u16 cc = A_childCount[id];
+    B_childCount[id] = cc;
+    for (int c = 0; c < cc; c++) B_children[id][c] = A_children[id][c];
   }
-  for (int c = 0; c < cc; c++) fnv_mix_u16(order[c]);
-  for (int c = 0; c < cc; c++) mix_treeB_dfs((int)order[c]);
 }
 
-// ---- patch stream FNV (canonicalized order: op 1 → op 2 → op 6, each by id)
-static void mix_patch_stream(void) {
-  // op 1: text updates, one per has_text flagged text node in id order
+// ---- treeB canonical serialization (byte-stream FNV) ---------------------
+static void mix_treeB_dfs(int id) {
+  fnv_mix_u16((u16)id);
+  fnv_mix_i16(B_tag[id]);
+  fnv_mix_i16(B_key[id]);
+  fnv_mix_i16(B_attrKey[id]);
+  fnv_mix_i16(B_attrVal[id]);
+  fnv_mix_i16(B_textId[id]);
+  const u16 cc = B_childCount[id];
+  fnv_mix_u16(cc);
+  for (int c = 0; c < cc; c++) fnv_mix_u16(B_children[id][c]);
+  for (int c = 0; c < cc; c++) mix_treeB_dfs((int)B_children[id][c]);
+}
+
+static int children_differ(int id) {
+  if (A_childCount[id] != B_childCount[id]) return 1;
+  const u16 cc = B_childCount[id];
+  for (int c = 0; c < cc; c++) {
+    if (A_children[id][c] != B_children[id][c]) return 1;
+  }
+  return 0;
+}
+
+// ---- real treeA vs treeB diff + canonical patch stream FNV ---------------
+static void diff_and_mix_patch_stream(u32 *out_op1, u32 *out_op2, u32 *out_op6) {
+  u32 op1 = 0, op2 = 0, op6 = 0;
+  // op 1: text updates (compare treeA[id].textId vs treeB[id].textId)
   for (int id = 0; id < NODE_COUNT; id++) {
-    if (has_text[id] && A_tag[id] == -1) {
-      const i16 newTextId = (i16)(((int)A_textId[id] + 31) % 100);
+    if (B_tag[id] == -1 && A_textId[id] != B_textId[id]) {
+      op1++;
       fnv_mix_byte(1);
-      fnv_mix_u16((u16)id);        // nodeId
-      fnv_mix_i16(newTextId);      // targetId
-      fnv_mix_i16(-1);             // attrKey
-      fnv_mix_i16(-1);             // attrVal
-      fnv_mix_i16(-1);             // index
+      fnv_mix_u16((u16)id);
+      fnv_mix_i16(B_textId[id]);
+      fnv_mix_i16(-1);
+      fnv_mix_i16(-1);
+      fnv_mix_i16(-1);
     }
   }
-  // op 2: attribute set, one per has_attr flagged element in id order
+  // op 2: attribute set (compare treeA vs treeB attrKey/attrVal)
   for (int id = 0; id < NODE_COUNT; id++) {
-    if (has_attr[id] && A_tag[id] != -1) {
-      const i16 newAttrVal = (i16)(((int)A_attrVal[id] + 17) % 100);
+    if (B_tag[id] != -1 && (A_attrKey[id] != B_attrKey[id] || A_attrVal[id] != B_attrVal[id])) {
+      op2++;
       fnv_mix_byte(2);
       fnv_mix_u16((u16)id);
       fnv_mix_i16(-1);
-      fnv_mix_i16(A_attrKey[id]);
-      fnv_mix_i16(newAttrVal);
+      fnv_mix_i16(B_attrKey[id]);
+      fnv_mix_i16(B_attrVal[id]);
       fnv_mix_i16(-1);
     }
   }
-  // op 6: child reorder, one per has_reorder flagged element (id order)
+  // op 6: child reorder (compare treeA children array vs treeB children array)
   for (int id = 0; id < NODE_COUNT; id++) {
-    if (has_reorder[id] && A_childCount[id] >= 2) {
-      const u16 cc = A_childCount[id];
-      // rotate-left order
-      u16 order[MAX_CHILDREN];
-      for (int c = 0; c < cc; c++) order[c] = A_children[id][c];
-      const u16 first = order[0];
-      for (int c = 0; c < cc - 1; c++) order[c] = order[c + 1];
-      order[cc - 1] = first;
+    if (B_tag[id] != -1 && children_differ(id)) {
+      op6++;
+      const u16 cc = B_childCount[id];
       fnv_mix_byte(6);
       fnv_mix_u16((u16)id);
-      fnv_mix_i16((i16)cc);        // targetId = children.length
-      fnv_mix_i16(-1);             // attrKey
-      fnv_mix_i16(-1);             // attrVal
-      fnv_mix_i16((i16)cc);        // index
+      fnv_mix_i16((i16)cc);
+      fnv_mix_i16(-1);
+      fnv_mix_i16(-1);
+      fnv_mix_i16((i16)cc);
       fnv_mix_u16(cc);
-      for (int c = 0; c < cc; c++) fnv_mix_u16(order[c]);
+      for (int c = 0; c < cc; c++) fnv_mix_u16(B_children[id][c]);
     }
   }
+  *out_op1 = op1;
+  *out_op2 = op2;
+  *out_op6 = op6;
 }
 
 __attribute__((export_name("vdom_diff_trace")))
 int vdom_diff_trace(void) {
   u32 *results = (u32 *)RES_OFFSET;
-  for (int i = 0; i < NODE_COUNT; i++) {
-    has_reorder[i] = 0;
-    has_attr[i] = 0;
-    has_text[i] = 0;
-  }
 
-  // Phase 1: generate treeA (advances the prng)
+  // Phase 1: generate treeA and materialize treeB by cloning + mutating
   sm_state = 3976273958ULL;
   generate_tree_a();
+  clone_a_to_b();
 
-  // Phase 2: three shuffle+slice passes (advance the prng in JS fixture order)
-  const int reorder_count = filter_shuffle_mark(0, 100, has_reorder);
-  const int attr_count = filter_shuffle_mark(1, 100, has_attr);
-  const int text_count = filter_shuffle_mark(2, 50, has_text);
-  (void)reorder_count;
-  (void)attr_count;
-  (void)text_count;
-
-  // Phase 3: compute counters + digests. Only element nodes emit op 2/op 6;
-  // only text nodes emit op 1. In the frozen fixture the three sets are
-  // disjoint by construction: text-only nodes (tag=-1) can never appear in
-  // the attribute or reorder lists (both restricted to non-text nodes), so
-  // op1Count + op2Count + op6Count == patchesGenerated.
-  u32 op1 = 0, op2 = 0, op6 = 0;
-  for (int id = 0; id < NODE_COUNT; id++) {
-    if (has_text[id] && A_tag[id] == -1) op1++;
-    if (has_attr[id] && A_tag[id] != -1) op2++;
-    if (has_reorder[id] && A_childCount[id] >= 2) op6++;
+  // Phase 2: apply the 250 frozen edits directly to treeB
+  const int reorder_count = filter_shuffle(0, 100);
+  for (int i = 0; i < reorder_count; i++) {
+    const int id = chosen[i];
+    const u16 cc = B_childCount[id];
+    if (cc >= 2) {
+      const u16 first = B_children[id][0];
+      for (int c = 0; c < cc - 1; c++) B_children[id][c] = B_children[id][c + 1];
+      B_children[id][cc - 1] = first;
+    }
   }
-  const u32 patches = op1 + op2 + op6;
+  const int attr_count = filter_shuffle(1, 100);
+  for (int i = 0; i < attr_count; i++) {
+    const int id = chosen[i];
+    B_attrVal[id] = (i16)(((int)B_attrVal[id] + 17) % 100);
+  }
+  const int text_count = filter_shuffle(2, 50);
+  for (int i = 0; i < text_count; i++) {
+    const int id = chosen[i];
+    B_textId[id] = (i16)(((int)B_textId[id] + 31) % 100);
+  }
 
+  // Phase 3: genuinely diff treeA against treeB and hash both treeB and patches
   fnv_reset();
   mix_treeB_dfs(0);
   const u32 treeB_fnv = fnv_state;
+
+  u32 op1 = 0, op2 = 0, op6 = 0;
   fnv_reset();
-  mix_patch_stream();
+  diff_and_mix_patch_stream(&op1, &op2, &op6);
   const u32 patch_fnv = fnv_state;
+  const u32 patches = op1 + op2 + op6;
 
   results[0] = patches;
   results[1] = op1;

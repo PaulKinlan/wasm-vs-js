@@ -14,6 +14,27 @@ const QUICK_TOUR_SLUGS = [
   "base-dom-todomvc-journey",
 ];
 
+const REAL_DOM_SLUGS = new Set([
+  "base-dom-todomvc-journey",
+  "dom-virtualized-grid-v1",
+  "vdom-diff-patch-demo",
+  "game-dom-tactics-grid",
+  "text-gc-document-edit-v1",
+  "dom-keyed-list-mutation",
+  "dom-nested-tree-mutation",
+  "dom-table-sort-filter-pagination",
+  "dom-dependent-form-validation",
+  "dom-virtualized-scrolling",
+  "dom-grid-movement",
+]);
+
+function escHtml(str) {
+  return String(str ?? "").replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+}
+
 // Every workload card with a multi-language comparison lane: slug -> manifest.
 // Cards absent from this map have no multilang core (vendored/platform/meta).
 const MULTILANG_MANIFESTS = {
@@ -627,7 +648,7 @@ async function loadBenchmarkSourceRegistry() {
 const referenceStore = new Map();
 let referenceSnapshotMeta = null;
 const DEFAULT_REFERENCE_DISCLAIMER =
-  "Viewing offline reference measurements captured in standalone Deno 2.9 / V8 on Apple M4 Pro — never pooled with browser claims. Switch back to Live Browser Runs or click ▶ Quick Tour to measure your own browser.";
+  "Showing offline reference numbers from standalone V8 CLI on Apple M4 Pro. These are kept separate from live browser results. Switch back to Live in this browser or click Quick Tour to run on your own machine.";
 
 PLAYGROUND_WORKLOADS.forEach((cfg) => {
   const arch = classifyWorkloadArchetype(cfg.slug, cfg.category, "");
@@ -668,9 +689,9 @@ async function loadReferenceSnapshot() {
     const snap = await resp.json();
     if (!snap || !Array.isArray(snap.workloads)) return;
     referenceSnapshotMeta = snap.provenance || {
-      scope: snap.scope || "standalone-deno-v8-cli-reference",
+      scope: snap.scope || "standalone-v8-cli-reference",
       cpuModel: snap.cpuModel || "Apple M4 Pro",
-      runtime: snap.runtime || "Deno 2.9.0 / V8 14.9.207.2-rusty",
+      runtime: snap.runtime || "V8 14.9 CLI",
       nonBrowserDisclaimer: snap.nonBrowserDisclaimer || DEFAULT_REFERENCE_DISCLAIMER,
     };
     for (const rec of snap.workloads) {
@@ -689,7 +710,7 @@ async function loadReferenceSnapshot() {
         entry.source = "reference";
         entry.engines = {
           js: {
-            label: "JavaScript (Deno V8 CLI)",
+            label: "JavaScript (V8 CLI)",
             warmMs: kt.jsWarmMs,
             coldMs: kt.jsColdMs ?? null,
             bytes: 0,
@@ -888,7 +909,7 @@ function geomMean(arr) {
 
 function exportOverviewCsv(list, targetEngine, dataSource) {
   const scopeTag = dataSource === "reference"
-    ? "standalone-deno-v8-cli-reference-apple-m4-pro"
+    ? "standalone-v8-cli-reference-apple-m4-pro"
     : "live-browser-tab";
   const headers = [
     "Data_Source_Scope",
@@ -927,14 +948,221 @@ function exportOverviewCsv(list, targetEngine, dataSource) {
   URL.revokeObjectURL(url);
 }
 
+let latestOverviewList = [];
+
+function getSortStateForColumn(colKey) {
+  const s = overviewState.sort;
+  if (colKey === "title") {
+    return s === "title-asc" ? "ascending" : s === "title-desc" ? "descending" : "none";
+  }
+  if (colKey === "category") return s === "category-asc" ? "ascending" : "none";
+  if (colKey === "js") {
+    return s === "js-asc" ? "ascending" : s === "js-desc" ? "descending" : "none";
+  }
+  if (colKey === "wasm") {
+    return s === "wasm-asc" ? "ascending" : s === "wasm-desc" ? "descending" : "none";
+  }
+  if (colKey === "speedup") {
+    return s === "speedup-asc" ? "ascending" : s === "speedup-desc" ? "descending" : "none";
+  }
+  if (colKey === "simd") {
+    return (s === "simd-desc" || s === "reuse-desc") ? "descending" : "none";
+  }
+  if (colKey === "cold") {
+    return s === "cold-asc" ? "ascending" : s === "cold-desc" ? "descending" : "none";
+  }
+  if (colKey === "bytes") {
+    return s === "bytes-asc" ? "ascending" : s === "bytes-desc" ? "descending" : "none";
+  }
+  return "none";
+}
+
+function sortableHeaderHtml(colKey, label) {
+  const ariaSort = getSortStateForColumn(colKey);
+  const arrow = ariaSort === "ascending" ? "▲" : ariaSort === "descending" ? "▼" : "↕";
+  return `<th class="sortable-th" scope="col" aria-sort="${ariaSort}">` +
+    `<button type="button" class="th-sort" data-sort="${colKey}">` +
+    `<span>${label}</span><span aria-hidden="true">${arrow}</span>` +
+    `</button></th>`;
+}
+
+function ensureOverviewShell(container) {
+  let toolbarEl = container.querySelector(".overview-toolbar");
+  let bodyEl = container.querySelector("#playground-overview-body");
+  if (toolbarEl && bodyEl) return { toolbarEl, bodyEl };
+
+  const categories = Array.from(new Set(PLAYGROUND_WORKLOADS.map((w) => w.category))).sort();
+  const archOptions = [
+    ["all", "All 4 patterns"],
+    ["simd", WORKLOAD_ARCHETYPES.simd.label],
+    ["stateful", WORKLOAD_ARCHETYPES.stateful.label],
+    ["memory", WORKLOAD_ARCHETYPES.memory.label],
+    ["dom", WORKLOAD_ARCHETYPES.dom.label],
+  ].map(([val, lbl]) => `<option value="${val}">${escHtml(lbl)}</option>`).join("");
+
+  const catOptions = ['<option value="all">All categories</option>']
+    .concat(categories.map((c) => `<option value="${escHtml(c)}">${escHtml(c)}</option>`))
+    .join("");
+
+  container.innerHTML = `
+    <div class="overview-toolbar">
+      <div class="ov-control-group">
+        <label for="ov-data-source">Data source:
+          <select id="ov-data-source">
+            <option value="live">Live in this browser</option>
+            <option value="reference">Reference CLI snapshot (M4 Pro)</option>
+          </select>
+        </label>
+        <label for="ov-archetype">Pattern:
+          <select id="ov-archetype">${archOptions}</select>
+        </label>
+        <label for="ov-category">Category:
+          <select id="ov-category">${catOptions}</select>
+        </label>
+        <label for="ov-search">Search:
+          <input type="search" id="ov-search" placeholder="Filter workloads...">
+        </label>
+        <label for="ov-engine">Compare engine:
+          <select id="ov-engine">
+            <optgroup label="Group 1: JS vs Raw WAT">
+              <option value="wat">Raw WAT (handwritten)</option>
+            </optgroup>
+            <optgroup label="Group 2: Track A (Controlled Compilers)">
+              <option value="best">Fastest Track A compiler</option>
+              <option value="pipeline">Worker pipeline (full task)</option>
+              <option value="c">C / Wasm</option>
+              <option value="cpp">C++ / Wasm</option>
+              <option value="rs">Rust / Wasm</option>
+              <option value="asc">AssemblyScript</option>
+              <option value="dart">Dart / WasmGC</option>
+            </optgroup>
+            <optgroup label="Group 3: Track B (SIMD &amp; Tuned)">
+              <option value="best-opt">Fastest Wasm Track B (SIMD / tiled)</option>
+              <option value="js-opt">JavaScript Track B (i/k/j / unrolled)</option>
+              <option value="rs-opt">Rust Track B (SIMD / tuned)</option>
+              <option value="c-opt">C Track B (SIMD / tuned)</option>
+              <option value="cpp-opt">C++ Track B (SIMD / tuned)</option>
+            </optgroup>
+          </select>
+        </label>
+        <label for="ov-sort">Sort:
+          <select id="ov-sort">
+            <option value="speedup-desc">Speedup: High to Low</option>
+            <option value="speedup-asc">Speedup: Low to High</option>
+            <option value="simd-desc">SIMD128 Speedup: High to Low</option>
+            <option value="reuse-desc">Arena Reuse Gain: High to Low</option>
+            <option value="wasm-asc">Wasm Time: Fastest First</option>
+            <option value="js-desc">JS Time: Slowest First</option>
+            <option value="title-asc">Name: A to Z</option>
+            <option value="category-asc">Category: A to Z</option>
+          </select>
+        </label>
+      </div>
+      <div class="ov-action-group">
+        <div class="ov-view-group" role="group" aria-label="Overview layout">
+          <button type="button" class="btn-ov-view" data-view="all">All</button>
+          <button type="button" class="btn-ov-view" data-view="charts">Charts</button>
+          <button type="button" class="btn-ov-view" data-view="table">Table</button>
+        </div>
+        <button type="button" id="ov-run-tour" class="btn-ov-run">▶ Quick Tour (6 workloads)</button>
+        <button type="button" id="ov-run-filtered" class="btn-ov-secondary">▶ Run Filtered</button>
+        <button type="button" id="ov-export-csv" class="btn-ov-secondary">Export CSV</button>
+      </div>
+    </div>
+    <div id="playground-overview-body"></div>
+  `;
+
+  toolbarEl = container.querySelector(".overview-toolbar");
+  bodyEl = container.querySelector("#playground-overview-body");
+
+  toolbarEl.querySelector("#ov-data-source")?.addEventListener("change", (e) => {
+    overviewState.dataSource = e.target.value;
+    renderHolisticOverview();
+  });
+  toolbarEl.querySelector("#ov-archetype")?.addEventListener("change", (e) => {
+    overviewState.archetype = e.target.value;
+    renderHolisticOverview();
+  });
+  toolbarEl.querySelector("#ov-category")?.addEventListener("change", (e) => {
+    overviewState.category = e.target.value;
+    renderHolisticOverview();
+  });
+  toolbarEl.querySelector("#ov-search")?.addEventListener("input", (e) => {
+    overviewState.search = e.target.value;
+    renderHolisticOverview();
+  });
+  toolbarEl.querySelector("#ov-engine")?.addEventListener("change", (e) => {
+    overviewState.engine = e.target.value;
+    renderHolisticOverview();
+  });
+  toolbarEl.querySelector("#ov-sort")?.addEventListener("change", (e) => {
+    overviewState.sort = e.target.value;
+    renderHolisticOverview();
+  });
+  toolbarEl.querySelectorAll(".btn-ov-view").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      overviewState.view = btn.dataset.view;
+      renderHolisticOverview();
+    });
+  });
+  toolbarEl.querySelector("#ov-export-csv")?.addEventListener("click", () => {
+    exportOverviewCsv(latestOverviewList, overviewState.engine, overviewState.dataSource);
+  });
+  const runTourToolbarBtn = toolbarEl.querySelector("#ov-run-tour");
+  if (runTourToolbarBtn) {
+    runTourToolbarBtn.addEventListener("click", () => {
+      runQuickTour(runTourToolbarBtn);
+    });
+  }
+  const runFilteredBtn = toolbarEl.querySelector("#ov-run-filtered");
+  if (runFilteredBtn) {
+    runFilteredBtn.addEventListener("click", async () => {
+      overviewState.dataSource = "live";
+      const iterSelect = document.getElementById("pg-iterations");
+      const iterations = Number(iterSelect ? iterSelect.value : 30);
+      runFilteredBtn.disabled = true;
+      const progressWrap = document.getElementById("pg-progress-wrap");
+      const progressBar = document.getElementById("pg-progress-bar");
+      const progressText = document.getElementById("pg-progress-text");
+      if (progressWrap) progressWrap.hidden = false;
+
+      const runnable = latestOverviewList.filter((w) => !w.manual);
+      let completed = 0;
+      for (const item of runnable) {
+        if (progressText) {
+          progressText.textContent = `Running ${
+            completed + 1
+          } of ${runnable.length}: ${item.title}...`;
+        }
+        const cfg = PLAYGROUND_WORKLOADS.find((w) => w.slug === item.workKey);
+        const card = document.querySelector(`.playground-card[data-slug="${item.workKey}"]`);
+        if (cfg && card) {
+          await runBenchmarkForCard(cfg, card, iterations);
+        }
+        completed++;
+        if (progressBar) {
+          progressBar.style.width = `${Math.round((completed / runnable.length) * 100)}%`;
+        }
+      }
+      if (progressText) {
+        progressText.textContent = `Filtered run complete: ${runnable.length} workloads executed.`;
+      }
+      runFilteredBtn.disabled = false;
+    });
+  }
+
+  return { toolbarEl, bodyEl };
+}
+
 function renderHolisticOverview() {
   const container = document.getElementById("playground-overview");
   if (!container) return;
 
+  const { toolbarEl, bodyEl } = ensureOverviewShell(container);
+
   const isRefMode = overviewState.dataSource === "reference";
   const isTrackBMode = isTrackBEngineSelection(overviewState.engine);
   const activeStore = isRefMode ? referenceStore : suiteStore;
-  const categories = Array.from(new Set(PLAYGROUND_WORKLOADS.map((w) => w.category))).sort();
 
   let list = Array.from(activeStore.values());
   if (overviewState.archetype !== "all") {
@@ -1028,6 +1256,33 @@ function renderHolisticOverview() {
     }
   });
 
+  latestOverviewList = list;
+
+  // Sync persistent toolbar controls without destroying focus on #ov-search.
+  const dsSel = toolbarEl.querySelector("#ov-data-source");
+  if (dsSel && dsSel.value !== overviewState.dataSource) dsSel.value = overviewState.dataSource;
+  const archSel = toolbarEl.querySelector("#ov-archetype");
+  if (archSel && archSel.value !== overviewState.archetype) archSel.value = overviewState.archetype;
+  const catSel = toolbarEl.querySelector("#ov-category");
+  if (catSel && catSel.value !== overviewState.category) catSel.value = overviewState.category;
+  const engSel = toolbarEl.querySelector("#ov-engine");
+  if (engSel && engSel.value !== overviewState.engine) engSel.value = overviewState.engine;
+  const sortSel = toolbarEl.querySelector("#ov-sort");
+  if (sortSel && sortSel.value !== overviewState.sort) sortSel.value = overviewState.sort;
+  const searchEl = toolbarEl.querySelector("#ov-search");
+  if (searchEl && document.activeElement !== searchEl && searchEl.value !== overviewState.search) {
+    searchEl.value = overviewState.search;
+  }
+  toolbarEl.querySelectorAll(".btn-ov-view").forEach((btn) => {
+    const active = btn.dataset.view === overviewState.view;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  const runFilteredBtn = toolbarEl.querySelector("#ov-run-filtered");
+  if (runFilteredBtn) {
+    runFilteredBtn.textContent = `▶ Run Filtered (${list.filter((w) => !w.manual).length})`;
+  }
+
   const measured = list.filter((w) => getWorkloadComparison(w, overviewState.engine).hasData);
   const speedups = measured
     .map((w) => getWorkloadComparison(w, overviewState.engine).speedup)
@@ -1050,160 +1305,21 @@ function renderHolisticOverview() {
     ? list.filter((w) => (w.refRecord?.simdSpeedup ?? 0) >= 1.05).length
     : 0;
 
-  // Build Toolbar
-  const archOptions = [
-    ["all", "All 4 Archetypes"],
-    ["simd", WORKLOAD_ARCHETYPES.simd.label],
-    ["stateful", WORKLOAD_ARCHETYPES.stateful.label],
-    ["memory", WORKLOAD_ARCHETYPES.memory.label],
-    ["dom", WORKLOAD_ARCHETYPES.dom.label],
-  ].map(([val, lbl]) =>
-    `<option value="${val}"${overviewState.archetype === val ? " selected" : ""}>${lbl}</option>`
-  ).join("");
-
-  const catOptions = ['<option value="all">All Categories</option>']
-    .concat(
-      categories.map((c) =>
-        `<option value="${c}"${overviewState.category === c ? " selected" : ""}>${c}</option>`
-      ),
-    ).join("");
-
-  const toolbarHtml = `
-    <div class="overview-toolbar">
-      <div class="ov-control-group">
-        <label for="ov-data-source">Data Source:
-          <select id="ov-data-source">
-            <option value="live"${
-    overviewState.dataSource === "live" ? " selected" : ""
-  }>Live Browser Runs (This Tab)</option>
-            <option value="reference"${
-    overviewState.dataSource === "reference" ? " selected" : ""
-  }>Logged Reference Profile (Apple M4 Pro · Deno 2.9 / V8 CLI — Non-Browser Scope)</option>
-          </select>
-        </label>
-        <label for="ov-archetype">Archetype:
-          <select id="ov-archetype">${archOptions}</select>
-        </label>
-        <label for="ov-category">Category:
-          <select id="ov-category">${catOptions}</select>
-        </label>
-        <label for="ov-search">Search:
-          <input type="search" id="ov-search" placeholder="Filter workloads..." value="${overviewState.search}">
-        </label>
-        <label for="ov-engine">Compare Engine:
-          <select id="ov-engine">
-            <optgroup label="Group 1: Core Baseline (JS vs Raw WAT)">
-              <option value="wat"${
-    overviewState.engine === "wat" ? " selected" : ""
-  }>Raw WAT (Handwritten Bytecode)</option>
-            </optgroup>
-            <optgroup label="Group 2: Multi-Language (Track A — Controlled Compilers)">
-              <option value="best"${
-    overviewState.engine === "best" ? " selected" : ""
-  }>Fastest Track A Compiler Baseline</option>
-              <option value="pipeline"${
-    overviewState.engine === "pipeline" ? " selected" : ""
-  }>Worker Pipeline (Page Run)</option>
-              <option value="c"${overviewState.engine === "c" ? " selected" : ""}>C / Wasm</option>
-              <option value="cpp"${
-    overviewState.engine === "cpp" ? " selected" : ""
-  }>C++ / Wasm</option>
-              <option value="rs"${
-    overviewState.engine === "rs" ? " selected" : ""
-  }>Rust / Wasm</option>
-              <option value="asc"${
-    overviewState.engine === "asc" ? " selected" : ""
-  }>AssemblyScript</option>
-              <option value="dart"${
-    overviewState.engine === "dart" ? " selected" : ""
-  }>Dart / WasmGC</option>
-            </optgroup>
-            <optgroup label="Group 3: Idiomatic &amp; Hardware Optimizations (Track B)">
-              <option value="best-opt"${
-    overviewState.engine === "best-opt" ? " selected" : ""
-  }>Fastest Wasm Track B (SIMD / Tiled)</option>
-              <option value="js-opt"${
-    overviewState.engine === "js-opt" ? " selected" : ""
-  }>JavaScript Track B (i/k/j / Unrolled)</option>
-              <option value="rs-opt"${
-    overviewState.engine === "rs-opt" ? " selected" : ""
-  }>Rust Track B (SIMD / Tuned)</option>
-              <option value="c-opt"${
-    overviewState.engine === "c-opt" ? " selected" : ""
-  }>C Track B (SIMD / Tuned)</option>
-              <option value="cpp-opt"${
-    overviewState.engine === "cpp-opt" ? " selected" : ""
-  }>C++ Track B (SIMD / Tuned)</option>
-            </optgroup>
-          </select>
-        </label>
-        <label for="ov-sort">Sort:
-          <select id="ov-sort">
-            <option value="speedup-desc"${
-    overviewState.sort === "speedup-desc" ? " selected" : ""
-  }>Speedup: High → Low</option>
-            <option value="speedup-asc"${
-    overviewState.sort === "speedup-asc" ? " selected" : ""
-  }>Speedup: Low → High</option>
-            <option value="simd-desc"${
-    overviewState.sort === "simd-desc" ? " selected" : ""
-  }>SIMD128 Speedup: High → Low</option>
-            <option value="reuse-desc"${
-    overviewState.sort === "reuse-desc" ? " selected" : ""
-  }>Arena Reuse Leverage: High → Low</option>
-            <option value="wasm-asc"${
-    overviewState.sort === "wasm-asc" ? " selected" : ""
-  }>Wasm Time: Fastest First</option>
-            <option value="js-desc"${
-    overviewState.sort === "js-desc" ? " selected" : ""
-  }>JS Time: Slowest First</option>
-            <option value="title-asc"${
-    overviewState.sort === "title-asc" ? " selected" : ""
-  }>Name: A → Z</option>
-            <option value="category-asc"${
-    overviewState.sort === "category-asc" ? " selected" : ""
-  }>Category: A → Z</option>
-          </select>
-        </label>
-      </div>
-      <div class="ov-action-group">
-        <div class="ov-view-group" role="group" aria-label="View selection">
-          <button type="button" class="btn-ov-view${
-    overviewState.view === "all" ? " active" : ""
-  }" data-view="all">All</button>
-          <button type="button" class="btn-ov-view${
-    overviewState.view === "charts" ? " active" : ""
-  }" data-view="charts">Charts</button>
-          <button type="button" class="btn-ov-view${
-    overviewState.view === "table" ? " active" : ""
-  }" data-view="table">Table</button>
-        </div>
-        <button type="button" id="ov-run-tour" class="btn-ov-run">▶ Quick Tour (6 Archetypes)</button>
-        <button type="button" id="ov-run-filtered" class="btn-ov-secondary">▶ Run Filtered (${
-    list.filter((w) => !w.manual).length
-  })</button>
-        <button type="button" id="ov-export-csv" class="btn-ov-secondary">Export CSV</button>
-      </div>
-    </div>
-  `;
-
   const disclaimerText = referenceSnapshotMeta?.nonBrowserDisclaimer ||
     DEFAULT_REFERENCE_DISCLAIMER;
   const referenceScopeBannerHtml = isRefMode
     ? `<div class="notice" id="ov-reference-scope-banner" role="status">
         <span class="source-badge reference">Reference CLI</span>
-        <strong>${disclaimerText}</strong>
-        <span class="muted"> Provenance: <code>${
-      referenceSnapshotMeta?.scope || "standalone-deno-v8-cli-reference"
-    }</code> · <code>${referenceSnapshotMeta?.cpuModel || "Apple M4 Pro"}</code> · <code>${
-      referenceSnapshotMeta?.runtime || "Deno 2.9.0 / V8 14.9.207.2-rusty"
-    }</code> · <a class="commit-link" href="/data/reference-snapshot.v1.json" target="_blank" rel="noopener">reference-snapshot.v1.json →</a></span>
+        <strong>${escHtml(disclaimerText)}</strong>
+        <span class="muted"> Provenance: <code>${escHtml(
+      referenceSnapshotMeta?.cpuModel || "Apple M4 Pro",
+    )}</code> · <code>V8 CLI (non-browser)</code> · <a class="commit-link" href="/data/reference-snapshot.v1.json" target="_blank" rel="noopener">reference-snapshot.v1.json →</a></span>
       </div>`
     : "";
 
   const trackBScopeBannerHtml = isTrackBMode
     ? `<p class="notice">
-        <strong>Track B isolated optimization view:</strong> Ratios below measure each Track B variant strictly against that target's own Track A scalar baseline and are never pooled with Track A cross-language ratios.
+        <strong>Track B optimization view:</strong> Ratios below compare each Track B variant against that same language's Track A baseline, never pooled with Track A cross-language ratios.
       </p>`
     : "";
 
@@ -1211,23 +1327,23 @@ function renderHolisticOverview() {
   const kpiSubMatched = isRefMode
     ? `${measured.length} offline CLI reference (${list.length - measured.length} worker-only)`
     : (measured.length === 0
-      ? "Live in This Browser (0 measured until you click Run)"
+      ? "0 measured in this tab so far"
       : `${measured.length} measured in this tab`);
 
   const kpiRatioLabel = isTrackBMode ? "Median Track B Speedup" : "Median Ratio vs JS";
   const kpiRatioSub = isTrackBMode
-    ? "Track B vs Track A Baseline"
+    ? "Track B vs Track A baseline"
     : (overviewState.engine === "best"
       ? "Fastest Track A Wasm vs JS"
       : overviewState.engine.toUpperCase() + " vs JS");
 
-  const kpiSplitLabel = isTrackBMode ? "Track B Gain Split" : "Observed Regime Split";
+  const kpiSplitLabel = isTrackBMode ? "Track B Gain Split" : "Faster Target Split";
   const kpiSplitVal = isTrackBMode
     ? `${wasmFaster} ≥1.05× / ${measured.length - wasmFaster} neutral`
     : `${wasmFaster} Wasm / ${jsFaster} JS`;
   const kpiSplitSub = isRefMode && !isTrackBMode
     ? `${evenCount} within ±5% · ${simdOver105Count} SIMD ≥1.05×`
-    : `${evenCount} within ±5% parity`;
+    : `${evenCount} within ±5%`;
 
   const kpiStripHtml = `
     <div class="overview-kpis">
@@ -1242,12 +1358,12 @@ function renderHolisticOverview() {
         <span class="kpi-sub">${kpiRatioSub}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Peak Observed Ratio</span>
+        <span class="kpi-label">Peak Ratio</span>
         <strong class="kpi-val">${
     peakItem?.speedup ? peakItem.speedup.toFixed(2) + "×" : "—"
   }</strong>
         <span class="kpi-sub">${
-    peakItem?.title ? peakItem.title.slice(0, 24) : "Run Quick Tour to populate"
+    peakItem?.title ? escHtml(peakItem.title.slice(0, 24)) : "Run Quick Tour to populate"
   }</span>
       </div>
       <div class="kpi-card">
@@ -1265,15 +1381,15 @@ function renderHolisticOverview() {
       chartsGridHtml = isRefMode && overviewState.engine === "pipeline"
         ? `
         <div class="notice">
-          <strong>Worker Pipeline requires a live browser Web Worker.</strong>
-          Offline CLI reference runs measure pre-instantiated kernels plus instance/arena reuse probes without browser worker IPC. Select <strong>Fastest Track A Compiler Baseline</strong> above, or switch Data Source to <strong>Live Browser Runs (This Tab)</strong>.
+          <strong>Worker pipeline numbers require a live browser Web Worker.</strong>
+          Offline CLI reference runs measure pre-instantiated kernels without browser worker IPC. Pick <strong>Fastest Track A compiler</strong> above, or switch Data source to <strong>Live in this browser</strong>.
         </div>
       `
         : `
         <div class="notice">
-          <strong>Live in This Browser (0 measured until you click Run) — 0 of ${list.length} workloads measured in this tab so far.</strong>
-          Click <strong>▶ Quick Tour (6 Archetypes)</strong> above to measure 6 representative workloads in ~15 seconds, click <strong>▶ Run</strong> on any row below, or
-          <button type="button" id="ov-switch-reference" class="btn-ov-secondary">Inspect Logged Reference Profile (45 Offline CLI Workloads)</button>
+          <strong>0 of ${list.length} workloads measured in this tab so far.</strong>
+          Click <strong>▶ Quick Tour (6 workloads)</strong> above to measure 6 representative workloads in ~15 seconds, click <strong>▶ Run</strong> on any row below, or
+          <button type="button" id="ov-switch-reference" class="btn-ov-secondary">View Reference CLI Snapshot (45 workloads)</button>
         </div>
       `;
     } else {
@@ -1310,10 +1426,10 @@ function renderHolisticOverview() {
         ? barChartSvg(chartRows, {
           title: leftChartTitle,
           caption: isRefMode
-            ? "Standalone Deno 2.9 / V8 CLI warm median duration on Apple M4 Pro (milliseconds, lower is faster; non-browser scope)."
+            ? "Standalone V8 CLI warm median duration on Apple M4 Pro (ms, lower is faster; non-browser scope)."
             : "Warm median execution duration in milliseconds (lower is faster).",
         })
-        : '<p class="notice">No measured workloads matching the current filter.</p>';
+        : '<p class="notice">No measured workloads match the current filter.</p>';
 
       // Chart 2: Paired-ratio-normalized cross-language aggregate (strictly Track A).
       const crossLangDefs = [
@@ -1368,7 +1484,7 @@ function renderHolisticOverview() {
             isRefMode ? " · Reference CLI" : ""
           })`,
           caption:
-            "Normalized equivalent duration (anchor JS geomMean ÷ paired JS/Engine geomMean); n shows paired workloads per toolchain so missing cells never skew averages.",
+            "Normalized equivalent duration (anchor JS geomMean / paired JS-to-engine geomMean); n shows paired workloads per toolchain so missing cells never skew averages.",
         })
         : '<p class="notice">Cross-language measurements loading...</p>';
 
@@ -1420,6 +1536,9 @@ function renderHolisticOverview() {
         : (item.source === "live"
           ? `<span class="source-badge live">Live Tab</span>`
           : `<span class="source-badge unmeasured">Unmeasured</span>`);
+      const domBadgeHtml = REAL_DOM_SLUGS.has(item.workKey)
+        ? ` <span class="pg-scope-badge">Real-DOM</span>`
+        : "";
 
       let refDiagTdHtml = "";
       if (isRefMode) {
@@ -1429,16 +1548,18 @@ function renderHolisticOverview() {
             ? `SIMD <strong>${rr.simdSpeedup.toFixed(2)}×</strong> (${
               rr.v128InstructionCount ?? 0
             } v128)`
-            : "SIMD —";
+            : "SIMD: n/a";
           const reuseTxt = typeof rr.arenaReuseSpeedup === "number"
             ? `Reuse <strong>${rr.arenaReuseSpeedup.toFixed(2)}×</strong>`
-            : "Reuse —";
+            : "Reuse: n/a";
           const wlCode = rr.workerLifecycleClass
-            ? ` · <code>${rr.workerLifecycleClass}</code>`
+            ? ` · <code>${escHtml(rr.workerLifecycleClass)}</code>`
             : "";
           refDiagTdHtml = `<td><small>${simdTxt}<br>${reuseTxt}${wlCode}</small></td>`;
         } else {
-          const wlCode = rr?.workerLifecycleClass ? `<code>${rr.workerLifecycleClass}</code>` : "—";
+          const wlCode = rr?.workerLifecycleClass
+            ? `<code>${escHtml(rr.workerLifecycleClass)}</code>`
+            : "—";
           refDiagTdHtml =
             `<td><small class="muted">No multilang manifest<br>${wlCode}</small></td>`;
         }
@@ -1447,17 +1568,17 @@ function renderHolisticOverview() {
       return `
         <tr>
           <td>
-            <a href="#workload-${item.workKey}" class="ov-workload-link"><strong>${item.title}</strong></a>
-            <div>${sourceBadgeHtml}</div>
+            <a href="#workload-${escHtml(item.workKey)}" class="ov-workload-link"><strong>${escHtml(item.title)}</strong></a>
+            <div>${sourceBadgeHtml}${domBadgeHtml}</div>
             ${srcLinksHtml}
           </td>
-          <td><span class="pg-cat-badge">${item.category}</span></td>
+          <td><span class="pg-cat-badge">${escHtml(item.category)}</span></td>
           <td>${cmp.jsWarmMs > 0 ? fmtMs(cmp.jsWarmMs) : "—"}</td>
           <td>
             ${cmp.wasmWarmMs > 0 ? fmtMs(cmp.wasmWarmMs) : "—"}
-            <br><small class="muted">${cmp.engineLabel}${
+            <br><small class="muted">${escHtml(cmp.engineLabel)}${
         overviewState.engine === "pipeline" && srcMeta?.workerLifecycleClass
-          ? ` · <code>${srcMeta.workerLifecycleClass}</code>`
+          ? ` · <code>${escHtml(srcMeta.workerLifecycleClass)}</code>`
           : ""
       }</small>
           </td>
@@ -1470,10 +1591,12 @@ function renderHolisticOverview() {
           <td>${cmp.wasmColdMs > 0 ? fmtMs(cmp.wasmColdMs) : "—"}</td>
           <td>${sizeStr}</td>
           <td>
-            <button type="button" class="btn-ov-table-run" data-work-key="${item.workKey}">${
+            <button type="button" class="btn-ov-table-run" data-work-key="${escHtml(item.workKey)}">${
         item.manual ? "Inspect" : "▶ Run"
       }</button>
-            <a href="${item.href}" class="btn-pg-link">Demo →</a>
+            <a href="${escHtml(item.href)}" class="btn-pg-link">${
+        REAL_DOM_SLUGS.has(item.workKey) ? "Real-DOM →" : "Page →"
+      }</a>
           </td>
         </tr>
       `;
@@ -1483,27 +1606,27 @@ function renderHolisticOverview() {
     const targetColTitle = isTrackBMode ? "Track B Warm" : "Wasm Warm";
     const ratioColTitle = isTrackBMode ? "Speedup vs Track A" : "Speedup vs JS";
     const refDiagThHtml = isRefMode
-      ? `<th data-sort="simd" class="sortable-th">SIMD128 &amp; Arena Reuse</th>`
+      ? sortableHeaderHtml("simd", "SIMD128 &amp; Arena Reuse")
       : "";
     const captionScope = isRefMode
-      ? "Logged Reference Profile (Apple M4 Pro · Deno 2.9 / V8 CLI — Non-Browser Scope)"
-      : "Live Browser Runs (This Tab)";
+      ? "Reference CLI snapshot (Apple M4 Pro, V8 CLI, non-browser)"
+      : "Live in this browser";
 
     tableHtml = `
       <div class="master-table-wrap">
         <table class="master-table">
-          <caption>Suite Performance Comparison (${captionScope}) — ${list.length} workloads matching current filter</caption>
+          <caption>Suite comparison (${captionScope}): ${list.length} workloads matching filter</caption>
           <thead>
             <tr>
-              <th data-sort="title" class="sortable-th">Workload</th>
-              <th data-sort="category" class="sortable-th">Category</th>
-              <th data-sort="js" class="sortable-th">${baseColTitle}</th>
-              <th data-sort="wasm" class="sortable-th">${targetColTitle}</th>
-              <th data-sort="speedup" class="sortable-th">${ratioColTitle}</th>
+              ${sortableHeaderHtml("title", "Workload")}
+              ${sortableHeaderHtml("category", "Category")}
+              ${sortableHeaderHtml("js", baseColTitle)}
+              ${sortableHeaderHtml("wasm", targetColTitle)}
+              ${sortableHeaderHtml("speedup", ratioColTitle)}
               ${refDiagThHtml}
-              <th data-sort="cold" class="sortable-th">Wasm Cold</th>
-              <th data-sort="bytes" class="sortable-th">Size</th>
-              <th>Actions</th>
+              ${sortableHeaderHtml("cold", "Wasm Cold")}
+              ${sortableHeaderHtml("bytes", "Size")}
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -1519,27 +1642,17 @@ function renderHolisticOverview() {
 
   const pipelineScopeNoticeHtml = overviewState.engine === "pipeline"
     ? `<p class="notice">
-        <strong>Worker Pipeline scope note:</strong> 45 of 49 workers compile and instantiate a fresh
-        <code>WebAssembly.Instance</code> inside <code>onmessage</code> on every task (33 while JavaScript stays warm via top-level ES import);
-        4 of 49 keep a warm Wasm instance (<code>sum-u32</code> and the 3 <code>game-*</code> demos).
-        Select <strong>Fastest Track A Compiler Baseline</strong> above to compare pre-instantiated kernel speed, or inspect the
-        <a class="commit-link" href="/docs/worker-lifecycle-audit.md" target="_blank" rel="noopener">50-test worker lifecycle audit →</a>
+        <strong>Worker pipeline note:</strong> Many contract workers re-fetch and re-instantiate
+        <code>WebAssembly.Instance</code> inside <code>onmessage</code> on each task for provenance checks, while cached workers reuse one instance across messages.
+        Pick <strong>Fastest Track A compiler</strong> above to compare pre-instantiated kernel speed, or read the
+        <a class="commit-link" href="/methodology/#worker-wasm-explained">worker lifecycle notes →</a>
       </p>`
     : "";
 
-  container.innerHTML = toolbarHtml + referenceScopeBannerHtml + trackBScopeBannerHtml +
+  bodyEl.innerHTML = referenceScopeBannerHtml + trackBScopeBannerHtml +
     pipelineScopeNoticeHtml + kpiStripHtml + chartsGridHtml + tableHtml;
 
-  // Wire Toolbar Listeners
-  const dataSourceSel = container.querySelector("#ov-data-source");
-  if (dataSourceSel) {
-    dataSourceSel.addEventListener("change", (e) => {
-      overviewState.dataSource = e.target.value;
-      renderHolisticOverview();
-    });
-  }
-
-  const switchRefBtn = container.querySelector("#ov-switch-reference");
+  const switchRefBtn = bodyEl.querySelector("#ov-switch-reference");
   if (switchRefBtn) {
     switchRefBtn.addEventListener("click", () => {
       overviewState.dataSource = "reference";
@@ -1547,108 +1660,10 @@ function renderHolisticOverview() {
     });
   }
 
-  const archSel = container.querySelector("#ov-archetype");
-  if (archSel) {
-    archSel.addEventListener("change", (e) => {
-      overviewState.archetype = e.target.value;
-      renderHolisticOverview();
-    });
-  }
-
-  const catSel = container.querySelector("#ov-category");
-  if (catSel) {
-    catSel.addEventListener("change", (e) => {
-      overviewState.category = e.target.value;
-      renderHolisticOverview();
-    });
-  }
-
-  const searchInput = container.querySelector("#ov-search");
-  if (searchInput) {
-    searchInput.addEventListener("input", (e) => {
-      overviewState.search = e.target.value;
-      renderHolisticOverview();
-    });
-  }
-
-  const engineSel = container.querySelector("#ov-engine");
-  if (engineSel) {
-    engineSel.addEventListener("change", (e) => {
-      overviewState.engine = e.target.value;
-      renderHolisticOverview();
-    });
-  }
-
-  const sortSel = container.querySelector("#ov-sort");
-  if (sortSel) {
-    sortSel.addEventListener("change", (e) => {
-      overviewState.sort = e.target.value;
-      renderHolisticOverview();
-    });
-  }
-
-  container.querySelectorAll(".btn-ov-view").forEach((btn) => {
+  // Wire Table Sort Buttons (keyboard-accessible)
+  bodyEl.querySelectorAll(".th-sort[data-sort]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      overviewState.view = btn.dataset.view;
-      renderHolisticOverview();
-    });
-  });
-
-  const exportBtn = container.querySelector("#ov-export-csv");
-  if (exportBtn) {
-    exportBtn.addEventListener("click", () => {
-      exportOverviewCsv(list, overviewState.engine, overviewState.dataSource);
-    });
-  }
-
-  const runTourToolbarBtn = container.querySelector("#ov-run-tour");
-  if (runTourToolbarBtn) {
-    runTourToolbarBtn.addEventListener("click", () => {
-      runQuickTour(runTourToolbarBtn);
-    });
-  }
-
-  const runFilteredBtn = container.querySelector("#ov-run-filtered");
-  if (runFilteredBtn) {
-    runFilteredBtn.addEventListener("click", async () => {
-      overviewState.dataSource = "live";
-      const iterSelect = document.getElementById("pg-iterations");
-      const iterations = Number(iterSelect ? iterSelect.value : 30);
-      runFilteredBtn.disabled = true;
-      const progressWrap = document.getElementById("pg-progress-wrap");
-      const progressBar = document.getElementById("pg-progress-bar");
-      const progressText = document.getElementById("pg-progress-text");
-      if (progressWrap) progressWrap.hidden = false;
-
-      const runnable = list.filter((w) => !w.manual);
-      let completed = 0;
-      for (const item of runnable) {
-        if (progressText) {
-          progressText.textContent = `Running ${
-            completed + 1
-          } of ${runnable.length}: ${item.title}...`;
-        }
-        const cfg = PLAYGROUND_WORKLOADS.find((w) => w.slug === item.workKey);
-        const card = document.querySelector(`.playground-card[data-slug="${item.workKey}"]`);
-        if (cfg && card) {
-          await runBenchmarkForCard(cfg, card, iterations);
-        }
-        completed++;
-        if (progressBar) {
-          progressBar.style.width = `${Math.round((completed / runnable.length) * 100)}%`;
-        }
-      }
-      if (progressText) {
-        progressText.textContent = `Filtered run complete: ${runnable.length} workloads executed.`;
-      }
-      runFilteredBtn.disabled = false;
-    });
-  }
-
-  // Wire Table Sort Headers
-  container.querySelectorAll(".sortable-th[data-sort]").forEach((th) => {
-    th.addEventListener("click", () => {
-      const s = th.dataset.sort;
+      const s = btn.dataset.sort;
       if (s === "title") {
         overviewState.sort = overviewState.sort === "title-asc" ? "title-desc" : "title-asc";
       } else if (s === "category") {
@@ -1671,7 +1686,7 @@ function renderHolisticOverview() {
   });
 
   // Wire Table Quick-Run Buttons
-  container.querySelectorAll(".btn-ov-table-run").forEach((btn) => {
+  bodyEl.querySelectorAll(".btn-ov-table-run").forEach((btn) => {
     btn.addEventListener("click", () => {
       overviewState.dataSource = "live";
       const key = btn.dataset.workKey;
@@ -1708,14 +1723,14 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
     return { ["slug"]: config.slug, title: config.title, passed: true, skipped: true };
   }
 
-  statusEl.textContent = "Running JS — starting…";
+  statusEl.textContent = "Running JS: starting...";
   statusEl.className = "playground-status running";
 
   try {
     let jsStats;
     let wasmStats;
     const report = (label) => ({ iteration, total }) => {
-      statusEl.textContent = `Running ${label} — iteration ${iteration}/${total}…`;
+      statusEl.textContent = `Running ${label}: iteration ${iteration}/${total}...`;
     };
     if (config.slug === "dom-virtualized-grid-v1") {
       try {
@@ -1923,7 +1938,7 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
       const kRowsHtml = kChartRows.map((r) => {
         const isJs = r.kind === "js";
         const ratio = r.valueMs > 0 ? (mlJsRow.medianMs / r.valueMs).toFixed(2) + "×" : "—";
-        const digestCell = r.outputDigest ? `<code>${r.outputDigest}</code>` : "verified";
+        const digestCell = r.outputDigest ? `<code>${r.outputDigest}</code>` : "Not reported";
         return `<tr>
           <td><strong>${r.label}</strong></td>
           <td>${r.coldMs > 0 ? fmtMs(r.coldMs) : "—"}</td>
@@ -1935,7 +1950,7 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
       kernelSectionHtml = kChartHtml + `
         <div class="table-wrap">
           <table class="results-table">
-            <caption>Scope 1 — In-Memory Kernel Compute</caption>
+            <caption>Scope 1: In-Memory Kernel Compute</caption>
             <thead><tr><th>Implementation</th><th>Cold 1st Call</th><th>Median Warm</th><th>Speedup vs Kernel JS</th><th>Output</th></tr></thead>
             <tbody>${kRowsHtml}</tbody>
           </table>
@@ -1945,16 +1960,16 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
 
     const pipeChartHtml = `<div class="pg-compact-chart">${
       barChartSvg(pipelineRows, {
-        title: "End-to-End Web Worker Task Pipeline",
+        title: "Web Worker Task Pipeline",
         caption:
-          "Includes postMessage dispatch, per-task worker asset load/instantiation, and oracle check.",
+          "Includes postMessage dispatch, worker setup, compute, and output verification.",
       })
     }</div>`;
 
     const pipeRowsHtml = pipelineRows.map((r) => {
       const isJs = r.kind === "js";
       const rSpeedup = r.valueMs > 0 ? (jsMed / r.valueMs).toFixed(2) + "×" : "—";
-      const digestCell = r.outputDigest ? `<code>${r.outputDigest}</code>` : "verified";
+      const digestCell = r.outputDigest ? `<code>${r.outputDigest}</code>` : "Not reported";
       return `<tr>
         <td><strong>${r.label}</strong></td>
         <td>${r.coldMs > 0 ? fmtMs(r.coldMs) : "—"}</td>
@@ -1970,40 +1985,64 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
       <strong>Why does Worker Wasm differ from Kernel Compute?</strong>
       ${
       cardMeta?.workerLifecycleSummary
-        ? `${cardMeta.workerLifecycleSummary}`
+        ? `${escHtml(cardMeta.workerLifecycleSummary)}`
         : wasmStats?.workerReuse === "respawned-per-iteration"
-        ? "This contract worker exits after one run, so each sample spawns a fresh worker thread and V8 isolate."
+        ? "This worker exits after one run, so each sample starts a fresh worker thread and V8 isolate."
         : wasmSteadyFetches > 0
-        ? `Worker JS imports its ES module once at startup, whereas this Wasm worker executed ${wasmSteadyFetches} no-store fetch/instantiation cycle${
+        ? `Worker JS imports its module once at startup, whereas this Wasm worker ran ${wasmSteadyFetches} no-store fetch and instantiate cycle${
           wasmSteadyFetches === 1 ? "" : "s"
-        } plus full-output verification inside onmessage.`
-        : "Worker Task Pipeline includes postMessage dispatch, fixture setup, and full-output oracle verification per iteration."
+        } plus output verification inside onmessage.`
+        : "Task Pipeline includes postMessage dispatch, fixture setup, and output verification on each iteration."
     }
-      <a class="commit-link" href="/methodology/#worker-wasm-explained">Methodology →</a> ·
-      <a class="commit-link" href="/docs/worker-lifecycle-audit.md" target="_blank" rel="noopener">50-test worker lifecycle audit →</a>
+      <a class="commit-link" href="/methodology/#worker-wasm-explained">Methodology →</a>
     </p>`;
 
     const summaryTableHtml = (mlJsRow ? "" : pipeChartHtml) + `
       <div class="table-wrap">
         <table class="results-table">
-          <caption>Scope ${mlJsRow ? "2" : "1"} — End-to-End Web Worker Task Pipeline</caption>
+          <caption>Scope ${mlJsRow ? "2" : "1"}: Web Worker Task Pipeline</caption>
           <thead><tr><th>Implementation</th><th>First Task</th><th>Median Task</th><th>Speedup vs Worker JS</th><th>Output</th></tr></thead>
           <tbody>${pipeRowsHtml}</tbody>
         </table>
       </div>
     ` + workerScopeNoteHtml;
 
+    const workerDigestMismatch = Boolean(jsDigest && wasmDigest && jsDigest !== wasmDigest);
+    const bitIdenticalMlDigests = [
+      ...new Set(
+        mlRowsRaw
+          .filter((r) => (r.equivalence ?? "bit-identical") === "bit-identical")
+          .map((r) => r.outputDigest)
+          .filter(Boolean),
+      ),
+    ];
+    const mlDigestMismatch = bitIdenticalMlDigests.length > 1;
+    const hasConsistencyFailure = workerDigestMismatch || mlDigestMismatch || !mlResult.passed;
+
     const consistencyBanner = document.createElement("p");
-    consistencyBanner.className = "notice";
-    const resolvedDigest = mlJsRow?.outputDigest || wasmDigest || jsDigest;
-    if (jsDigest && wasmDigest && jsDigest === wasmDigest) {
+    consistencyBanner.className = hasConsistencyFailure ? "notice warning" : "notice";
+    if (workerDigestMismatch) {
       consistencyBanner.textContent =
-        `Output consistency verified: JS and Wasm produced identical output (${jsDigest}).`;
-    } else if (resolvedDigest) {
-      consistencyBanner.textContent = `Output verified against pinned oracle (${resolvedDigest}).`;
+        `Output mismatch: Worker JS (${jsDigest}) and Worker Wasm (${wasmDigest}) disagreed.`;
+    } else if (mlDigestMismatch) {
+      consistencyBanner.textContent =
+        `Multi-language output mismatch: bit-identical kernels reported ${bitIdenticalMlDigests.join(" vs ")}.`;
+    } else if (!mlResult.passed) {
+      consistencyBanner.textContent =
+        `Multi-language verification failed: ${mlResult.error}`;
+    } else if (jsDigest && wasmDigest && jsDigest === wasmDigest) {
+      consistencyBanner.textContent =
+        `Output verified: JS and Wasm produced matching output (${jsDigest}).`;
+    } else if (mlJsRow?.outputDigest) {
+      consistencyBanner.textContent =
+        `Kernel output verified (${mlJsRow.outputDigest}); worker did not report a separate cross-target digest.`;
+    } else if (jsDigest || wasmDigest) {
+      consistencyBanner.textContent =
+        `Single-target digest reported (${jsDigest || wasmDigest}); cross-target comparison was not reported.`;
     } else {
+      consistencyBanner.className = "notice warning";
       consistencyBanner.textContent =
-        "Output consistency verified against pinned oracle before timing.";
+        "No output digest was reported by this worker; verify on the full benchmark page.";
     }
 
     // Collapsible deep diagnostic details
@@ -2025,13 +2064,25 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
     metricsEl.prepend(consistencyBanner);
     metricsEl.appendChild(deepDetails);
 
-    statusEl.textContent = "Complete";
-    statusEl.className = "playground-status passed";
+    if (hasConsistencyFailure) {
+      statusEl.textContent = workerDigestMismatch || mlDigestMismatch
+        ? "✕ Output mismatch"
+        : "✕ Verification failed";
+      statusEl.className = "playground-status failed";
+    } else {
+      statusEl.textContent = "Complete";
+      statusEl.className = "playground-status passed";
+    }
 
     return {
       ["slug"]: config.slug,
       title: config.title,
-      passed: true,
+      passed: !hasConsistencyFailure,
+      error: workerDigestMismatch
+        ? `Worker digest mismatch: JS=${jsDigest}, Wasm=${wasmDigest}`
+        : mlDigestMismatch
+        ? `Multi-language digest mismatch: ${bitIdenticalMlDigests.join(" vs ")}`
+        : mlResult.error || null,
       jsStats,
       wasmStats,
       mlResult,
@@ -2098,7 +2149,7 @@ async function runQuickTour(triggerBtn) {
 
   if (progressText) {
     progressText.textContent =
-      `Quick Tour Complete: ${passedCount}/${tourConfigs.length} representative archetypes measured across ${iterations} iterations. Inspect the populated charts and table below.`;
+      `Quick Tour complete: ${passedCount}/${tourConfigs.length} workloads measured across ${iterations} iterations. Scroll down to view the updated charts and table.`;
   }
   const overviewEl = document.getElementById("playground-overview");
   if (overviewEl) {
@@ -2128,26 +2179,36 @@ function initPlaygroundUI() {
     card.className = "playground-card";
     card.id = `workload-${config.slug}`;
     card.dataset.slug = config.slug;
+    const isDomStage = REAL_DOM_SLUGS.has(config.slug);
 
     card.innerHTML = `
       <div class="pg-card-header">
-        <span class="pg-cat-badge">${config.category}</span>
-        <span class="playground-status idle">${config.manual ? "➜ Manual demo" : "Idle"}</span>
+        <div class="pg-badge-row">
+          <span class="pg-cat-badge">${escHtml(config.category)}</span>
+          ${isDomStage ? '<span class="pg-scope-badge">Real-DOM Stage</span>' : ""}
+        </div>
+        <span class="playground-status idle">${config.manual ? "Manual demo" : "Idle"}</span>
       </div>
-      <h3>${config.title}</h3>
-      <p class="pg-desc"><strong>What it does:</strong> ${config.description}</p>
-      <p class="pg-expl"><strong>Why compare:</strong> ${config.explanation}</p>
+      <h3>${escHtml(config.title)}</h3>
+      <p class="pg-desc"><strong>What it does:</strong> ${escHtml(config.description)}</p>
+      <p class="pg-expl"><strong>Why compare:</strong> ${escHtml(config.explanation)}</p>
       <p class="pg-source-links muted" hidden></p>
       <div class="playground-metrics">${
       config.manual
-        ? `<p class="notice">${config.manual} <a href="${config.route}">Open the demo page →</a></p>`
-        : `<p class="muted">Select iterations and click "Run Test Loop" to measure timing.</p>`
+        ? `<p class="notice">${escHtml(config.manual)} <a href="${escHtml(config.route)}">Open the demo page →</a></p>`
+        : `<p class="muted">${
+          isDomStage
+            ? "Runs worker compute and kernel benchmarks here; open the Real-DOM page to drive live DOM nodes."
+            : 'Pick an iteration count and click "Run Benchmark" to measure JS vs Wasm.'
+        }</p>`
     }</div>
       <div class="pg-card-actions">
-        <button type="button" class="btn-pg-run">${
-      config.manual ? "Show Demo Info" : `Run Test Loop (${iterSelect ? iterSelect.value : 30}×)`
+        <button type="button" class="btn-pg-run"${config.manual ? ' data-manual="true"' : ""}>${
+      config.manual ? "Show Demo Info" : `Run Benchmark (${iterSelect ? iterSelect.value : 10}×)`
     }</button>
-        <a href="${config.route}" class="btn-pg-link">Inspect Demo Details →</a>
+        <a href="${escHtml(config.route)}" class="btn-pg-link">${
+      isDomStage ? "Open Real-DOM Stage →" : "Open Full Benchmark →"
+    }</a>
       </div>
     `;
 
@@ -2164,8 +2225,8 @@ function initPlaygroundUI() {
   if (iterSelect) {
     iterSelect.addEventListener("change", () => {
       const iter = iterSelect.value;
-      container.querySelectorAll(".btn-pg-run").forEach((btn) => {
-        btn.textContent = `Run Test Loop (${iter}×)`;
+      container.querySelectorAll(".btn-pg-run:not([data-manual])").forEach((btn) => {
+        btn.textContent = `Run Benchmark (${iter}×)`;
       });
     });
   }

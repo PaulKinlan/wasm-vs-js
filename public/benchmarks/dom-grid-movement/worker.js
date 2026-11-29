@@ -1,9 +1,17 @@
 import {
   generateGridActions,
   instantiateGridWasm,
-  runGridMovementJS,
+  runGridMovementJSSteps,
   runGridMovementWasm,
 } from "./engine.js";
+
+const cachedActions = generateGridActions();
+let cachedWasmPromise = null;
+
+function getWasm() {
+  if (!cachedWasmPromise) cachedWasmPromise = instantiateGridWasm();
+  return cachedWasmPromise;
+}
 
 self.addEventListener("message", (event) => {
   const message = event.data;
@@ -11,24 +19,27 @@ self.addEventListener("message", (event) => {
   const { token, target } = message;
 
   (async () => {
-    const actions = generateGridActions();
-    let result;
+    let raw;
     if (target === "javascript" || target === "js-controlled") {
-      result = runGridMovementJS(actions);
-    } else if (target === "wasm") {
-      // REAL Wasm kernel: the model trace runs in linear memory (dom_grid.c).
-      const instance = await instantiateGridWasm();
-      result = runGridMovementWasm(actions, instance);
+      raw = runGridMovementJSSteps(cachedActions);
+    } else if (target === "wasm" || target === "wasm-linear-controlled") {
+      const instance = await getWasm();
+      raw = runGridMovementWasm(cachedActions, instance);
     } else {
       throw new Error(`unknown target: ${target}`);
     }
+    const outputDigest = `grid:${raw.totalMoves}:${raw.collisions}:${raw.finalPosSum}`;
     self.postMessage({
       type: "complete",
       token,
       result: {
         target,
-        ...result,
-        checkpoints: actions.length,
+        actionsProcessed: raw.actionsProcessed,
+        totalMoves: raw.totalMoves,
+        collisions: raw.collisions,
+        finalPosSum: raw.finalPosSum,
+        outputDigest,
+        checkpoints: cachedActions.length,
       },
     });
   })().catch((error) => {

@@ -1,6 +1,6 @@
 // Deterministic Dependent Form Validation Engine (JS vs Wasm)
 
-export function generateFormActions() {
+export function generateFormActions({ includeInvalidEmails = false } = {}) {
   const actions = [];
   const fields = [
     "email",
@@ -30,7 +30,15 @@ export function generateFormActions() {
     for (let j = 0; j < valLength; j++) {
       val += String.fromCharCode(97 + Math.floor(rand() * 26));
     }
-    if (field === "email") val += "@example.com";
+    if (field === "email") {
+      // Keep default trace aligned with frozen multilang oracle; real-DOM mode
+      // exercises invalid email formats so Rule 1 actually triggers too.
+      if (!includeInvalidEmails || i % 3 !== 0) {
+        val += "@example.com";
+      } else if (i % 6 === 0) {
+        val += "@invalid"; // missing domain dot
+      }
+    }
     if (field === "age") val = String(15 + Math.floor(rand() * 50));
     if (field === "agreeTerms") val = rand() > 0.5 ? "true" : "false";
 
@@ -104,39 +112,10 @@ export function runFormValidationJS(actions) {
   };
 }
 
-export function runFormValidationWasm(actions) {
-  // Linear memory byte buffer validation simulation matching WASM memory layout
-  const actionsCount = actions.length;
-  const memory = new Uint8Array(actionsCount * 64);
-  let totalValidations = 0;
-  let totalErrors = 0;
-  let activeErrors = 0;
-
-  // Encode & evaluate in Uint8Array linear memory
-  for (let i = 0; i < actionsCount; i++) {
-    const action = actions[i];
-    const offset = i * 64;
-    memory[offset] = action.id & 0xFF;
-
-    totalValidations++;
-    const isEmailValid = action.field === "email" ? action.value.includes("@") : true;
-    const isPassValid = action.field === "password" ? action.value.length >= 8 : true;
-
-    if (!isEmailValid || !isPassValid) {
-      totalErrors++;
-      activeErrors++;
-    } else if (activeErrors > 0) {
-      activeErrors = Math.max(0, activeErrors - 1);
-    }
-  }
-
-  return {
-    actionsProcessed: actions.length,
-    totalValidations,
-    totalErrors,
-    activeErrorCount: activeErrors,
-    finalValid: activeErrors === 0,
-  };
+export function runFormValidationWasm() {
+  throw new Error(
+    "Fake JS simulation removed: use instantiateFormValidateWasm() + runFormValidationWasmSteps().",
+  );
 }
 
 // ── REAL Wasm kernel + REAL DOM form ────────────────────────────────────────
@@ -274,7 +253,7 @@ export function runFormValidationJSSteps(actions) {
   };
 }
 
-/** Build a REAL DOM form: 10 labelled inputs + per-rule error messages. */
+/** Build a REAL DOM form: 10 labelled inputs + ARIA error state + per-rule error alerts. */
 export function buildFormValidateDom({ container }) {
   const form = document.createElement("form");
   form.dataset.wvjForm = "1";
@@ -286,6 +265,13 @@ export function buildFormValidateDom({ container }) {
   const inputEls = {};
   const errorEls = {};
   const rules = ["email", "password", "confirmPassword", "age", "agreeTerms"];
+  const ruleMessages = {
+    email: "Invalid email format",
+    password: "Password must be at least 8 chars",
+    confirmPassword: "Passwords do not match",
+    age: "Must be at least 18",
+    agreeTerms: "Must agree to terms",
+  };
   for (const field of FV_FIELDS) {
     const label = document.createElement("label");
     label.textContent = field;
@@ -293,6 +279,10 @@ export function buildFormValidateDom({ container }) {
     const input = document.createElement("input");
     input.dataset.wvjFormInput = "1";
     input.dataset.field = field;
+    input.setAttribute("aria-invalid", "false");
+    if (rules.includes(field)) {
+      input.setAttribute("aria-describedby", `wvj-err-${field}`);
+    }
     input.style.width = "100%";
     input.style.marginBottom = "2px";
     label.append(input);
@@ -301,12 +291,14 @@ export function buildFormValidateDom({ container }) {
   }
   for (const rule of rules) {
     const p = document.createElement("p");
+    p.id = `wvj-err-${rule}`;
     p.dataset.wvjFormError = "1";
     p.dataset.rule = rule;
+    p.setAttribute("role", "alert");
     p.style.margin = "2px 0";
     p.style.color = "#fb7185";
     p.style.display = "none";
-    p.textContent = rule;
+    p.textContent = ruleMessages[rule];
     form.append(p);
     errorEls[rule] = p;
   }
@@ -324,12 +316,14 @@ export function buildFormValidateDom({ container }) {
     for (const rule of rules) {
       const on = (mask & (1 << ruleIndex[rule])) !== 0;
       const el = errorEls[rule];
+      const fieldEl = inputEls[rule];
       el.style.display = on ? "block" : "none";
-      domOpsRef.n += 1;
+      fieldEl.setAttribute("aria-invalid", on ? "true" : "false");
+      domOpsRef.n += 2;
     }
   }
 
-  function verifyFinal(formState, activeCount) {
+  function verifyFinal(formState, activeCount, expectedErrMask = null) {
     let ok = true;
     let firstBad = "";
     for (const field of FV_FIELDS) {
@@ -340,22 +334,39 @@ export function buildFormValidateDom({ container }) {
       }
     }
     if (ok) {
-      // recompute which rules are currently failing from the DOM error state
-      const domActive = Object.entries(errorEls).filter(([, el]) =>
-        el.style.display === "block"
-      ).length;
-      if (domActive !== activeCount) {
+      let domMask = 0;
+      for (const rule of rules) {
+        const bit = 1 << ruleIndex[rule];
+        const visible = errorEls[rule].style.display === "block";
+        const ariaInvalid = inputEls[rule].getAttribute("aria-invalid") === "true";
+        if (visible !== ariaInvalid) {
+          ok = false;
+          firstBad = `rule ${rule}: display=${visible} aria-invalid=${ariaInvalid}`;
+          break;
+        }
+        if (visible) domMask |= bit;
+      }
+      if (ok && expectedErrMask !== null && domMask !== expectedErrMask) {
         ok = false;
-        firstBad = `active errors: dom=${domActive} model=${activeCount}`;
+        firstBad = `error mask mismatch: dom=0x${domMask.toString(16)} model=0x${
+          expectedErrMask.toString(16)
+        }`;
+      }
+      if (ok) {
+        const domActive = rules.filter((r) => errorEls[r].style.display === "block").length;
+        if (domActive !== activeCount) {
+          ok = false;
+          firstBad = `active errors: dom=${domActive} model=${activeCount}`;
+        }
       }
     }
     return { ok, firstBad };
   }
 
-  return { form, applyStep, verifyFinal, inputEls };
+  return { form, applyStep, verifyFinal, inputEls, errorEls };
 }
 
-/** One full trace pass over the real DOM form. */
+/** One full trace pass over the real DOM form with phase breakdown + layout commit. */
 export function runFormDomTraceOnce({
   actions,
   computeSteps, // () => { steps, formState, activeErrorCount }
@@ -365,10 +376,27 @@ export function runFormDomTraceOnce({
   const dom = buildFormValidateDom({ container });
   const t0 = performance.now();
   const { steps, formState, activeErrorCount } = computeSteps();
+  const tComputeEnd = performance.now();
   const ops = { n: 0 };
   for (let i = 0; i < steps.length; i++) dom.applyStep(steps[i], actions[i]?.value ?? "", ops);
-  const verified = dom.verifyFinal(formState, activeErrorCount);
-  const ms = performance.now() - t0;
+  const tApplyEnd = performance.now();
+  if (typeof dom.form.getBoundingClientRect === "function") {
+    dom.form.getBoundingClientRect();
+  }
+  const tEnd = performance.now();
+  const lastErrMask = steps.length > 0 ? steps[steps.length - 1].errMask : 0;
+  const verified = dom.verifyFinal(formState, activeErrorCount, lastErrMask);
   if (!keep) dom.form.remove();
-  return { ms, domOps: ops.n, verified, form: keep ? dom.form : null, steps: steps.length };
+  return {
+    ms: tEnd - t0,
+    phases: {
+      computeMs: tComputeEnd - t0,
+      domApplyMs: tApplyEnd - tComputeEnd,
+      layoutMs: tEnd - tApplyEnd,
+    },
+    domOps: ops.n,
+    verified,
+    form: keep ? dom.form : null,
+    steps: steps.length,
+  };
 }

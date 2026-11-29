@@ -75,6 +75,11 @@ int run_trace(
     unsigned int actions_len,
     unsigned int *steps,
     unsigned int *results) {
+  // Reset all field slots before every trace so reused Wasm instances never
+  // leak stale form values from prior iterations.
+  for (unsigned int i = 0; i < FIELDS * FIELD_CAP; i++) {
+    fields[i] = 0;
+  }
   unsigned int total_errors = 0;
   unsigned int step_count = 0;
 

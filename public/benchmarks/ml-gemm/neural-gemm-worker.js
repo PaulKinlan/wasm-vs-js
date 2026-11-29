@@ -9,13 +9,31 @@ const BATCH = 4, M = 512, N = 512, K = 512;
 let running = false;
 let token = 0;
 
+function parseTargets(target) {
+  const normalized = String(target || "both").toLowerCase();
+  if (normalized === "both" || normalized === "all") return { runJs: true, runWasm: true };
+  if (normalized === "js" || normalized === "javascript" || normalized.startsWith("js-")) {
+    return { runJs: true, runWasm: false };
+  }
+  if (normalized === "wasm" || normalized.startsWith("wasm")) {
+    return { runJs: false, runWasm: true };
+  }
+  throw new Error(`Unsupported target for ml-gemm: ${target}`);
+}
+
+async function sha256F32(arr) {
+  const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 self.onmessage = async (event) => {
   const msg = event.data;
   if (msg.type === "run" && !running) {
     running = true;
     token = msg.token;
     try {
-      await runGemm(msg.token, msg.target || "both");
+      await runGemm(msg.token, msg.target || "both", msg.mode || "default");
     } catch (err) {
       if (msg.token === token) {
         self.postMessage({ type: "error", detail: String(err?.message || err), token: msg.token });
@@ -95,9 +113,12 @@ async function runGemm(runToken, target, mode) {
   post("phase", { message: "Generating input…" });
   const { a, b, c0 } = gemm.generateInput();
 
+  const { runJs, runWasm } = parseTargets(target);
   const results = {};
+  let jsOutput = null;
+  let outputSha256 = null;
 
-  if (target === "both" || target === "js") {
+  if (runJs) {
     if (myToken !== token) return;
     post("phase", { message: "Running JS GEMM…" });
     const jsC = new Float32Array(BATCH * M * N);
@@ -107,6 +128,9 @@ async function runGemm(runToken, target, mode) {
     }
     const jsMs = performance.now() - jsStart;
     const jsVal = validateOutput(jsC, reference, bounds, "JS");
+    const jsSha256 = await sha256F32(jsC);
+    jsOutput = jsC;
+    outputSha256 = jsSha256;
     post("phase", {
       message: `JS: ${jsMs.toFixed(2)}ms, max dev ${
         jsVal.maxDev.toExponential(3)
@@ -116,11 +140,12 @@ async function runGemm(runToken, target, mode) {
       ms: jsMs.toFixed(2),
       maxDeviation: jsVal.maxDev.toExponential(3),
       boundViolations: jsVal.violations,
+      outputSha256: jsSha256,
     };
     if (jsVal.violations > 0) throw new Error(`JS has ${jsVal.violations} bound violations`);
   }
 
-  if (target === "both" || target === "wasm") {
+  if (runWasm) {
     if (myToken !== token) return;
     post("phase", { message: "Running Wasm GEMM…" });
     const mod = await WebAssembly.compile(wasmBytes);
@@ -146,6 +171,8 @@ async function runGemm(runToken, target, mode) {
     const wasmMs = performance.now() - wasmStart;
     const wasmC = new Float32Array(heap.subarray(GEMM_C_OFF / 4, GEMM_C_OFF / 4 + BATCH * M * N));
     const wasmVal = validateOutput(wasmC, reference, bounds, "Wasm");
+    const wasmSha256 = await sha256F32(wasmC);
+    outputSha256 = wasmSha256;
     post("phase", {
       message: `Wasm: ${wasmMs.toFixed(2)}ms, max dev ${
         wasmVal.maxDev.toExponential(3)
@@ -155,30 +182,29 @@ async function runGemm(runToken, target, mode) {
       ms: wasmMs.toFixed(2),
       maxDeviation: wasmVal.maxDev.toExponential(3),
       boundViolations: wasmVal.violations,
+      outputSha256: wasmSha256,
     };
     if (wasmVal.violations > 0) throw new Error(`Wasm has ${wasmVal.violations} bound violations`);
 
     // Cross-target check
-    if (results.js) {
+    if (results.js && jsOutput) {
       let identical = true;
-      const jsC = new Float32Array(BATCH * M * N);
-      for (let t = 0; t < BATCH; t++) {
-        gemm.gemmMatrixF32(a, b, c0, jsC, M, N, K, t * M * K, t * K * N, t * M * N, t * M * N);
-      }
       for (let i = 0; i < wasmC.length; i++) {
-        if (jsC[i] !== wasmC[i]) {
+        if (jsOutput[i] !== wasmC[i]) {
           identical = false;
           break;
         }
       }
       results.crossTargetIdentical = identical;
+      if (!identical) throw new Error("Cross-target GEMM output mismatch between JS and Wasm");
     }
   }
 
-  const counters = gemm.workCounters({ target: "javascript" });
+  const counters = gemm.workCounters({ target: runWasm && !runJs ? "wasm-linear" : "javascript" });
   post("result", {
     passed: true,
     outputElements: BATCH * M * N,
+    outputSha256,
     counters,
     wasmBytes: wasmBytes.byteLength,
     ...results,

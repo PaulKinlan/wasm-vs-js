@@ -42,10 +42,12 @@ export function runKeyedListMutationJS(actions) {
     } else if (action.op === "swap" && items.length >= 2) {
       const idx1 = action.key % items.length;
       const idx2 = action.targetKey % items.length;
-      const temp = items[idx1];
-      items[idx1] = items[idx2];
-      items[idx2] = temp;
-      patchesCount += 2;
+      if (idx1 !== idx2) {
+        const temp = items[idx1];
+        items[idx1] = items[idx2];
+        items[idx2] = temp;
+        patchesCount += 2;
+      }
     } else if (action.op === "update") {
       const idx = items.findIndex((item) => item.key === action.key);
       if (idx !== -1) {
@@ -73,74 +75,10 @@ export function runKeyedListMutationJS(actions) {
   };
 }
 
-export function runKeyedListMutationWasm(actions) {
-  // Wasm / Int32Array linear memory list simulation
-  const keysMemory = new Int32Array(5000);
-  let count = 1000;
-  for (let i = 0; i < 1000; i++) keysMemory[i] = i;
-
-  let patchesCount = 0;
-  let textMutations = 0;
-
-  for (let i = 0; i < actions.length; i++) {
-    const action = actions[i];
-    if (action.op === "insert" && count < 4900) {
-      keysMemory[count] = action.key;
-      count++;
-      patchesCount++;
-    } else if (action.op === "remove") {
-      let idx = -1;
-      for (let j = 0; j < count; j++) {
-        if (keysMemory[j] === action.key) {
-          idx = j;
-          break;
-        }
-      }
-      if (idx !== -1) {
-        for (let j = idx; j < count - 1; j++) keysMemory[j] = keysMemory[j + 1];
-        count--;
-        patchesCount++;
-      }
-    } else if (action.op === "swap" && count >= 2) {
-      const idx1 = action.key % count;
-      const idx2 = action.targetKey % count;
-      const temp = keysMemory[idx1];
-      keysMemory[idx1] = keysMemory[idx2];
-      keysMemory[idx2] = temp;
-      patchesCount += 2;
-    } else if (action.op === "update") {
-      textMutations++;
-    } else if (action.op === "move" && count >= 2) {
-      let idx = -1;
-      for (let j = 0; j < count; j++) {
-        if (keysMemory[j] === action.key) {
-          idx = j;
-          break;
-        }
-      }
-      if (idx !== -1) {
-        const movedKey = keysMemory[idx];
-        for (let j = idx; j < count - 1; j++) keysMemory[j] = keysMemory[j + 1];
-        count--;
-        const targetIdx = action.targetKey % count;
-        for (let j = count; j > targetIdx; j--) keysMemory[j] = keysMemory[j - 1];
-        keysMemory[targetIdx] = movedKey;
-        count++;
-        patchesCount++;
-      }
-    }
-  }
-
-  let finalKeySum = 0;
-  for (let i = 0; i < count; i++) finalKeySum += keysMemory[i];
-
-  return {
-    actionsProcessed: actions.length,
-    finalItemCount: count,
-    patchesCount,
-    textMutations,
-    finalKeySum,
-  };
+export function runKeyedListMutationWasm() {
+  throw new Error(
+    "Fake JS simulation removed: use instantiateKeyedListWasm() + runKeyedListMutationWasmSteps().",
+  );
 }
 
 // ── REAL Wasm kernel + REAL DOM list ─────────────────────────────────────────
@@ -198,12 +136,21 @@ export function runKeyedListMutationWasmSteps(actions, instance) {
   const steps = [];
   for (let i = 0; i < stepCount; i++) {
     const base = (KL_STP_B / 4) + i * 4;
-    steps.push({
-      op: ["insert", "remove", "swap", "update", "move"][mem32[base]],
-      key: mem32[base + 1],
-      targetKey: mem32[base + 2],
-      textId: mem32[base + 3],
-    });
+    const op = ["insert", "remove", "swap", "update", "move"][mem32[base]];
+    const a1 = mem32[base + 1];
+    const a2 = mem32[base + 2];
+    const a3 = mem32[base + 3];
+    if (op === "insert") {
+      steps.push({ op, key: a1, idx: -1, targetIdx: -1, textId: a3 });
+    } else if (op === "remove") {
+      steps.push({ op, idx: a1, key: a2, targetIdx: -1, textId: 0 });
+    } else if (op === "swap") {
+      steps.push({ op, idx: a1, targetIdx: a2, key: 0, textId: 0 });
+    } else if (op === "update") {
+      steps.push({ op, idx: a1, key: a2, targetIdx: -1, textId: a3 });
+    } else {
+      steps.push({ op, idx: a1, targetIdx: a2, key: a3, textId: 0 });
+    }
   }
   const items = [];
   const count = mem32[KL_RES_B / 4 + 2];
@@ -223,7 +170,7 @@ export function runKeyedListMutationWasmSteps(actions, instance) {
   };
 }
 
-/** JS model run with the same step log + textId rule (mirrors the kernel). */
+/** JS model run with the same resolved-index step log + textId rule (mirrors the kernel). */
 export function runKeyedListMutationJSSteps(actions) {
   const items = new Array(1000).fill(0).map((_, i) => ({ key: i, text: `Item ${i}` }));
   const steps = [];
@@ -236,28 +183,30 @@ export function runKeyedListMutationJSSteps(actions) {
     if (action.op === "insert") {
       items.push({ key: action.key, text });
       patchesCount++;
-      steps.push({ op: "insert", key: action.key, targetKey: 0, textId });
+      steps.push({ op: "insert", key: action.key, idx: -1, targetIdx: -1, textId });
     } else if (action.op === "remove") {
       const idx = items.findIndex((item) => item.key === action.key);
       if (idx !== -1) {
         items.splice(idx, 1);
         patchesCount++;
-        steps.push({ op: "remove", key: action.key, targetKey: 0, textId: 0 });
+        steps.push({ op: "remove", idx, key: action.key, targetIdx: -1, textId: 0 });
       }
     } else if (action.op === "swap" && items.length >= 2) {
       const idx1 = action.key % items.length;
       const idx2 = action.targetKey % items.length;
-      const temp = items[idx1];
-      items[idx1] = items[idx2];
-      items[idx2] = temp;
-      patchesCount += 2;
-      steps.push({ op: "swap", key: action.key, targetKey: action.targetKey, textId: 0 });
+      if (idx1 !== idx2) {
+        const temp = items[idx1];
+        items[idx1] = items[idx2];
+        items[idx2] = temp;
+        patchesCount += 2;
+        steps.push({ op: "swap", idx: idx1, targetIdx: idx2, key: 0, textId: 0 });
+      }
     } else if (action.op === "update") {
       const idx = items.findIndex((item) => item.key === action.key);
       if (idx !== -1) {
         items[idx].text = text;
         textMutations++;
-        steps.push({ op: "update", key: action.key, targetKey: 0, textId });
+        steps.push({ op: "update", idx, key: action.key, targetIdx: -1, textId });
       }
     } else if (action.op === "move" && items.length >= 2) {
       const idx = items.findIndex((item) => item.key === action.key);
@@ -266,7 +215,7 @@ export function runKeyedListMutationJSSteps(actions) {
         const targetIdx = action.targetKey % items.length;
         items.splice(targetIdx, 0, moved);
         patchesCount++;
-        steps.push({ op: "move", key: action.key, targetKey: action.targetKey, textId: 0 });
+        steps.push({ op: "move", idx, targetIdx, key: action.key, textId: 0 });
       }
     }
   }
@@ -281,8 +230,7 @@ export function runKeyedListMutationJSSteps(actions) {
   };
 }
 
-/** Build a REAL DOM list. The host tracks the model's key order (mirrors the
- * kernel's index semantics) and applies steps with real DOM APIs. */
+/** Build a REAL DOM list and apply resolved-index mutation steps with real DOM APIs. */
 export function buildKeyedListDom({ container }) {
   const list = document.createElement("ul");
   list.dataset.wvjKeyedList = "1";
@@ -293,9 +241,6 @@ export function buildKeyedListDom({ container }) {
   list.style.overflow = "auto";
   list.style.border = "1px solid #555";
   list.style.background = "#101015";
-  // `order` mirrors the model items exactly (duplicate keys allowed): each
-  // entry holds the key, its text and the live <li> node, so remove/swap/move
-  // operate on the same index semantics as the JS model.
   const order = [];
 
   function makeLi(key, text) {
@@ -322,42 +267,48 @@ export function buildKeyedListDom({ container }) {
   }
 
   function applyStep(step, domOpsRef) {
-    const { op, key, targetKey, textId } = step;
+    const { op, key, idx, targetIdx, textId } = step;
     if (op === "insert") {
-      const li = makeLi(key, textFor(textId));
+      const text = textFor(textId);
+      const li = makeLi(key, text);
       list.append(li);
-      order.push({ key, text: textFor(textId), li });
+      order.push({ key, text, li });
       domOpsRef.n += 1;
     } else if (op === "remove") {
-      const idx = order.findIndex((item) => item.key === key);
-      if (idx !== -1) {
+      if (idx >= 0 && idx < order.length) {
         const [removed] = order.splice(idx, 1);
         list.removeChild(removed.li);
         domOpsRef.n += 1;
       }
     } else if (op === "swap") {
-      const idx1 = key % order.length;
-      const idx2 = targetKey % order.length;
-      if (idx1 !== idx2 && order.length >= 2) {
-        const a = order[idx1];
-        const b = order[idx2];
-        order[idx1] = b;
-        order[idx2] = a;
-        list.insertBefore(a.li, b.li.nextSibling);
+      if (idx !== targetIdx && idx >= 0 && targetIdx >= 0 && idx < order.length && targetIdx < order.length) {
+        const a = order[idx];
+        const b = order[targetIdx];
+        order[idx] = b;
+        order[targetIdx] = a;
+        // True two-node DOM swap (handles adjacent and non-adjacent siblings).
+        const aNext = a.li.nextSibling;
+        const bNext = b.li.nextSibling;
+        if (aNext === b.li) {
+          list.insertBefore(b.li, a.li);
+        } else if (bNext === a.li) {
+          list.insertBefore(a.li, b.li);
+        } else {
+          list.insertBefore(a.li, bNext);
+          list.insertBefore(b.li, aNext);
+        }
         domOpsRef.n += 2;
       }
     } else if (op === "update") {
-      const idx = order.findIndex((item) => item.key === key);
-      if (idx !== -1) {
-        order[idx].text = textFor(textId);
-        order[idx].li.textContent = textFor(textId);
+      if (idx >= 0 && idx < order.length) {
+        const text = textFor(textId);
+        order[idx].text = text;
+        order[idx].li.textContent = text;
         domOpsRef.n += 1;
       }
     } else if (op === "move") {
-      const idx = order.findIndex((item) => item.key === key);
-      if (idx !== -1 && order.length >= 2) {
+      if (idx >= 0 && idx < order.length && order.length >= 2) {
         const [moved] = order.splice(idx, 1);
-        const targetIdx = targetKey % order.length;
         order.splice(targetIdx, 0, moved);
         if (targetIdx >= order.length - 1) {
           list.append(moved.li);
@@ -370,26 +321,29 @@ export function buildKeyedListDom({ container }) {
   }
 
   function verifyFinal(items) {
-    let ok = order.length === items.length;
-    let firstBad = "";
+    // Inspect the ACTUAL rendered DOM children (list.children), never a shadow array.
+    const domChildren = list.children;
+    let ok = domChildren.length === items.length;
+    let firstBad = ok ? "" : `length: dom=${domChildren.length} model=${items.length}`;
     if (ok) {
-      for (let i = 0; i < order.length; i++) {
-        if (order[i].key !== items[i].key || order[i].li.textContent !== items[i].text) {
+      for (let i = 0; i < domChildren.length; i++) {
+        const li = domChildren[i];
+        const domKey = Number(li.dataset.key);
+        const domText = li.textContent;
+        if (domKey !== items[i].key || domText !== items[i].text) {
           ok = false;
-          firstBad = `pos ${i}: dom=${order[i].key}/${order[i].li.textContent} model=${
-            items[i].key
-          }/${items[i].text}`;
+          firstBad = `pos ${i}: dom=${domKey}/${domText} model=${items[i].key}/${items[i].text}`;
           break;
         }
       }
     }
-    return { ok, firstBad, items: order.length };
+    return { ok, firstBad, items: domChildren.length };
   }
 
   return { list, applyStep, verifyFinal };
 }
 
-/** One full trace pass over the real DOM. */
+/** One full trace pass over the real DOM with phase breakdown + layout commit. */
 export function runKeyedListDomTraceOnce({
   computeSteps, // () => { steps, items }
   container,
@@ -398,10 +352,26 @@ export function runKeyedListDomTraceOnce({
   const dom = buildKeyedListDom({ container });
   const t0 = performance.now();
   const { steps, items } = computeSteps();
+  const tComputeEnd = performance.now();
   const ops = { n: 0 };
   for (const step of steps) dom.applyStep(step, ops);
+  const tApplyEnd = performance.now();
+  if (typeof dom.list.getBoundingClientRect === "function") {
+    dom.list.getBoundingClientRect();
+  }
+  const tEnd = performance.now();
   const verified = dom.verifyFinal(items);
-  const ms = performance.now() - t0;
   if (!keep) dom.list.remove();
-  return { ms, domOps: ops.n, verified, list: keep ? dom.list : null, steps: steps.length };
+  return {
+    ms: tEnd - t0,
+    phases: {
+      computeMs: tComputeEnd - t0,
+      domApplyMs: tApplyEnd - tComputeEnd,
+      layoutMs: tEnd - tApplyEnd,
+    },
+    domOps: ops.n,
+    verified,
+    list: keep ? dom.list : null,
+    steps: steps.length,
+  };
 }

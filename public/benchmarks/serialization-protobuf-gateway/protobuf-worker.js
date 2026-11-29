@@ -26,11 +26,21 @@ async function exactFetch(path, expected) {
 self.onmessage = async ({ data }) => {
   const { token, target, mode } = data;
   try {
+    const normTarget = String(target || "both").toLowerCase();
+    const runJs = normTarget === "both" || normTarget === "all" || normTarget === "js" ||
+      normTarget === "javascript" || normTarget.startsWith("js-");
+    const runWasmTarget = normTarget === "both" || normTarget === "all" || normTarget === "wasm" ||
+      normTarget.startsWith("wasm");
+    if (!runJs && !runWasmTarget) {
+      throw new Error(`Unsupported target for protobuf-gateway: ${target}`);
+    }
     const fixture = generateFixture();
-    const wasmBytes = await exactFetch(
-      `${ROOT}serialization-protobuf-gateway.wasm`,
-      EXPECTED["serialization-protobuf-gateway.wasm"],
-    );
+    const wasmBytes = (runWasmTarget || mode === "exact")
+      ? await exactFetch(
+        `${ROOT}serialization-protobuf-gateway.wasm`,
+        EXPECTED["serialization-protobuf-gateway.wasm"],
+      )
+      : null;
     let exact = null;
     if (mode === "exact") {
       const records = {};
@@ -58,8 +68,8 @@ self.onmessage = async ({ data }) => {
         catalogSha256: records["build-manifest.json"].catalogV1.sha256,
       };
     }
-    const js = target !== "wasm" ? runJavaScript(fixture) : null;
-    const wasm = target !== "javascript" ? await runWasm(fixture, wasmBytes) : null;
+    const js = runJs ? runJavaScript(fixture) : null;
+    const wasm = runWasmTarget ? await runWasm(fixture, wasmBytes) : null;
     if (js && wasm && js.text !== wasm.text) {
       throw new Error("complete cross-target output mismatch");
     }

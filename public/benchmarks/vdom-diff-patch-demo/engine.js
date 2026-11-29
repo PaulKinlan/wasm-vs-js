@@ -592,9 +592,57 @@ async function runVdomWasm(fixture, wasmInstance) {
     },
   };
 }
+function diffVdomWasmOnly(fixture, wasmInstance) {
+  const memory = wasmInstance.exports.memory;
+  const diff = wasmInstance.exports.diff_vdom_flat;
+  if (!(memory instanceof WebAssembly.Memory) || typeof diff !== "function") {
+    throw new Error("VDOM Wasm exports are incomplete");
+  }
+  const bytes = new Uint8Array(memory.buffer);
+  const treeAPtr = 1024;
+  const treeBPtr = treeAPtr + fixture.flatA.byteLength + 7 & ~7;
+  const outPtr = treeBPtr + fixture.flatB.byteLength + 7 & ~7;
+  const indexPtr = 262144;
+  if (outPtr >= indexPtr) throw new Error("VDOM reduced fixture overlaps the Wasm ID index");
+  bytes.set(fixture.flatA, treeAPtr);
+  bytes.set(fixture.flatB, treeBPtr);
+  const patchCount = diff(treeAPtr, treeBPtr, outPtr);
+  if (outPtr + patchCount * 24 > indexPtr) {
+    throw new Error("VDOM Wasm patch output exceeded memory");
+  }
+  const view = new DataView(memory.buffer);
+  const patches = [];
+  for (let index = 0; index < patchCount; index++) {
+    const offset = outPtr + index * 24;
+    const op = view.getUint16(offset, true);
+    const nodeId = view.getUint16(offset + 2, true);
+    const targetId = view.getInt16(offset + 4, true);
+    const attrKey = view.getInt16(offset + 6, true);
+    const attrVal = view.getInt16(offset + 8, true);
+    const patchIndex = view.getInt16(offset + 10, true);
+    const childPtr = view.getUint32(offset + 12, true);
+    const nodePtr = view.getUint32(offset + 16, true);
+    const patch = { op, nodeId, targetId, attrKey, attrVal, index: patchIndex };
+    if (op === 6) {
+      patch.childIds = [];
+      for (let child = 0; child < targetId; child++) {
+        patch.childIds.push(view.getUint16(childPtr + child * 2, true));
+      }
+    } else if (op === 7) {
+      const node = decodeNode(view, nodePtr, childPtr);
+      patch.childIds = [...node.children];
+      patch.node = node;
+    }
+    patches.push(patch);
+  }
+  canonicalizePatches(patches);
+  return { patches, patchesGenerated: patchCount };
+}
 export {
   applyPatchesToVDOMTree,
+  createVDOMPatches,
   diffVDOMTrees,
+  diffVdomWasmOnly,
   DOMHostAdapter,
   generateVDOMFixture,
   MemoryHostAdapter,

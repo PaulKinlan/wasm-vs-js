@@ -1,9 +1,17 @@
 import {
   generateTableActions,
   instantiateTableSortWasm,
-  runTableSortFilterJS,
+  runTableSortJSSteps,
   runTableSortWasmSteps,
 } from "./engine.js";
+
+const cachedActions = generateTableActions();
+let cachedWasmPromise = null;
+
+function getWasm() {
+  if (!cachedWasmPromise) cachedWasmPromise = instantiateTableSortWasm();
+  return cachedWasmPromise;
+}
 
 self.addEventListener("message", (event) => {
   const message = event.data;
@@ -11,21 +19,31 @@ self.addEventListener("message", (event) => {
   const { token, target } = message;
 
   (async () => {
-    const actions = generateTableActions();
-    let result;
+    let raw;
     if (target === "javascript" || target === "js-controlled") {
-      result = runTableSortFilterJS(actions);
-    } else if (target === "wasm") {
-      // REAL Wasm kernel (dom_table_sort.c) — totals identical to the JS model.
-      const instance = await instantiateTableSortWasm();
-      result = runTableSortWasmSteps(actions, instance);
+      raw = runTableSortJSSteps(cachedActions);
+    } else if (target === "wasm" || target === "wasm-linear-controlled") {
+      const instance = await getWasm();
+      raw = runTableSortWasmSteps(cachedActions, instance);
     } else {
       throw new Error(`unknown target: ${target}`);
     }
+    const outputDigest =
+      `table:${raw.filteredCount}:${raw.totalSorts}:${raw.totalFilters}:${raw.pageSize}:${raw.pageScoreSum}`;
     self.postMessage({
       type: "complete",
       token,
-      result: { target, ...result, checkpoints: actions.length },
+      result: {
+        target,
+        actionsProcessed: raw.actionsProcessed,
+        filteredCount: raw.filteredCount,
+        totalSorts: raw.totalSorts,
+        totalFilters: raw.totalFilters,
+        pageSize: raw.pageSize,
+        pageScoreSum: raw.pageScoreSum,
+        outputDigest,
+        checkpoints: cachedActions.length,
+      },
     });
   })().catch((error) => {
     self.postMessage({

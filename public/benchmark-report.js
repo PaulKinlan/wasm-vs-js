@@ -82,20 +82,40 @@ function axisTicks(max, count = 4) {
  *           highMs?: number|null, kind?: string }[]} rows
  * @param {{ title?: string, caption?: string, scale?: "auto"|"linear"|"log" }} [opts]
  */
+function spreadLabelYs(items, minGap, minY, maxY) {
+  const sorted = items.map((item, origIdx) => ({ ...item, origIdx, y: item.rawY }))
+    .sort((a, b) => a.rawY - b.rawY);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].y - sorted[i - 1].y < minGap) {
+      sorted[i].y = sorted[i - 1].y + minGap;
+    }
+  }
+  const overflow = sorted.length > 0 ? sorted[sorted.length - 1].y - maxY : 0;
+  if (overflow > 0) {
+    for (let i = sorted.length - 1; i >= 0; i--) {
+      sorted[i].y = Math.max(minY, sorted[i].y - overflow);
+      if (i < sorted.length - 1 && sorted[i + 1].y - sorted[i].y < minGap) {
+        sorted[i].y = Math.max(minY, sorted[i + 1].y - minGap);
+      }
+    }
+  }
+  const out = new Array(items.length);
+  for (const s of sorted) out[s.origIdx] = s.y;
+  return out;
+}
+
 export function barChartSvg(rows, { title = "", caption = "", scale = "auto" } = {}) {
   const usable = rows.filter((r) => typeof r.valueMs === "number" && Number.isFinite(r.valueMs));
   if (usable.length === 0) return "";
   const rawMax = Math.max(...usable.map((r) => Math.max(r.valueMs, r.highMs ?? 0)));
   const rawMin = Math.min(...usable.map((r) => r.valueMs));
-  // A linear axis is unreadable when one engine is 30x another: Dart/WasmGC at
-  // 73 ms next to C at 2.4 ms squashed every fast engine into the same stub.
-  // Above a 25x spread the axis goes logarithmic, and the caption says so.
   const useLog = scale === "log" ||
     (scale === "auto" && rawMin > 0 && rawMax / rawMin >= 25);
   const max = useLog ? rawMax : niceMax(rawMax);
   const logMin = useLog ? 10 ** Math.floor(Math.log10(rawMin)) : 0;
   const rowH = 24;
-  const labelW = 148;
+  const maxLabelChars = Math.max(...rows.map((r) => String(r.label ?? "").length), 12);
+  const labelW = Math.min(220, Math.max(148, Math.round(maxLabelChars * 6.8 + 18)));
   const valueW = 86;
   const padTop = 20;
   const padBottom = 24;
@@ -240,13 +260,19 @@ export function amortizationChartSvg(series, {
       }" text-anchor="middle">${i}</text>`;
   }).join("");
 
+  const endLabelYs = spreadLabelYs(
+    usable.map((s) => ({ rawY: py(amortizedTotalMs(s.deliveryMs, s.perMs, n) ?? 0) })),
+    13,
+    padT + 6,
+    padT + plotH - 4,
+  );
   const lines = usable.map((s, idx) => {
     const y0 = amortizedTotalMs(s.deliveryMs, s.perMs, 0) ?? 0;
     const y1 = amortizedTotalMs(s.deliveryMs, s.perMs, n) ?? 0;
     const cls = `wvj-line wvj-series-${idx % 7}${s.kind === "js" ? " wvj-line-base" : ""}`;
     const label = `<text class="wvj-series-label wvj-series-text-${idx % 7}" x="${
       padL + plotW + 8
-    }" y="${py(y1).toFixed(1)}" dominant-baseline="middle">${esc(s.label)}</text>`;
+    }" y="${endLabelYs[idx].toFixed(1)}" dominant-baseline="middle">${esc(s.label)}</text>`;
     return `<line class="${cls}" x1="${px(0).toFixed(1)}" y1="${py(y0).toFixed(1)}" x2="${
       px(n).toFixed(1)
     }" y2="${py(y1).toFixed(1)}"><title>${esc(s.label)}</title></line>` + label;
@@ -331,13 +357,18 @@ export function trajectoryChartSvg(series, { title = "", caption = "" } = {}) {
       }" text-anchor="middle">${idx + 1}</text>`;
   }).join("");
 
+  const trajLabelYs = spreadLabelYs(
+    usable.map((s) => ({ rawY: py(s.samples[s.samples.length - 1] ?? 0) })),
+    13,
+    padT + 6,
+    padT + plotH - 4,
+  );
   const polylines = usable.map((s, idx) => {
     const points = s.samples.map((v, i) => `${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(" ");
-    const lastY = py(s.samples[s.samples.length - 1] ?? 0);
     const cls = `wvj-line wvj-series-${idx % 7}${s.kind === "js" ? " wvj-line-base" : ""}`;
     const label = `<text class="wvj-series-label wvj-series-text-${idx % 7}" x="${
       padL + plotW + 8
-    }" y="${lastY.toFixed(1)}" dominant-baseline="middle">${esc(s.label)}</text>`;
+    }" y="${trajLabelYs[idx].toFixed(1)}" dominant-baseline="middle">${esc(s.label)}</text>`;
     return `<polyline class="${cls}" fill="none" stroke-width="2" points="${points}"><title>${
       esc(s.label)
     }</title></polyline>` + label;
@@ -377,7 +408,7 @@ export function sizeVsSpeedChartSvg(rows, { title = "", caption = "" } = {}) {
   const logMax = Math.max(10, 10 ** Math.ceil(Math.log10(maxBytes)));
   const logSpan = Math.max(1, Math.log10(logMax) - Math.log10(logMin));
 
-  const padL = 58, padR = 36, padT = 18, padB = 34;
+  const padL = 58, padR = 96, padT = 18, padB = 34;
   const plotW = 340, plotH = 165;
   const width = padL + plotW + padR;
   const height = padT + plotH + padB;
@@ -411,17 +442,27 @@ export function sizeVsSpeedChartSvg(rows, { title = "", caption = "" } = {}) {
     );
   }
 
+  const placedLabels = [];
   const points = usable.map((r, idx) => {
-    const cx = px(r.bytes).toFixed(1);
-    const cy = py(r.valueMs).toFixed(1);
+    const cxNum = px(r.bytes);
+    const cyNum = py(r.valueMs);
+    let lx = cxNum + 8;
+    let ly = cyNum - 4;
+    for (const prev of placedLabels) {
+      if (Math.abs(prev.x - lx) < 76 && Math.abs(prev.y - ly) < 13) {
+        ly = prev.y + 13;
+      }
+    }
+    ly = Math.max(padT + 10, Math.min(padT + plotH - 4, ly));
+    placedLabels.push({ x: lx, y: ly });
     const cls = `wvj-series-text-${idx % 7}`;
     return `<g class="wvj-scatter-point">` +
-      `<circle cx="${cx}" cy="${cy}" r="5" class="wvj-crossing"><title>${esc(r.label)}: ${
+      `<circle cx="${cxNum.toFixed(1)}" cy="${cyNum.toFixed(1)}" r="5" class="wvj-crossing"><title>${esc(r.label)}: ${
         fmtBytes(r.bytes)
       }, ${fmtMs(r.valueMs)}</title></circle>` +
-      `<text class="wvj-series-label ${cls}" x="${(Number(cx) + 8).toFixed(1)}" y="${
-        (Number(cy) - 4).toFixed(1)
-      }">${esc(r.label)}</text>` +
+      `<text class="wvj-series-label ${cls}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${
+        esc(r.label)
+      }</text>` +
       `</g>`;
   }).join("");
 
@@ -571,7 +612,7 @@ export function scopeTableHtml({ scopeId, rows, baselineLabel = "JavaScript", it
     </div>
     <div class="table-wrap">
       <table class="results-table">
-        <caption>${esc(scope.label)} — ${esc(scope.unit)}${
+        <caption>${esc(scope.label)}: ${esc(scope.unit)}${
     iterations ? ` · ${iterations} timed samples per engine` : ""
   }</caption>
         <thead><tr>
@@ -621,7 +662,7 @@ export function deliveryTableHtml(rows) {
   ).join("");
   return `<div class="table-wrap">
     <table class="results-table">
-      <caption>Delivery — every resource fetched inside the measured window</caption>
+      <caption>Delivery: every resource fetched inside the measured window</caption>
       <thead><tr>
         <th scope="col">Engine</th><th scope="col">Resource</th>
         <th scope="col">Delivery</th><th scope="col">Wire bytes</th>
@@ -780,12 +821,12 @@ export function decisionPanelHtml(
       ? `${esc(kernel.bestLabel)} (${fmtMs(kernel.best.p50Ms)} median) vs JavaScript (${
         fmtMs(kernel.baseline.p50Ms)
       } median) on the bare in-memory kernel (Track A controlled)${
-        sep ? ", but the confidence intervals overlap — treat this as no measured difference" : ""
+        sep ? ", though confidence intervals overlap, so treat this as no measured difference" : ""
       }.`
       : `JavaScript (${fmtMs(kernel.baseline.p50Ms)} median) beats ${esc(kernel.bestLabel)} (${
         fmtMs(kernel.best.p50Ms)
       } median) on the bare in-memory kernel (Track A controlled)${
-        sep ? ", but the confidence intervals overlap — treat this as no measured difference" : ""
+        sep ? ", though confidence intervals overlap, so treat this as no measured difference" : ""
       }.`;
     cards.push(`<div class="decision-card${sep ? " is-inconclusive" : ""}">
       <h4>${icon(sep ? "warn" : "check")} Algorithm (Track A)</h4>
@@ -925,7 +966,7 @@ export function decisionPanelHtml(
 
   return `<section class="decision-panel" aria-label="Decision summary">
     <h3 class="decision-heading">Should this workload use WebAssembly?</h3>
-    <p class="decision-sub">${esc(workloadLabel)} — measured in this browser, this run.</p>
+    <p class="decision-sub">${esc(workloadLabel)}, measured in this browser on this run.</p>
     <div class="decision-grid">${cards.join("")}</div>
     ${contaminationNote}
   </section>`;
@@ -939,9 +980,8 @@ export function scopeLegendHtml(availableScopes) {
   if (list.length < 2) return "";
   return `<details class="scope-legend">
     <summary>${icon("info")} Why the same workload shows different numbers in each table</summary>
-    <p>Each table below times a different amount of work. A ratio is only ever computed inside one
-    table — comparing a kernel median against a real-DOM median would be a category error, so the
-    runner refuses to do it.</p>
+    <p>Each table below times a different amount of work. Ratios are only ever computed inside one
+    table, because comparing a kernel median against a real-DOM median mixes different work.</p>
     <dl>${
     list.map((id) => {
       const s = SCOPES[id];

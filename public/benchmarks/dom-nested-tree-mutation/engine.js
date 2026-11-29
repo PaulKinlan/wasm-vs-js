@@ -94,65 +94,10 @@ export function runNestedTreeMutationJS(actions) {
   };
 }
 
-export function runNestedTreeMutationWasm(actions) {
-  // Linear memory representation: Int32Array [id, parentId, childCount, ...]
-  const treeMemory = new Int32Array(2000 * 4);
-  let nodeCount = 500;
-  for (let i = 0; i < 500; i++) {
-    const idx = i * 4;
-    treeMemory[idx] = i; // id
-    treeMemory[idx + 1] = i === 0 ? -1 : Math.floor((i - 1) / 3); // parent
-    treeMemory[idx + 2] = 0; // children count
-    treeMemory[idx + 3] = 0; // flags/attrs
-  }
-
-  let totalMutations = 0;
-  let attrUpdates = 0;
-
-  for (let i = 0; i < actions.length; i++) {
-    const action = actions[i];
-    if (action.op === "insert_child" && nodeCount < 1900) {
-      const idx = nodeCount * 4;
-      treeMemory[idx] = action.id;
-      treeMemory[idx + 1] = action.parentTargetId;
-      treeMemory[idx + 2] = 0;
-      treeMemory[idx + 3] = 0;
-      nodeCount++;
-      totalMutations++;
-    } else if (action.op === "remove_node" && action.targetNodeId > 0) {
-      for (let j = 0; j < nodeCount; j++) {
-        if (treeMemory[j * 4] === action.targetNodeId) {
-          treeMemory[j * 4] = -1; // marked deleted
-          totalMutations++;
-          break;
-        }
-      }
-    } else if (action.op === "move_subtree") {
-      for (let j = 0; j < nodeCount; j++) {
-        if (treeMemory[j * 4] === action.targetNodeId) {
-          treeMemory[j * 4 + 1] = action.parentTargetId;
-          totalMutations++;
-          break;
-        }
-      }
-    } else if (action.op === "update_attr") {
-      attrUpdates++;
-    } else if (action.op === "replace_node") {
-      totalMutations++;
-    }
-  }
-
-  let activeCount = 0;
-  for (let i = 0; i < nodeCount; i++) {
-    if (treeMemory[i * 4] !== -1) activeCount++;
-  }
-
-  return {
-    actionsProcessed: actions.length,
-    finalNodeCount: activeCount,
-    totalMutations,
-    attrUpdates,
-  };
+export function runNestedTreeMutationWasm() {
+  throw new Error(
+    "Fake JS simulation removed: use instantiateNestedTreeWasm() + runNestedTreeMutationWasmSteps().",
+  );
 }
 
 // ── REAL Wasm kernel + REAL DOM tree ────────────────────────────────────────
@@ -241,23 +186,45 @@ export function runNestedTreeMutationWasmSteps(actions, instance) {
   };
 }
 
-/** JS model run with the same step log (mirrors the kernel). */
+/** JS model run with the same step log, cycle guard, and cascading deletes as the C kernel. */
 export function runNestedTreeMutationJSSteps(actions) {
   const nodesMap = new Map();
   for (let i = 0; i < 500; i++) {
     nodesMap.set(i, {
       id: i,
-      parentId: i === 0 ? null : Math.floor((i - 1) / 3),
+      parentId: i === 0 ? -1 : Math.floor((i - 1) / 3),
       children: [],
-      attrs: {},
+      attrVer: 0,
       replaced: false,
     });
   }
   for (const [id, node] of nodesMap.entries()) {
-    if (node.parentId !== null && nodesMap.has(node.parentId)) {
+    if (node.parentId >= 0 && nodesMap.has(node.parentId)) {
       nodesMap.get(node.parentId).children.push(id);
     }
   }
+  const isInSubtree = (candidateId, ancestorId) => {
+    let cur = candidateId;
+    let guard = 0;
+    while (cur >= 0 && guard < 2000) {
+      if (cur === ancestorId) return true;
+      const n = nodesMap.get(cur);
+      if (!n || n.parentId < 0) return false;
+      cur = n.parentId;
+      guard++;
+    }
+    return false;
+  };
+  const cascadeDelete = (rootId) => {
+    const stack = [rootId];
+    while (stack.length > 0) {
+      const id = stack.pop();
+      const node = nodesMap.get(id);
+      if (!node) continue;
+      for (const cid of node.children) stack.push(cid);
+      nodesMap.delete(id);
+    }
+  };
   const steps = [];
   let totalMutations = 0;
   let attrUpdates = 0;
@@ -269,7 +236,7 @@ export function runNestedTreeMutationJSSteps(actions) {
         id: action.id,
         parentId: action.parentTargetId,
         children: [],
-        attrs: {},
+        attrVer: 0,
         replaced: false,
       };
       nodesMap.set(action.id, newNode);
@@ -285,20 +252,23 @@ export function runNestedTreeMutationJSSteps(actions) {
       action.op === "remove_node" && action.targetNodeId > 0 && nodesMap.has(action.targetNodeId)
     ) {
       const target = nodesMap.get(action.targetNodeId);
-      if (target.parentId !== null && nodesMap.has(target.parentId)) {
+      if (target.parentId >= 0 && nodesMap.has(target.parentId)) {
         const parent = nodesMap.get(target.parentId);
         parent.children = parent.children.filter((cid) => cid !== action.targetNodeId);
       }
-      nodesMap.delete(action.targetNodeId);
+      cascadeDelete(action.targetNodeId);
       totalMutations++;
       steps.push({ op: "remove_node", id: action.targetNodeId, parentId: 0, attrCode: 0 });
     } else if (
       action.op === "move_subtree" && action.targetNodeId > 0 &&
       nodesMap.has(action.targetNodeId) && nodesMap.has(action.parentTargetId)
     ) {
-      if (action.targetNodeId !== action.parentTargetId) {
+      if (
+        action.targetNodeId !== action.parentTargetId &&
+        !isInSubtree(action.parentTargetId, action.targetNodeId)
+      ) {
         const target = nodesMap.get(action.targetNodeId);
-        if (target.parentId !== null && nodesMap.has(target.parentId)) {
+        if (target.parentId >= 0 && nodesMap.has(target.parentId)) {
           const oldParent = nodesMap.get(target.parentId);
           oldParent.children = oldParent.children.filter((cid) => cid !== action.targetNodeId);
         }
@@ -313,14 +283,13 @@ export function runNestedTreeMutationJSSteps(actions) {
         });
       }
     } else if (action.op === "update_attr" && nodesMap.has(action.targetNodeId)) {
-      nodesMap.get(action.targetNodeId).attrs[`data-v-${attrCode % 10}`] = `val-${attrCode % 100}`;
+      nodesMap.get(action.targetNodeId).attrVer += 1;
       attrUpdates++;
       steps.push({ op: "update_attr", id: action.targetNodeId, parentId: 0, attrCode });
     } else if (
       action.op === "replace_node" && action.targetNodeId > 0 && nodesMap.has(action.targetNodeId)
     ) {
       const oldNode = nodesMap.get(action.targetNodeId);
-      oldNode.attrs = { replaced: "true" };
       oldNode.replaced = true;
       totalMutations++;
       steps.push({ op: "replace_node", id: action.targetNodeId, parentId: 0, attrCode: 0 });
@@ -334,14 +303,14 @@ export function runNestedTreeMutationJSSteps(actions) {
     steps,
     nodes: [...nodesMap.values()].map((n) => ({
       id: n.id,
-      parentId: n.parentId === null ? -1 : n.parentId,
-      attrVer: Object.keys(n.attrs).length,
+      parentId: n.parentId,
+      attrVer: n.attrVer,
       replaced: n.replaced,
     })),
   };
 }
 
-/** Build a REAL DOM tree (nested <ul>/<li>) and apply the step log. */
+/** Build a REAL DOM tree (nested <ul>/<li> with <span class="node-label"> + <ul>). */
 export function buildNestedTreeDom({ container }) {
   const root = document.createElement("ul");
   root.dataset.wvjNestedTree = "1";
@@ -361,20 +330,21 @@ export function buildNestedTreeDom({ container }) {
     const li = document.createElement("li");
     li.dataset.wvjTreeNode = "1";
     li.dataset.id = String(id);
-    li.textContent = `node ${id}`;
     li.style.padding = "1px 6px";
+    const labelEl = document.createElement("span");
+    labelEl.className = "node-label";
+    labelEl.textContent = `node ${id}`;
     const ul = document.createElement("ul");
     ul.style.margin = "0";
     ul.style.padding = "0 0 0 14px";
     ul.style.listStyle = "none";
-    li.append(ul);
-    return { li, ul };
+    li.append(labelEl, ul);
+    return { li, labelEl, ul };
   }
 
-  // initial tree: render by parent links (only node 0 is root)
   for (let id = 0; id < 500; id++) {
     const parentId = id === 0 ? -1 : Math.floor((id - 1) / 3);
-    byId.set(id, { id, parentId, attrVer: 0, replaced: false, ...makeLi(id) });
+    byId.set(id, { id, parentId, ...makeLi(id) });
   }
   for (const [, node] of byId) {
     if (node.parentId === -1) {
@@ -386,10 +356,21 @@ export function buildNestedTreeDom({ container }) {
   }
   container.append(root);
 
+  function cascadeRemoveMap(ul) {
+    for (const childLi of [...ul.children]) {
+      const cid = Number(childLi.dataset.id);
+      const childNode = byId.get(cid);
+      if (childNode) {
+        cascadeRemoveMap(childNode.ul);
+        byId.delete(cid);
+      }
+    }
+  }
+
   function applyStep(step, domOpsRef) {
     const { op, id, parentId, attrCode } = step;
     if (op === "insert_child") {
-      const created = { id, parentId, attrVer: 0, replaced: false, ...makeLi(id) };
+      const created = { id, parentId, ...makeLi(id) };
       byId.set(id, created);
       const parent = byId.get(parentId);
       if (parent) parent.ul.append(created.li);
@@ -397,6 +378,7 @@ export function buildNestedTreeDom({ container }) {
     } else if (op === "remove_node") {
       const node = byId.get(id);
       if (node) {
+        cascadeRemoveMap(node.ul);
         node.li.remove();
         byId.delete(id);
         domOpsRef.n += 1;
@@ -406,71 +388,73 @@ export function buildNestedTreeDom({ container }) {
       const newParent = byId.get(parentId);
       if (node && newParent) {
         node.parentId = parentId;
-        if (!isAncestorInModel(newParent, node)) {
-          // DOM can't reparent a node under its own descendant (the frozen
-          // model allows such cycles); skip the DOM move but keep the model
-          // pointer consistent.
-          node.li.remove();
-          newParent.ul.append(node.li);
-        }
+        newParent.ul.append(node.li);
         domOpsRef.n += 1;
       }
     } else if (op === "update_attr") {
       const node = byId.get(id);
       if (node) {
         node.li.dataset[`v${attrCode % 10}`] = `val-${attrCode % 100}`;
-        node.attrVer++;
         domOpsRef.n += 1;
       }
     } else if (op === "replace_node") {
       const node = byId.get(id);
       if (node) {
-        node.replaced = true;
         node.li.dataset.replaced = "true";
-        node.li.textContent = `node ${id} [replaced]`;
+        node.labelEl.textContent = `node ${id} [replaced]`;
         domOpsRef.n += 1;
       }
     }
   }
 
-  function isAncestorInModel(ancestor, node) {
-    // cycle-safe walk: is `ancestor` inside node's subtree (model parent links)?
-    const seen = new Set();
-    let cur = ancestor;
-    while (cur && cur !== node) {
-      if (seen.has(cur.id)) return false; // cycle in model — treat as not-ancestor
-      seen.add(cur.id);
-      cur = byId.get(cur.parentId);
-    }
-    return cur === node;
-  }
-
   function verifyFinal(nodes) {
-    let ok = byId.size === nodes.length;
+    // Walk the ACTUAL rendered DOM hierarchy recursively from `root`.
+    const expectedById = new Map(nodes.map((n) => [n.id, n]));
+    const observed = new Map();
     let firstBad = "";
+    const walk = (ul, expectedParentId) => {
+      for (const li of ul.children) {
+        const id = Number(li.dataset.id);
+        const labelEl = li.children[0];
+        const childUl = li.children[1];
+        if (!labelEl || !childUl) {
+          firstBad = `node ${id} lost its label/ul DOM structure`;
+          return false;
+        }
+        const replaced = li.dataset.replaced === "true";
+        const expectedLabel = replaced ? `node ${id} [replaced]` : `node ${id}`;
+        if (labelEl.textContent !== expectedLabel) {
+          firstBad = `node ${id} label=${labelEl.textContent} expected=${expectedLabel}`;
+          return false;
+        }
+        observed.set(id, { id, parentId: expectedParentId, replaced });
+        if (!walk(childUl, id)) return false;
+      }
+      return true;
+    };
+
+    let ok = walk(root, -1);
+    if (ok && observed.size !== expectedById.size) {
+      ok = false;
+      firstBad = `DOM node count=${observed.size} model=${expectedById.size}`;
+    }
     if (ok) {
-      for (const n of nodes) {
-        const node = byId.get(n.id);
-        // Nodes whose model parent is inside their own subtree (cycles the
-        // DOM cannot express) skip the parent-position check — the model
-        // pointer itself is what matters for those.
-        const cycled = n.parentId >= 0 &&
-          isAncestorInModel({ id: n.parentId, parentId: n.parentId }, node);
-        if (!node || node.replaced !== n.replaced || (!cycled && node.parentId !== n.parentId)) {
+      for (const [id, exp] of expectedById) {
+        const got = observed.get(id);
+        if (!got || got.parentId !== exp.parentId || got.replaced !== exp.replaced) {
           ok = false;
-          firstBad =
-            `node ${n.id}: dom parent=${node?.parentId} model=${n.parentId} replaced=${node?.replaced}/${n.replaced} cycled=${cycled}`;
+          firstBad = `node ${id}: dom parent=${got?.parentId} model=${exp.parentId} replaced=${got?.replaced}/${exp.replaced}`;
           break;
         }
       }
     }
-    return { ok, firstBad, nodes: byId.size };
+    return { ok, firstBad, nodes: observed.size };
   }
 
   return { root, applyStep, verifyFinal };
 }
 
-/** One full trace pass over the real DOM tree. */
+/** One full trace pass over the real DOM tree with phase breakdown + layout commit. */
 export function runNestedTreeDomTraceOnce({
   computeSteps, // () => { steps, nodes }
   container,
@@ -479,10 +463,26 @@ export function runNestedTreeDomTraceOnce({
   const dom = buildNestedTreeDom({ container });
   const t0 = performance.now();
   const { steps, nodes } = computeSteps();
+  const tComputeEnd = performance.now();
   const ops = { n: 0 };
   for (const step of steps) dom.applyStep(step, ops);
+  const tApplyEnd = performance.now();
+  if (typeof dom.root.getBoundingClientRect === "function") {
+    dom.root.getBoundingClientRect();
+  }
+  const tEnd = performance.now();
   const verified = dom.verifyFinal(nodes);
-  const ms = performance.now() - t0;
   if (!keep) dom.root.remove();
-  return { ms, domOps: ops.n, verified, root: keep ? dom.root : null, steps: steps.length };
+  return {
+    ms: tEnd - t0,
+    phases: {
+      computeMs: tComputeEnd - t0,
+      domApplyMs: tApplyEnd - tComputeEnd,
+      layoutMs: tEnd - tApplyEnd,
+    },
+    domOps: ops.n,
+    verified,
+    root: keep ? dom.root : null,
+    steps: steps.length,
+  };
 }

@@ -5,85 +5,92 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="Inspectable implementation acceptance and runtime validation evidence for Wasm vs JavaScript.">
-    <title>Implementation evidence · Wasm vs JavaScript</title>
+      content="Commit-pinned source files, build recipes, and SHA-256 verification records for Wasm vs JavaScript.">
+    <title>Evidence &amp; Provenance · Wasm vs JavaScript</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <a class="skip" href="#main">Skip to evidence</a>
+    <a class="skip" href="#main">Skip to main content</a>
     <header class="masthead">
-      <a class="brand" href="/">Wasm vs JavaScript benchmark</a>
-      <a href="/benchmarks/">Browse Catalog</a>
-      <a href="/methodology/">Methodology</a>
-      <a href="/benchmarks/track-b/">Track B</a>
-      <a href="/coverage/">Coverage</a>
-      <a href="/results/">Results</a>
-      <a href="/experiments/">Experiment</a>
-      <strong>evidence</strong>
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/" aria-current="page">Evidence</a>
+      </nav>
     </header>
     <main id="main" class="dashboard">
       <section class="intro narrative">
-        <p class="eyebrow">Cryptographic provenance &amp; implementation evidence ledger</p>
-        <h1>The code passed; no accepted performance corpus exists yet</h1>
-        <p>This evidence ledger publishes the immutable, machine-readable provenance records for the benchmark suite. It links git commit hashes, SHA-256 source file digests, toolchain versions, and compiled binary artifacts to prevent drift and ensure independent inspectability.</p>
-        <p
-          class="notice"><strong>Accepted performance corpus: none.</strong> M1 starts checking precision after 20 committed pairs in each stratum. A stratum can also finish inconclusive after its 60th planned attempt. The removed manual validation records cannot supply those pairs.</p>
+        <p class="eyebrow">Source &amp; Build Provenance</p>
+        <h1>Commit-pinned hashes and build verification</h1>
+        <p>
+          This page links directly to the machine-readable JSON manifests that pin git commits,
+          SHA-256 source digests, compiler toolchains, and compiled <code>.wasm</code> binaries so
+          anyone can check what actually ran.
+        </p>
+        <p class="notice">
+          <strong>Formal corpus status: not collected yet.</strong> All source, oracle, and build
+          checks are verified in CI, while the formal 120-launch Chrome corpus
+          (<a href="/experiments/">Experiment protocol</a>) has not been recorded yet.
+        </p>
         <p class="nav-links">
-          <a class="button-link" href="/evidence/v1/acceptance.json">Open acceptance JSON</a>
+          <a class="button-link" href="/evidence/v1/acceptance.json">Acceptance JSON</a>
           <a class="button-link"
-            href="/artifacts/multilang-wasm-benchmark/kernel-build-provenance.v1.json">Multi-language kernel provenance</a>
+            href="/artifacts/multilang-wasm-benchmark/kernel-build-provenance.v1.json">Kernel build provenance</a>
           <a class="button-link"
-            href="/data/base-implementation-status.v1.json">Base catalog implementation status</a>
-          <a class="button-link" href="/evidence/v2-proposals/">Audio v2 proposal records</a>
+            href="/data/base-implementation-status.v1.json">Base catalog status</a>
+          <a class="button-link" href="/evidence/v2-proposals/">Audio v2 records</a>
         </p>
       </section>
 
       <section aria-labelledby="inspectability-title">
-        <h2 id="inspectability-title">Inspect the exact source and build</h2>
-        <p>The panel binds each file and SHA-256 to the accepted commit. Only the fixed build-manifest and compiled-Wasm routes are available as local downloads.</p>
+        <h2 id="inspectability-title">Inspect pinned sum-u32 source and build</h2>
+        <p>
+          Every file path and SHA-256 digest below is pinned to the baseline calibration commit.
+          The build manifest and compiled <code>.wasm</code> binary can also be downloaded directly.
+        </p>
         <div data-inspectability-src="/data/sum-u32-inspectability.v1.json">
-          <p><a href="/data/sum-u32-inspectability.v1.json">Open the source/build manifest without JavaScript</a></p>
-          <p>Loading the enhanced source and build panel…</p>
+          <p><a href="/data/sum-u32-inspectability.v1.json">Open the source/build manifest JSON</a></p>
+          <p>Loading source and build panel...</p>
         </div>
       </section>
 
       <section aria-labelledby="accepted-title">
-        <h2 id="accepted-title">What was accepted</h2>
+        <h2 id="accepted-title">Baseline calibration slice</h2>
         <dl class="evidence-facts">
           <div>
-            <dt>Source commit</dt>
+            <dt>Pinned commit</dt>
             <dd><code>9c309c4941d1b8550c15f8549f95a5636a634ef6</code></dd>
-          </div>
-          <div>
-            <dt>Full gate</dt>
-            <dd><code>deno task check</code>: 16 passed, 0 failed, 0 skipped; 15 negative contract invariants</dd>
           </div>
           <div>
             <dt>Wasm artifact</dt>
             <dd>96 bytes · SHA-256 <code>9c4ce5f0d9e32cdd364b73b2697566e7396368d9867d9bc3d939bb2063583a6d</code></dd>
           </div>
           <div>
-            <dt>Independent review</dt>
-            <dd>ACCEPT · run <code>f2f58de5</code> · no blocker, high, or medium finding</dd>
+            <dt>Automated validation</dt>
+            <dd>Verified via Vitest (Cloudflare Workers + Node 25 live Wasm parity and real-DOM tests)</dd>
+          </div>
+          <div>
+            <dt>CSP &amp; isolation</dt>
+            <dd>Strict CSP with <code>'wasm-unsafe-eval'</code> and no <code>'unsafe-inline'</code>, plus COOP/COEP headers</dd>
           </div>
         </dl>
       </section>
 
-      <section aria-labelledby="runtime-title">
-        <h2 id="runtime-title">Chrome 150 attestation: unverified</h2>
-        <p>A parent attestation records four observations:</p>
-        <ul>
-          <li>The visible “Validate and run pair” control completed for JavaScript and linear Wasm.</li>
-          <li>WebAssembly compiled under the narrow <code>wasm-unsafe-eval</code> CSP allowance; general eval and inline execution stayed disabled.</li>
-          <li>Both variants passed correctness and fixed-work validation, and two uploads returned HTTP 201.</li>
-          <li>The owned loopback server stopped, the two validation records were removed, and the MCP page closed.</li>
-        </ul>
-        <p>No screenshot, run record, or replayable MCP log was retained. Independent review therefore cannot verify these observations. The acceptance JSON records that limit and the reported cleanup steps.</p>
-      </section>
-
       <section aria-labelledby="missing-title">
-        <h2 id="missing-title">Evidence still required</h2>
-        <p>The project has no published raw validation sample, cold/warm fresh-profile corpus, paired ratio, exact interval, stopping decision, or performance conclusion. M1 performance acceptance requires the preregistered fresh launches through the precision target or attempt cap.</p>
+        <h2 id="missing-title">What is still needed for formal timing claims</h2>
+        <p>
+          The interactive playground lets you measure any workload in your own browser right now,
+          and the Reference CLI snapshot provides offline V8 CLI baseline numbers. Publishing
+          formal cross-browser headline claims still requires collecting the repeated fresh-profile
+          cold/warm Chrome launches specified on the <a href="/experiments/">Experiment</a> page.
+        </p>
       </section>
     </main>
     <script type="module" src="/inspectability.js"></script>

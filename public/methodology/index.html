@@ -5,9 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="Measurement methodology, four execution scopes, why Worker Wasm task pipelines differ from in-memory kernels, and Track A vs Track B isolation.">
-    <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
+      content="How Wasm vs JavaScript measures delivery, Web Worker overhead, in-memory kernels, and live DOM stages without mixing scopes.">
     <title>Methodology · Wasm vs JavaScript</title>
     <link rel="stylesheet" href="/styles.css">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -15,65 +13,71 @@
   <body>
     <a class="skip" href="#main">Skip to main content</a>
     <header class="masthead">
-      <a class="brand" href="/">Wasm vs JavaScript benchmark</a>
-      <a href="/benchmarks/">Browse Catalog</a>
-      <strong>methodology</strong>
-      <a href="/benchmarks/track-b/">Track B</a>
-      <a href="/coverage/">Coverage</a>
-      <a href="/results/">Results</a>
-      <a href="/experiments/">Experiment</a>
-      <a href="/evidence/">Evidence</a>
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/" aria-current="page">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
     </header>
     <main id="main">
       <section class="hero catalog-hero">
-        <p class="eyebrow">Benchmark Principles</p>
-        <h1>Measurement Methodology &amp; Execution Scopes</h1>
+        <p class="eyebrow">How We Measure</p>
+        <h1>Measurement Methodology and Scopes</h1>
         <p class="lede">
-          A WebAssembly benchmark can measure a 0.08 ms in-memory arithmetic loop or a 35 ms end-to-end Web Worker task on the exact same page. This document defines each timer boundary, explains why Worker Wasm pipelines often run slower than in-memory kernels, and documents how Track A baselines and Track B optimizations stay isolated.
+          The same workload can take 0.08 ms as a warm in-memory loop and 35 ms as an end-to-end
+          Web Worker task. This page explains where every timer starts and stops, why Worker Wasm
+          can look slower than kernel compute, and how Track A parity stays separate from Track B
+          optimizations.
         </p>
       </section>
 
       <section class="proposal-inventory" id="measurement-scopes" aria-labelledby="scopes-heading">
-        <p class="eyebrow">Timer Boundaries</p>
-        <h2 id="scopes-heading">1. Four Distinct Measurement Scopes</h2>
+        <h2 id="scopes-heading">1. Four Measurement Scopes</h2>
         <p>
-          Every timing table on this site declares which scope it measures. Speedup ratios are computed strictly within the same scope; dividing an in-memory kernel median by an end-to-end worker task time mixes incompatible work.
+          Every results table declares its scope. Ratios are only calculated inside the same table;
+          the runner never divides a kernel median by a worker task or DOM journey time.
         </p>
         <div class="table-wrap">
           <table class="results-table">
-            <caption>Timer boundaries across benchmark stages</caption>
+            <caption>Where each timer starts and stops</caption>
             <thead>
               <tr>
                 <th scope="col">Scope</th>
                 <th scope="col">Timer Starts</th>
                 <th scope="col">Timer Stops</th>
-                <th scope="col">Included Work</th>
+                <th scope="col">What It Counts</th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">Delivery &amp; First Use</th>
-                <td>First <code>new Worker()</code> + <code>postMessage()</code></td>
-                <td>First verified result arrives on main thread</td>
-                <td>Worker thread creation, network <code>fetch()</code>, wire decompression, SHA-256 byte check, module compile/instantiate, cold run, and verification.</td>
+                <td>First <code>new Worker()</code> and <code>postMessage()</code></td>
+                <td>First verified result reaches the main thread</td>
+                <td>Worker startup, network <code>fetch()</code>, decompression, SHA-256 checks, module compile/instantiate, first run, and verification.</td>
               </tr>
               <tr>
                 <th scope="row">Task Pipeline (Worker JS / Worker Wasm)</th>
                 <td>Main thread calls <code>worker.postMessage(cmd)</code></td>
                 <td>Main thread receives <code>worker.onmessage</code></td>
-                <td>Structured-clone dispatch, any per-task asset retrieval or <code>WebAssembly.instantiate()</code> inside the worker, fixture setup, linear-memory copy in/out, kernel execution, and full-output oracle verification.</td>
+                <td>Structured-clone dispatch, any per-task asset load or instantiation inside the worker, fixture setup, memory copies, compute, and output verification.</td>
               </tr>
               <tr>
-                <th scope="row">Kernel Compute (Stage 1, Stage 2, Stage 3)</th>
-                <td>Right before calling exported JS or Wasm function</td>
-                <td>Immediately after function returns</td>
-                <td>Pure CPU execution and linear-memory reads/writes on an already-fetched, already-instantiated module with pre-allocated buffers. Zero worker IPC, zero network, zero recompilation.</td>
+                <th scope="row">Kernel Compute (Groups 1, 2, 3)</th>
+                <td>Right before calling the exported JS or Wasm function</td>
+                <td>Immediately after the function returns</td>
+                <td>Pure CPU work and linear-memory reads/writes on an already-instantiated module with pre-allocated buffers. No worker IPC, network, or recompile.</td>
               </tr>
               <tr>
                 <th scope="row">Real-DOM Journey</th>
-                <td>Host sends frozen action trace to live iframe</td>
-                <td>Iframe finishes applying DOM mutations and layout queries</td>
-                <td>Engine command-stream generation plus real browser DOM API calls (<code>createElement</code>, <code>appendChild</code>, <code>classList</code>, selection/focus, canvas draw).</td>
+                <td>Host sends the frozen action trace to a live iframe</td>
+                <td>Iframe finishes applying DOM updates and forced layout</td>
+                <td>Engine compute, JS/Wasm bridge marshalling, real DOM API calls (<code>createElement</code>, <code>insertBefore</code>, <code>classList</code>, form state), and synchronous layout commit (<code>getBoundingClientRect()</code>), split into Compute, DOM Apply, and Layout phases.</td>
               </tr>
             </tbody>
           </table>
@@ -82,175 +86,145 @@
 
       <section class="proposal-inventory" id="worker-wasm-explained"
         aria-labelledby="worker-wasm-heading">
-        <p class="eyebrow">Pipeline Diagnostics</p>
-        <h2 id="worker-wasm-heading">2. Why "Worker Wasm" Is Often Much Slower Than Expected</h2>
+        <h2 id="worker-wasm-heading">2. Why Worker Wasm Can Look Slower Than Expected</h2>
         <p>
-          On many benchmark cards and detail pages, <strong>Worker Wasm</strong> (<code>Task Pipeline</code> scope) takes 5 ms to 60 ms per iteration while the same algorithm in <strong>Kernel Compute</strong> scope takes 0.05 ms to 2 ms — and Worker Wasm sometimes trails Worker JavaScript on the exact same page. Auditing all <strong>49</strong> runnable browser worker scripts in <code>public/unified-runner.js</code> isolates four concrete causes.
+          On several pages, <strong>Worker Wasm</strong> takes 5 ms to 60 ms per task while the same
+          algorithm in <strong>Kernel Compute</strong> takes 0.05 ms to 2 ms. That gap comes from
+          worker lifecycle behavior, not from WebAssembly running slower inside a worker thread.
         </p>
 
-        <h3>Hypothesis A: Is the Wasm runtime slower inside a Web Worker?</h3>
+        <h3>Is Wasm slower inside a Web Worker?</h3>
         <p>
-          <strong>No.</strong> Dedicated Web Workers use the exact same V8 Liftoff baseline compiler and TurboFan optimizing tier as the main window thread. When a worker caches its instantiated <code>WebAssembly.Instance</code> across messages, inner kernel execution matches main-thread <code>Kernel Compute</code> speed.
+          <strong>No.</strong> Dedicated Web Workers use the same V8 Liftoff and TurboFan compilers
+          as the main thread. When a worker keeps a cached <code>WebAssembly.Instance</code> across
+          messages, inner kernel speed matches main-thread Kernel Compute.
         </p>
 
-        <h3>Hypothesis B: Is <code>postMessage</code> message passing the bottleneck?</h3>
+        <h3>Is <code>postMessage</code> the bottleneck?</h3>
         <p>
-          <strong>Rarely for control messages; yes when cloning large buffers without transfer.</strong> Structured-cloning a small command payload (<code>{ runId, target: "wasm" }</code>) and returning a small summary object across threads costs roughly <code>0.05–0.30 ms</code>. Message passing dominates only when an application structured-clones megabytes of typed arrays or deep object graphs on every call instead of transferring buffer ownership (<code>Transferable</code>) or mutating persistent worker memory.
+          <strong>Usually not for small control messages.</strong> Sending a small command object
+          and summary back across threads costs roughly <code>0.05-0.30 ms</code>. Messaging only
+          dominates when an app structured-clones megabytes of data per call instead of transferring
+          <code>ArrayBuffer</code> ownership or keeping state inside the worker.
         </p>
 
-        <h3>Hypothesis C: Asymmetric per-task loading &amp; instantiation inside workers (Primary Cause)</h3>
+        <h3>Why many contract workers show higher Worker Wasm time</h3>
         <p>
-          JavaScript and WebAssembly are loaded asymmetrically inside most contract workers in this repository:
+          JavaScript and WebAssembly are loaded differently in many of the self-attesting contract
+          workers:
         </p>
         <ul>
           <li>
-            <strong>Worker JavaScript loads once per worker lifetime:</strong> The worker file imports its JS implementation via a top-level ES module statement (<code>import { runJs } from "./workload.js"</code>). When <code>unified-runner.js</code> reuses that worker across 3 warm-up runs and 30 timed iterations, V8 parses the JS source once at worker startup and keeps the hot TurboFan machine code resident in memory. Steady-state JS tasks perform zero network fetches and zero module compilations.
+            <strong>Worker JavaScript loads once per worker:</strong> A top-level ES
+            <code>import</code> parses JS once when the worker starts and keeps optimized code warm
+            across every iteration.
           </li>
           <li>
-            <strong>Worker WebAssembly re-fetches and re-instantiates per task in 45 of 49 workers:</strong> To enforce strict self-contained contract attestation on each run, 33 reused workers keep JS warm at module scope while executing <code>fetch(wasmUrl)</code> (mostly <code>{ cache: "no-store" }</code>), <code>crypto.subtle.digest("SHA-256", bytes)</code>, and <code>WebAssembly.instantiate(bytes)</code> <em>inside</em> <code>onmessage</code> on every Wasm task; 8 reused workers dynamically re-verify and re-import runtime bundles per message; and 4 single-use workers respawn a fresh worker isolate per sample. Every steady-state Wasm sample in those 45 benchmarks therefore pays Liftoff compilation, fresh 64 KiB–16 MiB linear-memory page allocation and zero-filling, and cold first-call execution before running a single arithmetic instruction. Inspect every benchmark's exact classification in the <a href="/docs/worker-lifecycle-audit.md">50-Test Worker Lifecycle Audit</a> (<a href="/data/worker-lifecycle.v1.json"><code>worker-lifecycle.v1.json</code></a>).
+            <strong>Per-task Wasm instantiation:</strong> Many contract workers run
+            <code>fetch(wasmUrl, { cache: "no-store" })</code>, SHA-256 verification, and
+            <code>WebAssembly.instantiate()</code> inside <code>onmessage</code> on each task so
+            every run is self-verifying. That adds compilation and linear-memory allocation to every
+            sample. The 6 custom DOM workers, the 3 game workers, and <code>sum-u32</code> cache
+            their Wasm instance across messages; see the
+            <a href="/docs/worker-lifecycle-audit.md">worker lifecycle audit</a>
+            (<a href="/data/worker-lifecycle.v1.json"><code>worker-lifecycle.v1.json</code></a>) for
+            per-worker details.
+          </li>
+          <li>
+            <strong>Full output verification inside the task:</strong> Some workers load multi-MB
+            reference fixtures and verify every output element inside <code>onmessage</code>.
+            Compare <strong>Task Pipeline</strong> against <strong>Kernel Compute</strong> on each
+            page to see how much time went to compute vs setup.
           </li>
         </ul>
 
-        <div class="table-wrap">
-          <table class="results-table">
-            <caption>Source-audited worker lifecycle behavior across all 49 worker-backed browser benchmarks</caption>
-            <thead>
-              <tr>
-                <th scope="col">Worker Lifecycle Pattern</th>
-                <th scope="col">Worker Count</th>
-                <th scope="col">Per-Iteration Effect on Timed "Worker Wasm" Sample</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th
-                  scope="row">Keeps <code>WebAssembly.Instance</code> warm across timed samples (<code>symmetric-warm</code>)</th>
-                <td class="num">4 / 49</td>
-                <td>Warm worker execution: <code>game-canvas-arcade</code>, <code>game-canvas-entity-pathfinding</code>, and <code>game-dom-tactics-grid</code> cache <code>wasm ??= instantiateGameWasm(...)</code> across messages; <code>sum-u32</code> instantiates JS and Wasm once up front and batches warm iterations inside <code>hosted-runner-worker.js</code>.</td>
-              </tr>
-              <tr>
-                <th
-                  scope="row">JS warm ES module vs Wasm per-task <code>instantiate</code> (<code>asymmetric-wasm-cold-per-task</code>)</th>
-                <td class="num">33 / 49</td>
-                <td>Reused worker keeps top-level ES <code>import</code> JS warm in V8 (0 JS module re-fetches), whereas every Wasm message fetches <code>.wasm</code> and calls <code>WebAssembly.instantiate()</code> inside <code>onmessage</code>.</td>
-              </tr>
-              <tr>
-                <th
-                  scope="row">Per-message verified bundle reload (<code>per-task-verified-bundle</code>)</th>
-                <td class="num">8 / 49</td>
-                <td>Reused worker re-fetches, SHA-256-verifies, and dynamically imports fresh <code>Blob</code> / <code>?run=</code> JS modules and re-compiles <code>.wasm</code> per message (<code>audio-fft</code>, <code>audio-fir</code>, <code>audio-stft</code>, <code>base-audio-webaudio-effects-v1</code>, <code>base-dom-todomvc-journey</code>, <code>database-sqlite-notebook-v1</code>, <code>serialization-json-telemetry-v1</code>, <code>text-gc-document-edit-v1</code>).</td>
-              </tr>
-              <tr>
-                <th
-                  scope="row">Calls <code>fetch(..., { cache: "no-store" })</code> inside <code>onmessage</code></th>
-                <td class="num">36 / 49</td>
-                <td>Bypasses HTTP cache and fetches <code>.wasm</code> (and any binary reference fixtures) over loopback HTTP on every Wasm iteration.</td>
-              </tr>
-              <tr>
-                <th
-                  scope="row">Runs <code>crypto.subtle.digest("SHA-256")</code> inside <code>onmessage</code></th>
-                <td class="num">36 / 49</td>
-                <td>Hashes full <code>.wasm</code> binary, fixture, or output bytes during every timed Wasm task to attest provenance.</td>
-              </tr>
-              <tr>
-                <th
-                  scope="row">Calls <code>WebAssembly.compile</code> / <code>instantiate</code> per timed Wasm task</th>
-                <td class="num">45 / 49</td>
-                <td>Recompiles module, allocates and zeroes fresh linear memory pages (up to 16 MiB), and discards TurboFan tier-up state each iteration (<code>33 + 8 + 4</code> workers).</td>
-              </tr>
-              <tr>
-                <th
-                  scope="row">Single-use worker (<code>symmetric-cold-isolate</code> / <code>respawned-per-iteration</code>)</th>
-                <td class="num">4 / 49</td>
-                <td><code>vdom-diff-patch-demo</code>, <code>image-editing-demo</code>, <code>image-flood-fill-demo</code>, and <code>regex-automata-duel-demo</code> accept one message (<code>accepted = true</code>), adding ~15–40 ms of OS thread + V8 isolate startup to both JS and Wasm samples.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3>Hypothesis D: End-to-end fixture setup &amp; full-output verification inside the task</h3>
-        <p>
-          Contract workers verify complete outputs inside the timed task boundary. For example, <code>ml-gemm</code> fetches an 8 MiB <code>reference.f64</code> tensor and a 4 MiB <code>bounds.f32</code> tensor and validates all <code>1,048,576</code> output floats on every task. When a kernel finishes in <code>0.25 ms</code> while fixture loading, instantiation, and verification take <code>18 ms</code>, 98.6% of the reported Worker Pipeline duration is non-kernel lifecycle work. Check the <strong>Steady-State Network</strong> diagnostics and compare <strong>Task Pipeline</strong> against <strong>Kernel Compute</strong> on each benchmark page to see the exact split.
-        </p>
-
-        <h3>Production Checklist: How to Build Fast Worker Wasm</h3>
+        <h3>How to ship fast Worker Wasm in production</h3>
         <ol>
-          <li><strong>Compile and instantiate once per worker:</strong> Store <code>const wasmReady = WebAssembly.instantiateStreaming(fetch(url))</code> at module scope in the worker so <code>onmessage</code> awaits an already-resolved instance.</li>
-          <li><strong>Reuse a pinned linear-memory arena:</strong> Allocate scratch regions once inside <code>memory.buffer</code> instead of calling <code>new WebAssembly.Instance()</code> or growing memory on each task. Across the 45-workload auto-research log, reusing a pre-instantiated instance and arena is measurably faster whenever kernel compute is under ~5 ms.</li>
-          <li><strong>Coarsen task granularity:</strong> Send batches of frames, records, or blocks per <code>postMessage</code> rather than dispatching thousands of micro-tasks across threads.</li>
-          <li><strong>Transfer large buffers zero-copy:</strong> Pass <code>ArrayBuffer</code>s in the <code>postMessage(payload, [payload.buffer])</code> transfer list or use <code>SharedArrayBuffer</code> when cross-origin isolation is enabled.</li>
+          <li><strong>Instantiate once per worker:</strong> Cache <code>const wasmReady = WebAssembly.instantiateStreaming(fetch(url))</code> at module scope so <code>onmessage</code> reuses the same instance.</li>
+          <li><strong>Reuse a scratch arena:</strong> Keep linear-memory buffers allocated between calls instead of creating a new instance or growing memory per task.</li>
+          <li><strong>Batch small calls:</strong> Send a batch of frames, records, or edits per <code>postMessage</code> instead of crossing the thread boundary thousands of times.</li>
+          <li><strong>Transfer buffers zero-copy:</strong> Pass <code>ArrayBuffer</code>s in the transfer list of <code>postMessage</code>, or share memory with <code>SharedArrayBuffer</code> under COOP/COEP.</li>
         </ol>
       </section>
 
       <section class="proposal-inventory" id="progression-stages" aria-labelledby="stages-heading">
-        <p class="eyebrow">Progression Pipeline</p>
-        <h2 id="stages-heading">3. Three-Stage Kernel Evaluation &amp; Track Isolation</h2>
-        <p>Within <strong>Kernel Compute</strong> scope, every multi-language benchmark separates compiler parity from target-specific tuning:</p>
+        <h2 id="stages-heading">3. Track A (Controlled) vs Track B (Optimized)</h2>
+        <p>Inside <strong>Kernel Compute</strong>, each multi-language benchmark keeps baseline parity separate from target-specific tuning:</p>
         <ol>
           <li>
-            <strong>Stage 1 — Core Baseline (JS vs Handwritten WAT):</strong>
-            Compares idiomatic JavaScript against hand-authored WebAssembly Text format (<code>.wat</code>) compiled directly via <code>wat2wasm</code> without an optimizing C/Rust compiler in between.
+            <strong>Group 1 (JS vs Raw WAT):</strong>
+            Compares plain JavaScript against handwritten WebAssembly Text (<code>.wat</code>) with
+            no optimizing C or Rust compiler involved.
           </li>
           <li>
-            <strong>Stage 2 — Multi-Language Comparison (Track A Controlled):</strong>
-            Implements the identical algorithm and data layout across C (<code>clang -O3</code>), C++ (<code>clang++ -O3</code>), Rust (<code>rustc -O</code>), AssemblyScript (<code>asc -O3</code>), and Dart (<code>dart compile wasm</code>) without target-specific SIMD intrinsics or loop re-tiling.
+            <strong>Group 2 (Track A: Controlled Compilers):</strong>
+            Runs the same algorithm and data layout in C (<code>clang -O3</code>), C++
+            (<code>clang++ -O3</code>), Rust (<code>rustc -O</code>), AssemblyScript
+            (<code>asc -O3</code>), and Dart (<code>dart compile wasm</code>) without manual SIMD
+            intrinsics or algorithm swaps.
           </li>
           <li>
-            <strong>Stage 3 — Idiomatic &amp; Hardware Optimizations (Track B &amp; Isolated Standalone Auto-Research):</strong>
-            Evaluates JavaScript loop/workspace optimizations (<code>js-opt</code>), SIMD128 vectorization (<code>-msimd128 -funroll-loops</code>), cache-blocked loop tiling, call-boundary batching, and linear-memory arena reuse. Hand-tuned Track B entries run live in the browser tab and report speedup strictly against their own language's Track A baseline. Pre-computed auto-research SIMD128 binaries (<code>/artifacts/autoresearch/</code>) and 5-dimension profiles (<a href="/data/autoresearch-log.v1.json"><code>/data/autoresearch-log.v1.json</code></a>, <a href="/docs/autoresearch-log.md"><code>/docs/autoresearch-log.md</code></a>) were captured offline in standalone Deno 2.9 / V8 on Apple M4 Pro and remain explicitly labelled as non-browser CLI diagnostics.
+            <strong>Group 3 (Track B: Tuned &amp; SIMD128):</strong>
+            Tests JavaScript loop/layout optimizations (<code>js-opt</code>), Wasm SIMD128
+            (<code>-msimd128 -funroll-loops</code>), loop tiling, and arena reuse. Each Track B
+            variant is compared only against its own language's Track A baseline. Pre-built
+            offline SIMD binaries under <code>/artifacts/autoresearch/</code>
+            (<a href="/data/autoresearch-log.v1.json"><code>autoresearch-log.v1.json</code></a>)
+            were measured in standalone V8 CLI on Apple M4 Pro and are always tagged as
+            non-browser reference numbers.
           </li>
         </ol>
       </section>
 
       <section class="proposal-inventory" id="workload-archetypes"
         aria-labelledby="archetypes-heading">
-        <p class="eyebrow">Mechanistic Taxonomy</p>
-        <h2 id="archetypes-heading">4. Four Bottleneck Archetypes</h2>
+        <h2 id="archetypes-heading">4. Four Workload Patterns</h2>
         <p>
-          Across the 50 workloads, relative JavaScript and WebAssembly speed tracks four structural bottleneck classes:
+          Across the suite, relative JS and Wasm performance falls into four clear patterns:
         </p>
         <ul>
-          <li><strong>Data-Parallel Numeric &amp; SIMD:</strong> Tight typed-array loops without loop-carried dependencies (<code>ml-gemm</code>, <code>audio-fir</code>, <code>numeric-polybench-panel</code>, <code>sum-u32</code>). Contiguous memory layout helps both JS and Wasm (e.g., <code>ml-gemm</code> <code>js-opt</code> gains <code>1.98×</code> from <code>i/k/j</code> interchange alone), while Wasm <code>v128</code> SIMD adds 2–4× lane parallelism unavailable to standard JS.</li>
-          <li><strong>Sequential State-Machine &amp; Parsing:</strong> Branch-heavy codecs, hashes, regex automata, and wire parsers (<code>archive-zip-workspace</code>, <code>crypto-file-integrity</code>, <code>text-markdown-cms</code>). Loop-carried state prevents SIMD vectorization; V8 JIT and scalar Wasm frequently run near parity unless 64-bit integer bitwise rotations dominate (<code>ChaCha20-Poly1305</code>).</li>
-          <li><strong>Spatial, Graph &amp; WasmGC Heap:</strong> Pointer-chasing BVHs, meshes, physics solvers, and managed object graphs (<code>graphics-cpu-path-tracer</code>, <code>cad-mesh-repair</code>, <code>text.gc-document-edit</code>). Representation choices—flat linear-memory slot arrays vs. WasmGC struct graphs (<code>4.70×</code> delta on 10,000 document edits) and native <code>f32</code> vs. emulated <code>f64</code> rounding—dominate compiler differences.</li>
-          <li><strong>Real-DOM &amp; Host Boundary:</strong> Interactive UI workloads driving live iframe DOM trees (<code>base-dom-todomvc-journey</code>, <code>dom-keyed-list-mutation</code>, <code>vdom-diff-patch-demo</code>). UTF-16 string marshaling, command-stream decoding, and browser style/layout recalculation bound end-to-end latency.</li>
+          <li><strong>Data-Parallel Numeric &amp; SIMD:</strong> Tight typed-array loops without loop-carried dependencies (<code>ml-gemm</code>, <code>audio-fir</code>, <code>numeric-polybench-panel</code>, <code>sum-u32</code>). Cache-friendly memory strides help both JS and Wasm, while Wasm <code>v128</code> SIMD adds 2-4× lane parallelism that plain JS does not expose.</li>
+          <li><strong>Sequential State Machines &amp; Parsing:</strong> Branch-heavy codecs, hashes, regex engines, and wire parsers (<code>archive-zip-workspace</code>, <code>crypto-file-integrity</code>, <code>text-markdown-cms</code>). Loop-carried branches limit SIMD; V8 JIT and scalar Wasm often land close together unless 64-bit integer bitwise math dominates.</li>
+          <li><strong>Graphs, Spatial Trees &amp; WasmGC:</strong> Pointer-chasing BVHs, mesh repair, physics solvers, and managed object graphs (<code>graphics-cpu-path-tracer</code>, <code>cad-mesh-repair</code>, <code>text.gc-document-edit</code>). Data layout (flat slot arrays vs allocated structs, and native <code>f32</code> vs <code>f64</code>) matters more than compiler choice.</li>
+          <li><strong>Real-DOM &amp; Host Boundary:</strong> Interactive UI benchmarks driving live DOM trees in an iframe (all 11 real-DOM stages, including TodoMVC, virtualized grids, keyed lists, tables, forms, and tree mutations). String marshalling, DOM API calls, and browser layout often dominate total frame time.</li>
         </ul>
       </section>
 
       <section class="proposal-inventory" id="reporting-and-charts"
         aria-labelledby="reporting-heading">
-        <p class="eyebrow">Measurement Disciplines</p>
-        <h2 id="reporting-heading">5. Distributions, Cold Trajectories &amp; Visual Evidence</h2>
+        <h2 id="reporting-heading">5. Distributions and Charts</h2>
         <ul>
           <li>
-            <strong>Static Payload Footprint:</strong>
-            Binary and source byte counts are reported separately from in-memory execution latency.
+            <strong>Payload size stays separate:</strong>
+            Binary and JS byte counts are reported next to timings, never mixed into compute latency.
           </li>
           <li>
-            <strong>Cold Initiation vs Warm Distribution:</strong>
-            First-invocation compilation/tier-up latency is preserved separately from the warm steady-state median, interquartile range (IQR), min, max, and 95% confidence interval.
+            <strong>Cold vs warm stay separate:</strong>
+            First-run startup latency is recorded separately from warm steady-state median, min,
+            p90, max, MAD, and 95% confidence intervals.
           </li>
           <li>
-            <strong>Four Standard SVG Charts:</strong>
-            Execution Time Bar Chart (with min–max/CI whiskers), Initiation vs Execution Amortization Break-Even Chart, Sequential Iteration Trajectory Chart, and Binary Footprint vs Speed Scatter Plot.
+            <strong>Four standard charts:</strong>
+            Median execution bar chart (with 95% CI whiskers), break-even amortization chart,
+            per-iteration warm-up trajectory, and binary size vs speed scatter plot.
           </li>
         </ul>
       </section>
 
       <section class="proposal-inventory" id="build-equivalence"
         aria-labelledby="build-equivalence-heading">
-        <p class="eyebrow">Reproducibility &amp; Verification</p>
-        <h2
-          id="build-equivalence-heading">6. Build Recipes, Source Links &amp; Output Consistency</h2>
+        <h2 id="build-equivalence-heading">6. Source Links and Output Verification</h2>
         <p>
-          Every benchmark page links directly to its executed JavaScript source, authored WebAssembly Text (<code>.wat</code>) or compiled language kernel (<code>.c</code>, <code>.cpp</code>, <code>.rs</code>, <code>.ts</code>, <code>.dart</code>, <code>.kt</code>), and GitHub file view. Before any timing iteration runs, each engine executes a deterministic verification probe (32-bit FNV-1a digest, SHA-256 digest, or frozen state tuple) and aborts if outputs diverge; the agreed digest is displayed in every results table.
+          Every benchmark page links directly to its executed JS and Wasm source files and GitHub
+          commits. Before timing runs, each target executes an output check (FNV-1a hash, SHA-256
+          digest, or exact DOM/state snapshot) and fails visibly if outputs disagree.
         </p>
         <ul>
-          <li><a href="/docs/wasm-build-and-equivalence.md">WebAssembly Build Reference &amp; 50-Test Equivalence Guide</a> — build commands, per-test worker lifecycle classes, and verification checks across all build lanes and committed <code>.wasm</code> binaries.</li>
-          <li><a href="/docs/worker-lifecycle-audit.md">50-Test Worker Task Pipeline Lifecycle Audit</a> &amp; <a href="/data/worker-lifecycle.v1.json"><code>worker-lifecycle.v1.json</code></a> — source-audited classification of every worker's JS vs Wasm loading, <code>no-store</code> fetching, SHA-256 hashing, and per-task <code>WebAssembly.instantiate</code> behavior.</li>
-          <li><a href="/docs/autoresearch-log.md">Pre-Computed Track B Auto-Research Log</a> &amp; <a href="/data/autoresearch-log.v1.json"><code>autoresearch-log.v1.json</code></a> — isolated <code>-msimd128 -funroll-loops</code> binaries, <code>v128</code> instruction counts, verified oracle digests, and 5-dimension empirical timings across all 45 manifests.</li>
-          <li><a href="/artifacts/multilang-wasm-benchmark/kernel-build-provenance.v1.json">Multi-language kernel build provenance JSON</a> — compiler flags, SHA-256 hashes, and per-toolchain reproduction status for Track A &amp; Track B kernels.</li>
-          <li><a href="/data/oracle-equivalence.v1.json">Source-rebuild oracle equivalence attestation JSON</a> — offline source-to-Wasm rebuild verification against JavaScript reference oracles.</li>
+          <li><a href="/docs/wasm-build-and-equivalence.md">WebAssembly build &amp; equivalence guide</a>: build commands and verification checks across all compiled <code>.wasm</code> binaries.</li>
+          <li><a href="/docs/worker-lifecycle-audit.md">Worker lifecycle audit</a> (<a href="/data/worker-lifecycle.v1.json"><code>worker-lifecycle.v1.json</code></a>): per-worker breakdown of JS/Wasm loading, fetching, and instantiation behavior.</li>
+          <li><a href="/docs/autoresearch-log.md">Track B SIMD128 reference log</a> (<a href="/data/autoresearch-log.v1.json"><code>autoresearch-log.v1.json</code></a>): <code>-msimd128 -funroll-loops</code> binaries, <code>v128</code> counts, and CLI reference timings across 45 manifests.</li>
+          <li><a href="/artifacts/multilang-wasm-benchmark/kernel-build-provenance.v1.json">Kernel build provenance JSON</a>: compiler flags, SHA-256 hashes, and rebuild checks.</li>
+          <li><a href="/data/oracle-equivalence.v1.json">Source-rebuild oracle equivalence JSON</a>: rebuild verification against JS reference oracles.</li>
         </ul>
       </section>
     </main>

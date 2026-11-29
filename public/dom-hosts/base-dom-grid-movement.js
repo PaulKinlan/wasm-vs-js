@@ -1,15 +1,6 @@
 // Real-DOM grid-movement host for the iframe orchestration bridge.
-//
-// Renders a REAL 64×64 DOM grid with 128 entity cells and applies the frozen
-// 3,600-action move trace with real DOM APIs (style.left/top + textContent),
-// measuring the full journey per target:
-//   - "js"   : model computed in JS (runGridMovementJSSteps)
-//   - "wasm" : model computed by the REAL Wasm kernel
-//             (/artifacts/dom-grid-movement/dom_grid.wasm)
-// The DOM application is the shared host work for both targets; the measured
-// iteration includes the model run + the real DOM mutation.
-//
-// Bridge contract: createTodomvcHost() must be exported (shared validator).
+// Renders 128 entity cells on a 64x64 DOM grid and applies the 3,600-action
+// move trace with real DOM APIs, forced layout, and exact final position verification.
 
 import {
   generateGridActions,
@@ -19,32 +10,16 @@ import {
   runGridMovementJSSteps,
   runGridMovementWasm,
 } from "/benchmarks/dom-grid-movement/engine.js";
+import { runMeasuredTargetLoop, selectSupportedTargets } from "/dom-hosts/dom-host-utils.js";
 
 const WORKLOAD = "dom-grid-movement";
-
-function median(values) {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
-}
-
-function statsFor(runs) {
-  if (!runs || runs.length === 0) return null;
-  const sorted = [...runs].sort((a, b) => a - b);
-  return {
-    coldMs: runs[0],
-    warmMedianMs: median(runs),
-    minMs: sorted[0],
-    maxMs: sorted[sorted.length - 1],
-    // The parent computes confidence intervals from these; a median alone
-    // cannot say whether a difference was measured or observed once.
-    samples: sorted,
-  };
-}
+const SUPPORTED_TARGETS = ["js", "wasm"];
 
 export function createTodomvcHost() {
   return {
+    supportedTargets: SUPPORTED_TARGETS,
     run: async ({ iterations = 30, targets = ["js", "wasm"], onProgress = () => {} }) => {
+      const { targets: activeTargets, skipped } = selectSupportedTargets(targets, SUPPORTED_TARGETS);
       const actions = generateGridActions();
 
       const section = document.createElement("section");
@@ -56,13 +31,13 @@ export function createTodomvcHost() {
       section.style.borderRadius = "6px";
       section.style.background = "#101014";
       const heading = document.createElement("h2");
-      heading.textContent = "Real DOM grid (under test — frozen 3,600-move entity trace)";
+      heading.textContent = "Real DOM grid movement (3,600-move entity trace)";
       heading.style.margin = "0 0 8px";
       heading.style.fontSize = "13px";
       heading.style.color = "#bcd";
       const note = document.createElement("p");
-      note.textContent = `${GRID_ENTITIES} entities on a 64×64 grid · every move updates a real ` +
-        "entity cell (style.left/top + textContent) with real DOM APIs.";
+      note.textContent =
+        `${GRID_ENTITIES} entities on a 64x64 grid: each move updates real cell coordinates (style.left/top) followed by a forced layout read and position check.`;
       note.style.margin = "0 0 10px";
       note.style.fontSize = "11px";
       note.style.color = "#89a";
@@ -71,42 +46,50 @@ export function createTodomvcHost() {
       section.append(heading, note, container);
       document.querySelector("#main")?.prepend(section);
 
-      const wasmInstance = targets.includes("wasm") ? await instantiateGridWasm() : null;
+      const wasmInstance = activeTargets.includes("wasm") ? await instantiateGridWasm() : null;
 
-      const measuredPass = async (target, { keep = false } = {}) => {
+      const runPass = (target, { keep = false } = {}) => {
         if (target === "wasm") {
-          const computeSteps = () => {
-            const r = runGridMovementWasm(actions, wasmInstance);
-            return { steps: r.steps, entities: r.entities };
-          };
-          return await runGridDomTraceOnce({ actions, computeSteps, container, keep });
+          return runGridDomTraceOnce({
+            actions,
+            computeSteps: () => runGridMovementWasm(actions, wasmInstance),
+            container,
+            keep,
+          });
         }
-        const computeSteps = () => {
-          const r = runGridMovementJSSteps(actions);
-          return { steps: r.steps, entities: r.entities };
-        };
-        return await runGridDomTraceOnce({ actions, computeSteps, container, keep });
+        if (target === "js") {
+          return runGridDomTraceOnce({
+            actions,
+            computeSteps: () => runGridMovementJSSteps(actions),
+            container,
+            keep,
+          });
+        }
+        throw new Error(`Unsupported target for ${WORKLOAD}: ${target}`);
       };
 
       const perTarget = {};
-      for (const target of targets) {
-        await measuredPass(target);
-        const runs = [];
-        for (let iteration = 1; iteration <= iterations; iteration++) {
-          const isLast = iteration === iterations && target === targets[targets.length - 1];
-          const { ms, verified } = await measuredPass(target, { keep: isLast });
-          if (!verified.ok) {
-            throw new Error(
-              `real-DOM verification failed (${target}): ${JSON.stringify(verified)}`,
-            );
-          }
-          runs.push(ms);
-          onProgress({ target, iteration, total: iterations });
-        }
-        perTarget[target] = statsFor(runs);
+      for (let idx = 0; idx < activeTargets.length; idx++) {
+        const target = activeTargets[idx];
+        perTarget[target] = await runMeasuredTargetLoop({
+          target,
+          iterations,
+          isLastTarget: idx === activeTargets.length - 1,
+          runPass,
+          onProgress,
+        });
       }
 
-      return { perTarget, detail: { workload: WORKLOAD, iterations, actions: actions.length } };
+      return {
+        perTarget,
+        detail: {
+          workload: WORKLOAD,
+          iterations,
+          actions: actions.length,
+          skippedTargets: skipped,
+          note: "Initial positions and labels are seeded once per pass; moves mutate only coordinates, followed by a synchronous layout read.",
+        },
+      };
     },
   };
 }

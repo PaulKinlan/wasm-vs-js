@@ -1,9 +1,17 @@
 import {
   generateKeyedListActions,
   instantiateKeyedListWasm,
-  runKeyedListMutationJS,
+  runKeyedListMutationJSSteps,
   runKeyedListMutationWasmSteps,
 } from "./engine.js";
+
+const cachedActions = generateKeyedListActions();
+let cachedWasmPromise = null;
+
+function getWasm() {
+  if (!cachedWasmPromise) cachedWasmPromise = instantiateKeyedListWasm();
+  return cachedWasmPromise;
+}
 
 self.addEventListener("message", (event) => {
   const message = event.data;
@@ -11,24 +19,30 @@ self.addEventListener("message", (event) => {
   const { token, target } = message;
 
   (async () => {
-    const actions = generateKeyedListActions();
-    let result;
+    let raw;
     if (target === "javascript" || target === "js-controlled") {
-      result = runKeyedListMutationJS(actions);
-    } else if (target === "wasm") {
-      // REAL Wasm kernel (dom_keyed_list.c) — totals identical to the JS model.
-      const instance = await instantiateKeyedListWasm();
-      result = runKeyedListMutationWasmSteps(actions, instance);
+      raw = runKeyedListMutationJSSteps(cachedActions);
+    } else if (target === "wasm" || target === "wasm-linear-controlled") {
+      const instance = await getWasm();
+      raw = runKeyedListMutationWasmSteps(cachedActions, instance);
     } else {
       throw new Error(`unknown target: ${target}`);
     }
+    const outputDigest =
+      `keyed:${raw.finalItemCount}:${raw.patchesCount}:${raw.textMutations}:${raw.finalKeySum}`;
     self.postMessage({
       type: "complete",
       token,
       result: {
         target,
-        ...result,
-        checkpoints: actions.length,
+        actionsProcessed: raw.actionsProcessed,
+        finalItemCount: raw.finalItemCount,
+        patchesCount: raw.patchesCount,
+        textMutations: raw.textMutations,
+        finalKeySum: raw.finalKeySum,
+        stepCount: raw.steps.length,
+        outputDigest,
+        checkpoints: cachedActions.length,
       },
     });
   })().catch((error) => {

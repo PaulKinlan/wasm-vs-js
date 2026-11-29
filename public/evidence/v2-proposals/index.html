@@ -5,69 +5,80 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="Commit-pinned source and build evidence for six audio workload proposal records.">
-    <title>Audio proposal result evidence · Wasm vs JavaScript</title>
+      content="Commit-pinned source and build records for six audio workload validation packages.">
+    <title>Audio Validation Records · Wasm vs JavaScript</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <a class="skip" href="#main">Skip to result evidence</a>
+    <a class="skip" href="#main">Skip to main content</a>
     <header class="masthead">
-      <a class="brand" href="/">Wasm vs JavaScript benchmark</a>
-      <a href="/benchmarks/">Browse Catalog</a>
-      <a href="/results/">Results</a>
-      <a href="/experiments/">Experiment</a>
-      <a href="/evidence/">Evidence</a>
-      <strong>v2 proposal evidence</strong>
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/" aria-current="page">Evidence</a>
+      </nav>
     </header>
     <main id="main" class="dashboard">
       <section class="intro narrative">
-        <p class="eyebrow">Six proposal-validation records</p>
-        <h1>Inspect each audio result's source and build</h1>
-        <p>Each panel reads one closed v2 record and keeps that record's commit, source paths, build manifest, artifacts, and SHA-256 values together.</p>
-        <p
-          class="notice"><strong>Performance claims: none.</strong> These records validate workload correctness and provenance. They contain no timing result or JavaScript-versus-Wasm conclusion.</p>
-        <p>The direct JSON link in every section remains available when JavaScript is disabled or the enhanced panel cannot load.</p>
+        <p class="eyebrow">Audio Validation Records</p>
+        <h1>Inspect source and build hashes for the audio benchmarks</h1>
+        <p>
+          Each panel reads one v2 validation JSON record and displays its pinned commit, source
+          paths, build manifest, artifacts, and SHA-256 digests.
+        </p>
+        <p class="notice">
+          <strong>Correctness records only:</strong> These files verify output parity and build
+          hashes. They do not contain browser timing claims.
+        </p>
+        <p>Every JSON link below works directly even with JavaScript turned off.</p>
       </section>
 
       <section aria-labelledby="audio-fft-js-title">
         <h2 id="audio-fft-js-title">Audio FFT · JavaScript controlled</h2>
         <div data-v2-result-src="/evidence/v2-proposals/audio-fft/js-controlled.json">
-          <p><a href="/evidence/v2-proposals/audio-fft/js-controlled.json">Open audio FFT JavaScript controlled result JSON</a></p>
+          <p><a href="/evidence/v2-proposals/audio-fft/js-controlled.json">Open audio FFT JavaScript record JSON</a></p>
         </div>
       </section>
 
       <section aria-labelledby="audio-fft-wasm-title">
         <h2 id="audio-fft-wasm-title">Audio FFT · linear Wasm controlled</h2>
         <div data-v2-result-src="/evidence/v2-proposals/audio-fft/wasm-linear-controlled.json">
-          <p><a href="/evidence/v2-proposals/audio-fft/wasm-linear-controlled.json">Open audio FFT linear Wasm controlled result JSON</a></p>
+          <p><a href="/evidence/v2-proposals/audio-fft/wasm-linear-controlled.json">Open audio FFT linear Wasm record JSON</a></p>
         </div>
       </section>
 
       <section aria-labelledby="audio-fir-js-title">
         <h2 id="audio-fir-js-title">Audio FIR · JavaScript controlled</h2>
         <div data-v2-result-src="/evidence/v2-proposals/audio-fir/js-controlled.json">
-          <p><a href="/evidence/v2-proposals/audio-fir/js-controlled.json">Open audio FIR JavaScript controlled result JSON</a></p>
+          <p><a href="/evidence/v2-proposals/audio-fir/js-controlled.json">Open audio FIR JavaScript record JSON</a></p>
         </div>
       </section>
 
       <section aria-labelledby="audio-fir-wasm-title">
         <h2 id="audio-fir-wasm-title">Audio FIR · linear Wasm controlled</h2>
         <div data-v2-result-src="/evidence/v2-proposals/audio-fir/wasm-linear-controlled.json">
-          <p><a href="/evidence/v2-proposals/audio-fir/wasm-linear-controlled.json">Open audio FIR linear Wasm controlled result JSON</a></p>
+          <p><a href="/evidence/v2-proposals/audio-fir/wasm-linear-controlled.json">Open audio FIR linear Wasm record JSON</a></p>
         </div>
       </section>
 
       <section aria-labelledby="audio-stft-js-title">
         <h2 id="audio-stft-js-title">Audio STFT · JavaScript controlled</h2>
         <div data-v2-result-src="/evidence/v2-proposals/audio-stft/js-controlled.json">
-          <p><a href="/evidence/v2-proposals/audio-stft/js-controlled.json">Open audio STFT JavaScript controlled result JSON</a></p>
+          <p><a href="/evidence/v2-proposals/audio-stft/js-controlled.json">Open audio STFT JavaScript record JSON</a></p>
         </div>
       </section>
 
       <section aria-labelledby="audio-stft-wasm-title">
         <h2 id="audio-stft-wasm-title">Audio STFT · linear Wasm controlled</h2>
         <div data-v2-result-src="/evidence/v2-proposals/audio-stft/wasm-linear-controlled.json">
-          <p><a href="/evidence/v2-proposals/audio-stft/wasm-linear-controlled.json">Open audio STFT linear Wasm controlled result JSON</a></p>
+          <p><a href="/evidence/v2-proposals/audio-stft/wasm-linear-controlled.json">Open audio STFT linear Wasm record JSON</a></p>
         </div>
       </section>
       <p id="v2-results-status" class="sr-status" role="status" aria-live="polite"></p>

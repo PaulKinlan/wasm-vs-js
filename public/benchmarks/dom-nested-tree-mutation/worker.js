@@ -1,9 +1,17 @@
 import {
   generateNestedTreeActions,
   instantiateNestedTreeWasm,
-  runNestedTreeMutationJS,
+  runNestedTreeMutationJSSteps,
   runNestedTreeMutationWasmSteps,
 } from "./engine.js";
+
+const cachedActions = generateNestedTreeActions();
+let cachedWasmPromise = null;
+
+function getWasm() {
+  if (!cachedWasmPromise) cachedWasmPromise = instantiateNestedTreeWasm();
+  return cachedWasmPromise;
+}
 
 self.addEventListener("message", (event) => {
   const message = event.data;
@@ -11,21 +19,31 @@ self.addEventListener("message", (event) => {
   const { token, target } = message;
 
   (async () => {
-    const actions = generateNestedTreeActions();
-    let result;
+    let raw;
     if (target === "javascript" || target === "js-controlled") {
-      result = runNestedTreeMutationJS(actions);
-    } else if (target === "wasm") {
-      // REAL Wasm kernel (dom_nested_tree.c).
-      const instance = await instantiateNestedTreeWasm();
-      result = runNestedTreeMutationWasmSteps(actions, instance);
+      raw = runNestedTreeMutationJSSteps(cachedActions);
+    } else if (target === "wasm" || target === "wasm-linear-controlled") {
+      const instance = await getWasm();
+      raw = runNestedTreeMutationWasmSteps(cachedActions, instance);
     } else {
       throw new Error(`unknown target: ${target}`);
     }
+    const idSum = raw.nodes.reduce((acc, n) => acc + n.id, 0);
+    const outputDigest =
+      `tree:${raw.finalNodeCount}:${raw.totalMutations}:${raw.attrUpdates}:${idSum}`;
     self.postMessage({
       type: "complete",
       token,
-      result: { target, ...result, checkpoints: actions.length },
+      result: {
+        target,
+        actionsProcessed: raw.actionsProcessed,
+        finalNodeCount: raw.finalNodeCount,
+        totalMutations: raw.totalMutations,
+        attrUpdates: raw.attrUpdates,
+        nodeIdSum: idSum,
+        outputDigest,
+        checkpoints: cachedActions.length,
+      },
     });
   })().catch((error) => {
     self.postMessage({

@@ -92,10 +92,42 @@ static int cmp_row(const int *scores, int a_id, int b_id, int col, int asc) {
   return asc ? cmp : -cmp;
 }
 
+static int merge_tmp[ROWS];
+
+static void stable_merge_sort(const int *scores, int *arr, int n, int col, int asc) {
+  if (n <= 1) return;
+  int *src = arr;
+  int *dst = merge_tmp;
+  for (int width = 1; width < n; width <<= 1) {
+    for (int left = 0; left < n; left += width << 1) {
+      int mid = left + width;
+      if (mid > n) mid = n;
+      int right = left + (width << 1);
+      if (right > n) right = n;
+      int i = left, j = mid, k = left;
+      while (i < mid && j < right) {
+        if (cmp_row(scores, src[j], src[i], col, asc) < 0) {
+          dst[k++] = src[j++];
+        } else {
+          dst[k++] = src[i++];
+        }
+      }
+      while (i < mid) dst[k++] = src[i++];
+      while (j < right) dst[k++] = src[j++];
+    }
+    int *swap = src;
+    src = dst;
+    dst = swap;
+  }
+  if (src != arr) {
+    for (int i = 0; i < n; i++) arr[i] = src[i];
+  }
+}
+
 __attribute__((export_name("table_sort_trace")))
 int table_sort_trace(void) {
-  int scores[ROWS];
-  int filt[ROWS];
+  static int scores[ROWS];
+  static int filt[ROWS];
   unsigned int *results = (unsigned int *)RES_OFFSET;
 
   for (int i = 0; i < ROWS; i++) {
@@ -115,16 +147,7 @@ int table_sort_trace(void) {
       // JS generator: col index = floor(rand()*5), asc = rand() > 0.5
       const int col = (int)(rand_next() * 5.0);
       const int asc = rand_next() > 0.5 ? 1 : 0;
-      // stable insertion sort over filt[0..filtered_count) using cmp_row
-      for (int i = 1; i < filtered_count; i++) {
-        const int key = filt[i];
-        int j = i - 1;
-        while (j >= 0 && cmp_row(scores, key, filt[j], col, asc) < 0) {
-          filt[j + 1] = filt[j];
-          j--;
-        }
-        filt[j + 1] = key;
-      }
+      stable_merge_sort(scores, filt, filtered_count, col, asc);
       total_sorts++;
     } else if (op_type < 0.70) { // filter
       // JS generator: filter index = floor(rand()*6); filters =

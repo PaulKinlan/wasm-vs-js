@@ -1,9 +1,24 @@
 import {
+  buildPrefixSums,
   generateScrollActions,
   instantiateVscrollWasm,
+  prepareVscrollWasm,
   runVirtualizedScrollingJS,
   runVirtualizedScrollingWasm,
 } from "./engine.js";
+
+const cachedActions = generateScrollActions();
+const cachedPrefixSums = buildPrefixSums();
+let cachedWasmPromise = null;
+
+function getWasm() {
+  if (!cachedWasmPromise) {
+    cachedWasmPromise = instantiateVscrollWasm().then((inst) =>
+      prepareVscrollWasm(inst, cachedPrefixSums)
+    );
+  }
+  return cachedWasmPromise;
+}
 
 self.addEventListener("message", (event) => {
   const message = event.data;
@@ -11,25 +26,30 @@ self.addEventListener("message", (event) => {
   const { token, target } = message;
 
   (async () => {
-    const actions = generateScrollActions();
-    let result;
-    if (target === "javascript") {
-      result = runVirtualizedScrollingJS(actions);
-    } else if (target === "wasm") {
-      // REAL Wasm kernel: the visible-window computation runs in linear
-      // memory inside the compiled module (see dom_vscroll.c).
-      const instance = await instantiateVscrollWasm();
-      result = runVirtualizedScrollingWasm(actions, instance);
+    let raw;
+    if (target === "javascript" || target === "js-controlled") {
+      raw = runVirtualizedScrollingJS(cachedActions, cachedPrefixSums);
+    } else if (target === "wasm" || target === "wasm-linear-controlled") {
+      const instance = await getWasm();
+      raw = runVirtualizedScrollingWasm(cachedActions, instance, { prefixReady: true });
     } else {
       throw new Error(`unknown target: ${target}`);
     }
+    const lastWin = raw.windows[raw.windows.length - 1];
+    const outputDigest =
+      `vscroll:${raw.totalVisibleItems}:${raw.totalRecycled}:${lastWin.startIndex}:${lastWin.endIndex}`;
     self.postMessage({
       type: "complete",
       token,
       result: {
         target,
-        ...result,
-        checkpoints: actions.length,
+        actionsProcessed: raw.actionsProcessed,
+        rowCount: raw.rowCount,
+        totalVisibleItems: raw.totalVisibleItems,
+        totalRecycled: raw.totalRecycled,
+        totalHeightPx: raw.totalHeightPx,
+        outputDigest,
+        checkpoints: cachedActions.length,
       },
     });
   })().catch((error) => {

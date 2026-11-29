@@ -1,25 +1,27 @@
 // Real-DOM TodoMVC benchmark host for the iframe orchestration bridge.
 //
-// This is the "demos that actually run" piece of Paul's vision: instead of the
-// engine-only worker simulation, this host renders an actual TodoMVC UI into
-// the DOM and applies the frozen 150-command trace to it with real DOM APIs
-// (createElement/appendChild/classList/focus), measuring the full journey for
-// the JS engine vs the Wasm engine.
-//
-// Honest boundaries (documented in docs/dom-orchestration.md):
-// - The engine run (state machine -> 150 typed commands) is the JS-vs-Wasm
-//   computation under test; the DOM application is a shared JS host for both
-//   targets, so the comparison isolates engine compute while the measured
-//   iteration includes real DOM mutation (layout/paint not forced, subject to
-//   the environment).
-// - The engine self-verifies its canonical final state before returning; the
-//   host additionally verifies the rendered DOM's item/completion counts.
-// - Numbers are exploratory in-browser measurements, not corpus evidence.
+// Pre-instantiates JS, linear Wasm (todomvc.wasm), and optional multi-language
+// command-producing Wasm engines (C, C++, Rust) ONCE outside the timed loop.
+// Every iteration runs the selected engine, consumes its ACTUAL emitted 150
+// typed commands (never ignoring engine output), applies them to a real TodoMVC
+// DOM (with checkboxes, labels, .wvj-edit inputs, destroy buttons, and filter
+// visibility), forces synchronous layout, and verifies every rendered item.
 
-import { computeStats, planDomOperations, summarizePlan } from "./todomvc-ops.js";
+import { planDomOperations, summarizePlan } from "./todomvc-ops.js";
+import {
+  forceStyleAndLayout,
+  runMeasuredTargetLoop,
+  selectSupportedTargets,
+} from "/dom-hosts/dom-host-utils.js";
 
 const WORKLOAD = "base-dom-todomvc-journey";
 const REGISTRATION_ROUTE = `/data/${WORKLOAD}.v1.json`;
+const SUPPORTED_TARGETS = ["js", "wasm", "c", "cpp", "rs"];
+const MULTILANG_WASM_URLS = Object.freeze({
+  c: "/artifacts/multilang-wasm-benchmark/todomvc_engine_c.wasm",
+  cpp: "/artifacts/multilang-wasm-benchmark/todomvc_engine_cpp.wasm",
+  rs: "/artifacts/multilang-wasm-benchmark/todomvc_engine_rs.wasm",
+});
 const REQUIRED_ROUTES = Object.freeze([
   "/data/workloads.v1.json",
   "/benchmarks/base/dom-todomvc-journey/engine.js",
@@ -42,8 +44,6 @@ async function fetchBytes(route) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-// Fetch + hash-verify the exact pinned package, mirroring the worker's loader
-// so the bytes that drive execution are the bytes that are hashed.
 async function loadExactPackage() {
   const registrationBytes = await fetchBytes(REGISTRATION_ROUTE);
   const registration = JSON.parse(new TextDecoder().decode(registrationBytes));
@@ -80,8 +80,6 @@ async function importModule(bytes) {
   }
 }
 
-// ── Real-DOM TodoMVC host ──────────────────────────────────────────────────
-
 export async function createTodomvcHost() {
   const { fetched } = await loadExactPackage();
   const runtime = await importModule(fetched.get("/artifacts/base-dom-todomvc-journey/runtime.js"));
@@ -91,20 +89,19 @@ export async function createTodomvcHost() {
   const encoded = runtime.encodeActionTrace();
   const labels = fixture.generateLabels();
   const editedLabels = fixture.editedLabels ?? {};
-  const plan = planDomOperations(encoded, labels, editedLabels);
-  const planSummary = summarizePlan(plan);
-  if (
-    planSummary.add !== 100 || planSummary.toggle !== 34 || planSummary.filter !== 3 ||
-    planSummary.remove !== 10 || planSummary.edit !== 3
-  ) {
-    throw new Error(`plan shape drifted: ${JSON.stringify(planSummary)}`);
+  const todomvcWasmBytes = fetched.get("/artifacts/base-dom-todomvc-journey/todomvc.wasm");
+
+  // Compute expected final item state from the authoritative JS engine once for oracle verification.
+  const referenceRun = runtime.runJavaScript(encoded);
+  const expectedAliveIds = [];
+  const expectedCompletedIds = new Set();
+  for (let id = 0; id < 100; id++) {
+    if (referenceRun.flags[id] & 1) {
+      expectedAliveIds.push(id);
+      if (referenceRun.flags[id] & 2) expectedCompletedIds.add(id);
+    }
   }
 
-  const todomvcWasmBytes = fetched.get(
-    "/artifacts/base-dom-todomvc-journey/todomvc.wasm",
-  );
-
-  // ── The rendered TodoMVC UI (real DOM) ──
   function createUi() {
     const root = document.createElement("div");
     root.id = "wvj-todomvc-host";
@@ -121,24 +118,25 @@ export async function createTodomvcHost() {
     const filterAll = document.createElement("a");
     filterAll.id = "wvj-filter-all";
     filterAll.href = "#/";
+    filterAll.textContent = "All";
     const filterActive = document.createElement("a");
     filterActive.id = "wvj-filter-active";
     filterActive.href = "#/active";
+    filterActive.textContent = "Active";
     const filterCompleted = document.createElement("a");
     filterCompleted.id = "wvj-filter-completed";
     filterCompleted.href = "#/completed";
+    filterCompleted.textContent = "Completed";
     footer.append(filterAll, filterActive, filterCompleted);
     root.append(footer);
     document.body.append(root);
-    // The host UI must be VISIBLE inside the iframe (Paul: "see the DOM
-    // working"). It's appended after the page content, so pin it to the top
-    // of the iframe viewport and make the page chrome recede behind it.
     root.style.position = "fixed";
     root.style.top = "0";
     root.style.left = "0";
     root.style.right = "0";
     root.style.zIndex = "9999";
     root.style.background = "#fff";
+    root.style.color = "#111";
     root.style.padding = "12px";
     root.style.borderBottom = "1px solid #ccc";
     return { root, list, filterAll, filterActive, filterCompleted };
@@ -159,7 +157,7 @@ export async function createTodomvcHost() {
     selectFilter(ui, filterState);
   }
 
-  function applyOp(ui, item) {
+  function applyOp(ui, item, byId) {
     const { op, id } = item;
     if (op === "add") {
       const li = document.createElement("li");
@@ -172,129 +170,206 @@ export async function createTodomvcHost() {
       const label = document.createElement("label");
       label.className = "wvj-label";
       label.textContent = item.label;
+      const edit = document.createElement("input");
+      edit.type = "text";
+      edit.className = "wvj-edit";
+      edit.value = item.label;
+      edit.hidden = true;
       const destroy = document.createElement("button");
+      destroy.type = "button";
       destroy.className = "wvj-destroy";
       destroy.setAttribute("aria-label", `Remove ${item.label}`);
-      li.append(checkbox, label, destroy);
+      li.append(checkbox, label, edit, destroy);
       ui.list.append(li);
-      return;
-    }
-    const li = ui.list.querySelector(`li[data-id="${id}"]`);
-    if (!li && op !== "filter") return;
-    if (op === "toggle") {
-      li.classList.toggle("completed", item.value);
-      const checkbox = li.querySelector(".wvj-toggle");
-      if (checkbox) checkbox.checked = item.value;
-      return;
-    }
-    if (op === "edit") {
-      const label = li.querySelector(".wvj-label");
-      if (label) label.textContent = item.label;
-      const edit = li.querySelector(".wvj-edit");
-      if (item.focus === 1 && edit) edit.focus();
-      return;
-    }
-    if (op === "remove") {
-      li.remove();
+      byId.set(id, { li, checkbox, label, edit });
       return;
     }
     if (op === "filter") {
-      // A filter never wipes the list — it updates the selected filter and
-      // hides/shows the existing items (matching real TodoMVC behavior).
       selectFilter(ui, item.value);
-      for (const child of ui.list.querySelectorAll("li[data-id]")) {
-        const completed = child.classList.contains("completed");
-        if (item.value === 1 && completed) child.classList.add("wvj-hidden");
-        else if (item.value === 2 && !completed) child.classList.add("wvj-hidden");
-        else child.classList.remove("wvj-hidden");
+      for (const { li } of byId.values()) {
+        const completed = li.classList.contains("completed");
+        const shouldHide = (item.value === 1 && completed) || (item.value === 2 && !completed);
+        li.classList.toggle("wvj-hidden", shouldHide);
+        li.hidden = shouldHide;
       }
+      return;
+    }
+    const entry = byId.get(id);
+    if (!entry) return;
+    if (op === "toggle") {
+      entry.li.classList.toggle("completed", item.value);
+      entry.checkbox.checked = item.value;
+      return;
+    }
+    if (op === "edit") {
+      entry.label.textContent = item.label;
+      entry.edit.value = item.label;
+      if (item.focus === 1) {
+        entry.edit.hidden = false;
+        if (typeof entry.edit.focus === "function") entry.edit.focus();
+        ui.root.dataset.focusedId = String(id);
+      }
+      return;
+    }
+    if (op === "remove") {
+      entry.li.remove();
+      byId.delete(id);
     }
   }
 
-  // Multi-language engines (c/cpp/rs/dart) drive the SAME real DOM: the
-  // state-machine engine computes the model, the shared host applies the
-  // frozen trace to the rendered UI (Paul directive 2026-08-07: measure the
-  // WASM->JS->DOM interaction for every language).
-  async function runMultilangEngineOnce(engineKey) {
-    const { runKernelOnce } = await import("/multilang-runner.js");
-    await runKernelOnce(
-      "/benchmarks/multilang-wasm/base-dom-todomvc-journey.manifest.json",
-      "todomvc_engine",
-      engineKey,
-    );
-  }
-
-  // One iteration: reset the UI, run the chosen engine, apply the full
-  // command stream to the real DOM, measure the whole journey, verify counts.
-  async function runIteration(target, ui) {
-    const start = performance.now();
-    resetUi(ui, 0);
-    const engineStart = performance.now();
-    const result = target === "wasm"
-      ? runtime.runWasm(await runtime.instantiateTodoWasm(todomvcWasmBytes), encoded)
-      : target === "js"
-      ? runtime.runJavaScript(encoded)
-      : (await runMultilangEngineOnce(target), { summary: "multi-language engine" });
-    const engineMs = performance.now() - engineStart;
-    for (const item of plan) applyOp(ui, item);
-    const totalMs = performance.now() - start;
-
-    // The engine already self-verified its canonical summary (90 alive /
-    // 30 completed / filter ALL). Verify the rendered DOM matches.
+  function verifyRenderedDom(ui, plan) {
+    const summary = summarizePlan(plan);
+    if (
+      summary.add !== 100 || summary.toggle !== 34 || summary.filter !== 3 ||
+      summary.remove !== 10 || summary.edit !== 3
+    ) {
+      return { ok: false, firstBad: `plan shape drifted: ${JSON.stringify(summary)}` };
+    }
     const items = [...ui.list.querySelectorAll("li[data-id]")];
-    const alive = items.length;
-    const completed = items.filter((li) => li.classList.contains("completed")).length;
-    if (alive !== 90 || completed !== 30) {
-      throw new Error(`rendered DOM drift: ${alive} items, ${completed} completed`);
+    if (items.length !== expectedAliveIds.length) {
+      return { ok: false, firstBad: `alive count ${items.length} !== ${expectedAliveIds.length}` };
     }
-    return { totalMs, engineMs, summary: result.summary };
-  }
-
-  async function run({ iterations, targets, onProgress = () => {} }) {
-    const ui = createUi();
-    try {
-      const consoleErrors = [];
-      const onError = (event) => {
-        if (event && (event.message || event.error)) {
-          consoleErrors.push(event.message || String(event.error));
-        }
-      };
-      globalThis.addEventListener("error", onError);
-      const perTarget = {};
-      try {
-        for (const target of targets) {
-          const samples = [];
-          let lastDetail = null;
-          for (let i = 0; i < iterations; i += 1) {
-            const iteration = await runIteration(target, ui);
-            samples.push(iteration.totalMs);
-            lastDetail = { engineMs: iteration.engineMs, summary: iteration.summary };
-            onProgress({ target, iteration: i + 1, total: iterations });
-          }
-          perTarget[target] = { ...computeStats(samples), detail: lastDetail };
-        }
-      } finally {
-        globalThis.removeEventListener("error", onError);
+    let completedCount = 0;
+    for (let i = 0; i < items.length; i++) {
+      const li = items[i];
+      const id = Number(li.dataset.id);
+      if (id !== expectedAliveIds[i]) {
+        return { ok: false, firstBad: `item[${i}] id=${id} expected=${expectedAliveIds[i]}` };
       }
-      return {
-        perTarget,
-        consoleErrors,
-        detail: {
-          workload: WORKLOAD,
-          mode: "real-dom-iframe",
-          renderedDom: true,
-          engine: "js|wasm (state machine) + shared JS DOM host",
-          note:
-            "Exploratory in-browser measurement; engine compute is the JS-vs-Wasm comparison, DOM application is shared JS. Layout/paint not forced.",
-        },
-      };
-    } finally {
-      // Keep the final rendered UI in the DOM when the run succeeded so it can
-      // be inspected (Paul directive: he must be able to SEE the DOM that was
-      // driven). Only remove it if the run failed.
-      // (ui.root stays; the parent iframe is kept alive by the bridge keepAlive.)
+      const expectedCompleted = expectedCompletedIds.has(id);
+      const isCompleted = li.classList.contains("completed");
+      if (isCompleted !== expectedCompleted) {
+        return { ok: false, firstBad: `item ${id} completed=${isCompleted}` };
+      }
+      if (isCompleted) completedCount++;
+      const expectedLabel = referenceRun.versions[id] === 1
+        ? (editedLabels[id] ?? labels[id])
+        : labels[id];
+      const labelEl = li.querySelector(".wvj-label");
+      if (!labelEl || labelEl.textContent !== expectedLabel) {
+        return {
+          ok: false,
+          firstBad: `item ${id} label="${labelEl?.textContent}" expected="${expectedLabel}"`,
+        };
+      }
+      if (li.hidden || li.classList.contains("wvj-hidden")) {
+        return { ok: false, firstBad: `item ${id} unexpectedly hidden under ALL filter` };
+      }
     }
+    if (completedCount !== 30) {
+      return { ok: false, firstBad: `completed count ${completedCount} !== 30` };
+    }
+    if (ui.root.dataset.filter !== "0" || !ui.filterAll.classList.contains("selected")) {
+      return { ok: false, firstBad: `filter state drifted: ${ui.root.dataset.filter}` };
+    }
+    if (ui.root.dataset.focusedId !== "95") {
+      return { ok: false, firstBad: `focused id drifted: ${ui.root.dataset.focusedId}` };
+    }
+    return { ok: true, firstBad: "", alive: items.length, completed: completedCount };
   }
 
-  return { run };
+  function runMultilangCommandEngine(inst) {
+    const mem = inst.exports.memory;
+    const count = encoded.length / 4;
+    const inOff = 0;
+    const cmdOff = encoded.byteLength + 1024;
+    const stateOff = cmdOff + encoded.byteLength + 1024;
+    const need = stateOff + 256;
+    if (mem.buffer.byteLength < need) {
+      mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
+    }
+    new Int32Array(mem.buffer, inOff, encoded.length).set(encoded);
+    const ret = Number(inst.exports.run(count, inOff, cmdOff, stateOff));
+    if (ret !== count) throw new Error(`todomvc multilang engine returned ${ret}/${count}`);
+    return new Int32Array(mem.buffer, cmdOff, encoded.length).slice();
+  }
+
+  async function run({ iterations = 30, targets = ["js", "wasm"], onProgress = () => {} }) {
+    const { targets: activeTargets, skipped } = selectSupportedTargets(targets, SUPPORTED_TARGETS);
+    const ui = createUi();
+    // Pre-instantiate every requested Wasm engine ONCE outside the timed loop.
+    const todomvcWasm = activeTargets.includes("wasm")
+      ? await runtime.instantiateTodoWasm(todomvcWasmBytes)
+      : null;
+    const multilangInstances = new Map();
+    for (const key of ["c", "cpp", "rs"]) {
+      if (!activeTargets.includes(key)) continue;
+      const bytes = await fetchBytes(MULTILANG_WASM_URLS[key]);
+      const { instance } = await WebAssembly.instantiate(bytes, {});
+      multilangInstances.set(key, instance);
+    }
+
+    const consoleErrors = [];
+    const onError = (event) => {
+      if (event && (event.message || event.error)) {
+        consoleErrors.push(event.message || String(event.error));
+      }
+    };
+    globalThis.addEventListener("error", onError);
+
+    const runPass = (target) => {
+      resetUi(ui, 0);
+      delete ui.root.dataset.focusedId;
+      const t0 = performance.now();
+      let emittedCommands;
+      if (target === "js") {
+        emittedCommands = runtime.runJavaScript(encoded).commands;
+      } else if (target === "wasm") {
+        emittedCommands = runtime.runWasm(todomvcWasm, encoded).commands;
+      } else if (multilangInstances.has(target)) {
+        emittedCommands = runMultilangCommandEngine(multilangInstances.get(target));
+      } else {
+        throw new Error(`Unsupported target for ${WORKLOAD}: ${target}`);
+      }
+      // Always decode the ACTUAL command stream returned by the engine under test.
+      const plan = planDomOperations(emittedCommands, labels, editedLabels);
+      const tComputeEnd = performance.now();
+      const byId = new Map();
+      for (const item of plan) applyOp(ui, item, byId);
+      const tApplyEnd = performance.now();
+      const layoutMs = forceStyleAndLayout(ui.root);
+      const tEnd = performance.now();
+      const verified = verifyRenderedDom(ui, plan);
+      return {
+        ms: tEnd - t0,
+        phases: {
+          computeMs: tComputeEnd - t0,
+          domApplyMs: tApplyEnd - tComputeEnd,
+          layoutMs,
+        },
+        verified,
+      };
+    };
+
+    const perTarget = {};
+    try {
+      for (let idx = 0; idx < activeTargets.length; idx++) {
+        const target = activeTargets[idx];
+        perTarget[target] = await runMeasuredTargetLoop({
+          target,
+          iterations,
+          isLastTarget: idx === activeTargets.length - 1,
+          runPass,
+          onProgress,
+        });
+      }
+    } finally {
+      globalThis.removeEventListener("error", onError);
+    }
+
+    return {
+      perTarget,
+      consoleErrors,
+      detail: {
+        workload: WORKLOAD,
+        mode: "real-dom-iframe",
+        renderedDom: true,
+        skippedTargets: skipped,
+        note:
+          "Each pre-instantiated engine computes and emits the 150-command TodoMVC stream; the host decodes those emitted commands, mutates the real DOM, forces layout, and verifies all 90 final items.",
+      },
+    };
+  }
+
+  return { run, supportedTargets: SUPPORTED_TARGETS };
 }

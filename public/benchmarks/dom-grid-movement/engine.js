@@ -213,15 +213,13 @@ export function buildGridDom({ container, entityCount = GRID_ENTITIES, cellSize 
   container.append(board);
 
   let domOps = 0;
-  /** Apply one frozen action: move the entity's cell to its (already computed)
-   * position. `pos` = { x, y } in grid cells. */
+  /** Apply one frozen action: move the entity's cell to its computed position. */
   function applyMove(entityId, pos) {
     const cell = cells[entityId];
     cell.style.left = `${pos.x * cellSize}px`;
     cell.style.top = `${pos.y * cellSize}px`;
-    cell.textContent = String(entityId);
     domOps += 1;
-    return { domOps };
+    return { domOps: 1, totalDomOps: domOps };
   }
 
   function reset() {
@@ -233,6 +231,7 @@ export function buildGridDom({ container, entityCount = GRID_ENTITIES, cellSize 
       cell.textContent = String(i);
     }
   }
+  reset();
 
   function verifyFinal(entities) {
     let ok = true;
@@ -255,9 +254,7 @@ export function buildGridDom({ container, entityCount = GRID_ENTITIES, cellSize 
   return { board, cells, applyMove, reset, verifyFinal, cellSize };
 }
 
-/** One full trace pass over the real DOM. computeSteps() runs INSIDE the timed
- * region (JS or Wasm) and returns { steps, entities } — steps drive the DOM
- * moves, entities verify the final state. */
+/** One full trace pass over the real DOM with phase breakdown + layout commit. */
 export function runGridDomTraceOnce({
   computeSteps, // () => { steps: [{entityId,x,y}], entities: [{x,y}] }
   container,
@@ -267,13 +264,29 @@ export function runGridDomTraceOnce({
   const dom = build({ container });
   const t0 = performance.now();
   const { steps, entities } = computeSteps();
+  const tComputeEnd = performance.now();
   let domOps = 0;
   for (const step of steps) {
     const applied = dom.applyMove(step.entityId, step);
     domOps += applied.domOps;
   }
+  const tApplyEnd = performance.now();
+  if (typeof dom.board.getBoundingClientRect === "function") {
+    dom.board.getBoundingClientRect();
+  }
+  const tEnd = performance.now();
   const verified = dom.verifyFinal(entities);
-  const ms = performance.now() - t0;
   if (!keep) dom.board.remove();
-  return { ms, domOps, verified, dom: keep ? dom : null, steps: steps.length };
+  return {
+    ms: tEnd - t0,
+    phases: {
+      computeMs: tComputeEnd - t0,
+      domApplyMs: tApplyEnd - tComputeEnd,
+      layoutMs: tEnd - tApplyEnd,
+    },
+    domOps,
+    verified,
+    dom: keep ? dom : null,
+    steps: steps.length,
+  };
 }

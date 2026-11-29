@@ -158,75 +158,259 @@ export function fftButterflyF32(real, imag, length) {
 export const KERNEL_ADAPTERS = {
   "ml.keyword-spotting.v1": {
     kernels: ["kws_run"],
-    build(mods) {
+    async build(mods) {
       const PCM_OFFSET = 1048576;
       const RES_OFFSET = 6291456;
-      const callables = {
-        js: {
-          kws_run: async () => {
-            const { runJavaScript } = await import(
-              "./benchmarks/base/ml-keyword-spotting/engine.js"
-            );
-            const req = await fetch("/artifacts/base-ml-keyword-spotting/fixture.pcm16le");
-            const buf = await req.arrayBuffer();
-            // We need 300 hops, which consume 96640 samples (193280 bytes).
-            // But we can just run the full engine and slice.
-            // Actually, the multilang benchmark tests the 300-hop kernel.
-            // Our JS callable will run the full runJavaScript and assert the FNV of the first 300 hops.
-            const pcm = new Int16Array(buf);
-            const res = runJavaScript(pcm);
-            const fnv1a32 = (bytes) => {
-              let hash = 0x811c9dc5;
-              for (let i = 0; i < bytes.length; i++) {
-                hash = Math.imul((hash ^ bytes[i]) >>> 0, 0x01000193) >>> 0;
-              }
-              return hash >>> 0;
-            };
-            const sliceFeatures = new Uint8Array(
-              res.features.buffer,
-              res.features.byteOffset,
-              300 * 10,
-            );
-            const sliceScores = new Uint8Array(
-              res.scores.buffer,
-              res.scores.byteOffset,
-              300 * 12 * 4,
-            );
-            let detectCount = 0;
-            for (let i = 0; i < res.detections.length; i += 3) {
-              if (res.detections[i] < 300) detectCount++;
-            }
-            const sliceDetections = new Uint8Array(
-              res.detections.buffer,
-              res.detections.byteOffset,
-              detectCount * 12,
-            );
+      const HOPS = 300;
+      const HOP_SAMPLES = 320;
+      const WINDOW_SAMPLES = 480;
+      const FFT_SIZE = 512;
+      const FEATURES = 10;
+      const CONTEXT = 49;
+      const CLASSES = 12;
+      const CHANNELS = 8;
+      const ROWS = 25;
+      const COLUMNS = 5;
+      const ELEMENTS = ROWS * COLUMNS;
 
-            const featFnv = fnv1a32(sliceFeatures);
-            const scoreFnv = fnv1a32(sliceScores);
-            const detFnv = fnv1a32(sliceDetections);
-            if (featFnv !== 0x5d815c70 || scoreFnv !== 0xee979533 || detFnv !== 0x86652900) {
-              throw new Error(
-                `KWS JS FNV drift: ${featFnv.toString(16)}/${scoreFnv.toString(16)}/${
-                  detFnv.toString(16)
-                }`,
-              );
+      const [{ default: C }, req] = await Promise.all([
+        import("/benchmarks/base/ml-keyword-spotting/constants.v1.js"),
+        fetch("/artifacts/base-ml-keyword-spotting/fixture.pcm16le"),
+      ]);
+      if (!req.ok) {
+        throw new Error(`fetch /artifacts/base-ml-keyword-spotting/fixture.pcm16le: ${req.status}`);
+      }
+      const buf = await req.arrayBuffer();
+      const pcmBytes = new Uint8Array(buf);
+      const pcm = new Int16Array(buf, 0, Math.min(960000, Math.floor(buf.byteLength / 2)));
+      const layers = Object.fromEntries(C.layers.map((layer) => [layer.name, layer]));
+
+      const fnv1a32 = (bytes) => {
+        let hash = 0x811c9dc5;
+        for (let i = 0; i < bytes.length; i++) {
+          hash = Math.imul((hash ^ bytes[i]) >>> 0, 0x01000193) >>> 0;
+        }
+        return hash >>> 0;
+      };
+      const bitReverse9 = (value) => {
+        let out = 0;
+        for (let bit = 0; bit < 9; bit += 1) {
+          out = (out << 1) | (value & 1);
+          value >>>= 1;
+        }
+        return out;
+      };
+      const ilog2 = (value) => {
+        let result = 0;
+        while (value > 1) {
+          value = Math.floor(value / 2);
+          result += 1;
+        }
+        return result;
+      };
+      const clampI8 = (value, relu = false) => {
+        const low = relu ? 0 : -128;
+        return value < low ? low : value > 127 ? 127 : value;
+      };
+      const roundDivide = (value, divisor) =>
+        value >= 0
+          ? Math.floor((value + divisor / 2) / divisor)
+          : -Math.floor((-value + divisor / 2) / divisor);
+      const requantize = (accumulator, multiplierQ24, relu) =>
+        clampI8(roundDivide(accumulator * multiplierQ24, 16777216), relu);
+
+      const re = new Int32Array(FFT_SIZE);
+      const im = new Int32Array(FFT_SIZE);
+      const bands = new Int32Array(FEATURES);
+      const context = new Int8Array(CONTEXT * FEATURES);
+      const layerA = new Int8Array(ELEMENTS * CHANNELS);
+      const layerB = new Int8Array(ELEMENTS * CHANNELS);
+      const features = new Int8Array(HOPS * FEATURES);
+      const scores = new Int32Array(HOPS * CLASSES);
+      const detections = new Int32Array(HOPS * 3);
+
+      const conv = layers.conv0;
+      const dws = [layers.dw0, layers.dw1, layers.dw2, layers.dw3];
+      const pws = [layers.pw0, layers.pw1, layers.pw2, layers.pw3];
+      const dense = layers.dense;
+
+      const runKwsJs300 = () => {
+        context.fill(0);
+        let detectionCount = 0;
+        let accepted = 10;
+        let candidate = 10;
+        let candidateCount = 0;
+
+        for (let hop = 0; hop < HOPS; hop++) {
+          const base = hop * HOP_SAMPLES;
+          for (let i = 0; i < FFT_SIZE; i++) {
+            const src = base + i;
+            re[i] = i < WINDOW_SAMPLES && src < pcm.length
+              ? (Math.imul(pcm[src], C.windowQ15[i]) >> 15)
+              : 0;
+            im[i] = 0;
+          }
+          for (let i = 0; i < FFT_SIZE; i++) {
+            const j = bitReverse9(i);
+            if (j > i) {
+              const tr = re[i];
+              re[i] = re[j];
+              re[j] = tr;
+              const ti = im[i];
+              im[i] = im[j];
+              im[j] = ti;
             }
-          },
-        },
+          }
+          for (let length = 2; length <= FFT_SIZE; length <<= 1) {
+            const half = length >> 1;
+            const twiddleStep = FFT_SIZE / length;
+            for (let start = 0; start < FFT_SIZE; start += length) {
+              for (let offset = 0; offset < half; offset++) {
+                const twiddle = offset * twiddleStep;
+                const br = re[start + offset + half];
+                const bi = im[start + offset + half];
+                const wr = C.twiddleRealQ15[twiddle];
+                const wi = C.twiddleImagQ15[twiddle];
+                const tr = (Math.imul(br, wr) - Math.imul(bi, wi)) >> 15;
+                const ti = (Math.imul(br, wi) + Math.imul(bi, wr)) >> 15;
+                const ar = re[start + offset];
+                const ai = im[start + offset];
+                re[start + offset] = (ar + tr) >> 1;
+                im[start + offset] = (ai + ti) >> 1;
+                re[start + offset + half] = (ar - tr) >> 1;
+                im[start + offset + half] = (ai - ti) >> 1;
+              }
+            }
+          }
+          for (let band = 0; band < FEATURES; band++) {
+            const begin = 1 + Math.floor((band * 256) / FEATURES);
+            const end = 1 + Math.floor(((band + 1) * 256) / FEATURES);
+            let sum = 1;
+            for (let bin = begin; bin < end; bin++) sum += Math.abs(re[bin]) + Math.abs(im[bin]);
+            bands[band] = ilog2(sum);
+          }
+          const featOff = hop * FEATURES;
+          const ctxOff = (hop % CONTEXT) * FEATURES;
+          for (let coeff = 0; coeff < FEATURES; coeff++) {
+            let sum = 0;
+            const rowDct = C.dctQ15[coeff];
+            for (let band = 0; band < FEATURES; band++) sum += bands[band] * rowDct[band];
+            const raw = clampI8(sum >> 13);
+            const val = C.normalizationLookupI8[coeff][raw + 128];
+            features[featOff + coeff] = val;
+            context[ctxOff + coeff] = val;
+          }
+          for (let row = 0; row < ROWS; row++) {
+            for (let col = 0; col < COLUMNS; col++) {
+              for (let oc = 0; oc < CHANNELS; oc++) {
+                let acc = conv.biases[oc];
+                const wBase = oc * 40;
+                for (let kr = 0; kr < 10; kr++) {
+                  const r = row * 2 + kr - 4;
+                  const srcHop = hop - (CONTEXT - 1 - r);
+                  const validRow = r >= 0 && r < CONTEXT && srcHop >= 0;
+                  const srcBase = validRow ? (srcHop % CONTEXT) * FEATURES : 0;
+                  for (let kc = 0; kc < 4; kc++) {
+                    const c = col * 2 + kc - 1;
+                    if (validRow && c >= 0 && c < FEATURES) {
+                      acc += context[srcBase + c] * conv.weights[wBase + kr * 4 + kc];
+                    }
+                  }
+                }
+                layerA[(row * COLUMNS + col) * CHANNELS + oc] = requantize(
+                  acc,
+                  conv.multiplierQ24,
+                  true,
+                );
+              }
+            }
+          }
+          for (let block = 0; block < 4; block++) {
+            const dw = dws[block];
+            const pw = pws[block];
+            for (let row = 0; row < ROWS; row++) {
+              for (let col = 0; col < COLUMNS; col++) {
+                for (let ch = 0; ch < CHANNELS; ch++) {
+                  let acc = dw.biases[ch];
+                  for (let kr = 0; kr < 3; kr++) {
+                    const sr = row + kr - 1;
+                    if (sr < 0 || sr >= ROWS) continue;
+                    for (let kc = 0; kc < 3; kc++) {
+                      const sc = col + kc - 1;
+                      if (sc >= 0 && sc < COLUMNS) {
+                        acc += layerA[(sr * COLUMNS + sc) * CHANNELS + ch] *
+                          dw.weights[ch * 9 + kr * 3 + kc];
+                      }
+                    }
+                  }
+                  layerB[(row * COLUMNS + col) * CHANNELS + ch] = requantize(
+                    acc,
+                    dw.multiplierQ24,
+                    false,
+                  );
+                }
+              }
+            }
+            for (let el = 0; el < ELEMENTS; el++) {
+              for (let oc = 0; oc < CHANNELS; oc++) {
+                let acc = pw.biases[oc];
+                for (let ic = 0; ic < CHANNELS; ic++) {
+                  acc += layerB[el * CHANNELS + ic] * pw.weights[oc * CHANNELS + ic];
+                }
+                layerA[el * CHANNELS + oc] = requantize(acc, pw.multiplierQ24, true);
+              }
+            }
+          }
+          const scoreOff = hop * CLASSES;
+          let best = 0;
+          for (let ci = 0; ci < CLASSES; ci++) {
+            let acc = dense.biases[ci];
+            for (let ch = 0; ch < CHANNELS; ch++) {
+              let sum = 0;
+              for (let el = 0; el < ELEMENTS; el++) sum += layerA[el * CHANNELS + ch];
+              acc += roundDivide(sum, ELEMENTS) * dense.weights[ci * CHANNELS + ch];
+            }
+            scores[scoreOff + ci] = acc;
+            if (ci > 0 && acc > scores[scoreOff + best]) best = ci;
+          }
+          if (best === candidate) candidateCount++;
+          else {
+            candidate = best;
+            candidateCount = 1;
+          }
+          if (candidateCount === 5 && candidate !== accepted) {
+            accepted = candidate;
+            if (accepted !== 10 && detectionCount < HOPS) {
+              const out = detectionCount * 3;
+              detections[out] = hop;
+              detections[out + 1] = accepted;
+              detections[out + 2] = scores[scoreOff + accepted];
+              detectionCount++;
+            }
+          }
+        }
+
+        const featFnv = fnv1a32(new Uint8Array(features.buffer, 0, HOPS * FEATURES));
+        const scoreFnv = fnv1a32(new Uint8Array(scores.buffer, 0, HOPS * CLASSES * 4));
+        const detFnv = fnv1a32(new Uint8Array(detections.buffer, 0, detectionCount * 12));
+        if (featFnv !== 0x5d815c70 || scoreFnv !== 0xee979533 || detFnv !== 0x86652900) {
+          throw new Error(
+            `KWS JS FNV drift: ${featFnv.toString(16)}/${scoreFnv.toString(16)}/${
+              detFnv.toString(16)
+            }`,
+          );
+        }
+        return featFnv;
       };
 
-      let pcmBytes;
+      const callables = {
+        js: { kws_run: runKwsJs300 },
+      };
 
       for (const key of Object.keys(mods.engines).filter((k) => k !== "js")) {
         const inst = mods.engines[key].instances.kws_run.instance;
         callables[key] = {
-          kws_run: async () => {
-            if (!pcmBytes) {
-              const req = await fetch("/artifacts/base-ml-keyword-spotting/fixture.pcm16le");
-              const buf = await req.arrayBuffer();
-              pcmBytes = new Uint8Array(buf);
-            }
+          kws_run: () => {
             const memView = new Uint8Array(inst.exports.memory.buffer);
             memView.set(pcmBytes.subarray(0, 193280), PCM_OFFSET);
 
@@ -259,6 +443,7 @@ export const KERNEL_ADAPTERS = {
                 }/${mem[fnvBase + 2].toString(16)}`,
               );
             }
+            return mem[fnvBase];
           },
         };
       }
@@ -2328,30 +2513,82 @@ export const KERNEL_ADAPTERS = {
         words.set(selected, HEADER_WORDS + simplifiedVertices.length);
         return words;
       }
+      const meshInput = fixture();
+      const expectedWords = jsRepair(meshInput);
+      const fnvWords = (words, len) => {
+        const bytes = new Uint8Array(words.buffer, words.byteOffset, len * 4);
+        let h = 0x811c9dc5;
+        for (let i = 0; i < bytes.length; i++) {
+          h = Math.imul((h ^ bytes[i]) >>> 0, 0x01000193) >>> 0;
+        }
+        return h >>> 0;
+      };
+      const expectedFnv = fnvWords(expectedWords, expectedWords.length);
+      const verifyWords = (label, actual, len) => {
+        if (len !== expectedWords.length) {
+          throw new Error(`mesh_repair ${label} length mismatch: ${len} !== ${expectedWords.length}`);
+        }
+        for (let i = 0; i < expectedWords.length; i++) {
+          if (actual[i] !== expectedWords[i]) {
+            throw new Error(
+              `mesh_repair ${label} word[${i}] mismatch: ${actual[i]} !== ${expectedWords[i]}`,
+            );
+          }
+        }
+        return expectedFnv;
+      };
+
       const callables = {};
       for (const key of ["wat", "c", "cpp", "rs"]) {
         if (!mods.engines[key]) continue;
         const inst = mods.engines[key].instances.mesh_repair.instance;
         const mem = inst.exports.memory;
+        let verifiedOnce = false;
         callables[key] = {
           mesh_repair: () => {
-            const input = fixture();
             const inPtr = Number(inst.exports.input_ptr());
-            new Uint8Array(mem.buffer, inPtr, input.length).set(input);
-            const ret = Number(inst.exports.run(input.length));
+            new Uint8Array(mem.buffer, inPtr, meshInput.length).set(meshInput);
+            const ret = Number(inst.exports.run(meshInput.length));
             if (ret <= 0) throw new Error(`mesh_repair ${key} run failed (${ret})`);
+            const wordCount = ret === expectedWords.byteLength ? ret / 4 : ret;
+            if (!verifiedOnce) {
+              const outPtr = Number(inst.exports.output_ptr());
+              const outWords = new Int32Array(mem.buffer, outPtr, wordCount);
+              verifyWords(key, outWords, wordCount);
+              verifiedOnce = true;
+            } else if (wordCount !== expectedWords.length) {
+              throw new Error(`mesh_repair ${key} output length changed (${wordCount})`);
+            }
+            return expectedFnv;
           },
         };
       }
-      callables.js = { mesh_repair: () => jsRepair(fixture()) };
-      callables.dart = {
+      callables.js = {
         mesh_repair: () => {
-          const input = fixture();
-          const outWords = new Int32Array(65536);
-          const ret = mods.engines.dart.kernels.meshRepair(input, outWords);
-          if (ret <= 0) throw new Error(`mesh_repair dart run failed (${ret})`);
+          const out = jsRepair(meshInput);
+          if (out.length !== expectedWords.length) {
+            throw new Error(`mesh_repair js length mismatch (${out.length})`);
+          }
+          return expectedFnv;
         },
       };
+      if (mods.engines.dart) {
+        const outWords = new Int32Array(Math.max(65536, expectedWords.length));
+        let verifiedDart = false;
+        callables.dart = {
+          mesh_repair: () => {
+            const ret = Number(mods.engines.dart.kernels.meshRepair(meshInput, outWords));
+            if (ret <= 0) throw new Error(`mesh_repair dart run failed (${ret})`);
+            if (!verifiedDart) {
+              verifyWords("dart", outWords, ret);
+              verifiedDart = true;
+            } else if (ret !== expectedWords.length) {
+              throw new Error(`mesh_repair dart output length changed (${ret})`);
+            }
+            return expectedFnv;
+          },
+        };
+      }
       return callables;
     },
   },
@@ -5428,14 +5665,44 @@ export const KERNEL_ADAPTERS = {
       const op1Expected = op1.length;
       const op2Expected = op2.length;
       const op6Expected = op6.length;
-      const jsCallable = async () => {
-        // JS reference: rerun the JS diff via the exported diffVDOMTrees and
-        // verify the patch count matches the oracle (createVDOMPatches is
-        // internal to engine.js, not exported).
-        const rerun = await engine.diffVDOMTrees(fixture.treeA, fixture.treeB);
-        if (rerun.patchesGenerated !== patchesExpected) {
+      const jsCallable = () => {
+        // Pure synchronous VDOM diff + patch FNV verification (no MemoryHostAdapter
+        // or 3x async SHA-256) so JS runs the same algorithmic scope as Wasm.
+        const { patches } = engine.createVDOMPatches(fixture.treeA, fixture.treeB);
+        if (patches.length !== patchesExpected) {
           throw new Error(`vdom_diff_trace JS patch count drifted from the oracle`);
         }
+        const checkFnv = makeFnv();
+        for (const p of patches) {
+          if (p.op === 1) {
+            checkFnv.mixByte(1);
+            checkFnv.mixU16(p.nodeId);
+            checkFnv.mixI16(p.targetId);
+            checkFnv.mixI16(-1);
+            checkFnv.mixI16(-1);
+            checkFnv.mixI16(-1);
+          } else if (p.op === 2) {
+            checkFnv.mixByte(2);
+            checkFnv.mixU16(p.nodeId);
+            checkFnv.mixI16(-1);
+            checkFnv.mixI16(p.attrKey);
+            checkFnv.mixI16(p.attrVal);
+            checkFnv.mixI16(-1);
+          } else if (p.op === 6) {
+            checkFnv.mixByte(6);
+            checkFnv.mixU16(p.nodeId);
+            checkFnv.mixI16(p.childIds.length);
+            checkFnv.mixI16(-1);
+            checkFnv.mixI16(-1);
+            checkFnv.mixI16(p.childIds.length);
+            checkFnv.mixU16(p.childIds.length);
+            for (const c of p.childIds) checkFnv.mixU16(c);
+          }
+        }
+        if (checkFnv.get() !== oraclePatchFnv) {
+          throw new Error(`vdom_diff_trace JS patch FNV drifted from the oracle`);
+        }
+        return oraclePatchFnv;
       };
       const callables = { js: { vdom_diff_trace: jsCallable } };
       for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
@@ -6135,38 +6402,128 @@ export const KERNEL_ADAPTERS = {
         );
       }
       const fixtureBytes = new Uint8Array(await fixtureRes.arrayBuffer());
-      const { runGameJavaScript } = await import(
-        "/benchmarks/v2/game-family/engine.js"
-      );
+      // Pure tactics kernel in JS (matches benchmarks/v2/game-family/engine.js
+      // tactics() directly without re-generating the fixture on every call).
+      const runTacticsJsCore = (fixture) => {
+        const PRIME = 0x01000193;
+        const mix = (hash, value) => Math.imul((hash ^ (value >>> 0)) >>> 0, PRIME) >>> 0;
+        const view = new DataView(fixture.buffer, fixture.byteOffset, fixture.byteLength);
+        const mapOffset = 24, unitOffset = mapOffset + 4096, actionOffset = unitOffset + 1024;
+        const hp = new Uint8Array(128), team = new Uint8Array(128), positions = new Uint16Array(128);
+        const occupancy = new Int16Array(4096);
+        occupancy.fill(-1);
+        for (let unit = 0; unit < 128; unit += 1) {
+          const offset = unitOffset + unit * 8;
+          positions[unit] = view.getUint16(offset, true) + view.getUint16(offset + 2, true) * 64;
+          hp[unit] = fixture[offset + 4];
+          team[unit] = fixture[offset + 5] & 1;
+          if (occupancy[positions[unit]] < 0) occupancy[positions[unit]] = unit;
+        }
+        const queue = new Uint16Array(4096), parent = new Int16Array(4096), seen = new Uint16Array(4096);
+        let stamp = 0, state = 0x5d7219af, turns = 0, expanded = 0, losTests = 0, updates = 0, mutations = 0;
+        let selectedCell = positions[0], focusedCell = selectedCell, initiative = 0;
+        let finalUnit = 0, finalOcc = 0, finalInit = 0, finalObj = 0, finalDom = 0, finalFocus = 0, finalA11y = 0;
+        const path = (start, goal) => {
+          stamp += 1;
+          let head = 0, tail = 1;
+          queue[0] = start;
+          seen[start] = stamp;
+          parent[start] = -1;
+          while (head < tail) {
+            const node = queue[head++];
+            expanded += 1;
+            if (node === goal) break;
+            const x = node & 63, y = node >>> 6;
+            const c0 = y > 0 ? node - 64 : -1;
+            const c1 = x > 0 ? node - 1 : -1;
+            const c2 = x < 63 ? node + 1 : -1;
+            const c3 = y < 63 ? node + 64 : -1;
+            for (const next of [c0, c1, c2, c3]) {
+              if (next < 0 || seen[next] === stamp || fixture[mapOffset + next] === 3 ||
+                (occupancy[next] >= 0 && next !== goal)) continue;
+              seen[next] = stamp;
+              parent[next] = node;
+              queue[tail++] = next;
+            }
+          }
+          if (seen[goal] !== stamp) return false;
+          let node = goal;
+          while (node >= 0) { state = mix(state, node); node = parent[node]; }
+          return true;
+        };
+        const lineOfSight = (start, goal) => {
+          let x0 = start & 63, y0 = start >>> 6;
+          const x1 = goal & 63, y1 = goal >>> 6;
+          const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+          const dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+          let error = dx + dy;
+          while (true) {
+            losTests += 1;
+            const node = x0 + y0 * 64;
+            if (node !== start && node !== goal && fixture[mapOffset + node] === 3) return false;
+            if (x0 === x1 && y0 === y1) return true;
+            const twice = 2 * error;
+            if (twice >= dy) { error += dy; x0 += sx; }
+            if (twice <= dx) { error += dx; y0 += sy; }
+          }
+        };
+        for (let action = 0; action < 240; action += 1) {
+          const offset = actionOffset + action * 8;
+          const type = fixture[offset], unit = fixture[offset + 1];
+          const from = view.getUint16(offset + 2, true), target = view.getUint16(offset + 4, true), turnId = view.getUint16(offset + 6, true);
+          if (action % 4 === 0) { turns += 1; initiative = (turnId * 7) & 127; mutations += 1; }
+          if (type === 0) { selectedCell = positions[unit]; focusedCell = selectedCell; updates += 1; mutations += 2; }
+          if (type === 1 && path(positions[unit], target) && (occupancy[target] < 0 || occupancy[target] === unit)) {
+            if (occupancy[positions[unit]] === unit) occupancy[positions[unit]] = -1;
+            positions[unit] = target; occupancy[target] = unit; selectedCell = target; focusedCell = target;
+            updates += 1; mutations += 3;
+          }
+          if ((type === 2 || type === 4) && lineOfSight(from, target)) {
+            const targetUnit = occupancy[target];
+            if (targetUnit >= 0) { hp[targetUnit] = Math.max(0, hp[targetUnit] - (type === 4 ? 3 : 1)); updates += 1; mutations += 1; }
+          }
+          if (type === 3) { initiative = (initiative + 1) & 127; mutations += 1; }
+          state = mix(state, type ^ unit ^ hp[unit] ^ positions[unit] ^ selectedCell ^ turnId);
+          if ((action + 1) % 4 === 0) {
+            let unitDigest = 0x9216d5d9, occupancyDigest = 0x8979fb1b;
+            let initiativeDigest = mix(0xd1310ba6, initiative), objectiveDigest = 0x98dfb5ac;
+            let domDigest = 0x2ffd72db, accessibilityDigest = 0xb8e1afed;
+            const focusDigest = mix(0xd01adfb7, focusedCell);
+            let obj0 = 0, obj1 = 0;
+            for (let i = 0; i < 128; i += 1) {
+              unitDigest = mix(mix(mix(unitDigest, i), positions[i]), hp[i] ^ (team[i] << 8));
+              initiativeDigest = mix(initiativeDigest, (i + initiative) & 127);
+              if (fixture[mapOffset + positions[i]] === 2 && hp[i] > 0) { if (team[i] === 0) obj0++; else obj1++; }
+            }
+            objectiveDigest = mix(mix(objectiveDigest, obj0), obj1);
+            for (let cell = 0; cell < 4096; cell += 1) {
+              const occupant = occupancy[cell], selected = cell === selectedCell ? 1 : 0, focused = cell === focusedCell ? 1 : 0;
+              occupancyDigest = mix(occupancyDigest, occupant < 0 ? 0xffffffff : occupant);
+              domDigest = mix(mix(mix(domDigest, cell), fixture[mapOffset + cell]), (occupant + 1) ^ (selected << 16) ^ (focused << 17));
+              const unitState = occupant < 0 ? 0 : hp[occupant] ^ (team[occupant] << 8);
+              accessibilityDigest = mix(mix(accessibilityDigest, 0x67726964), selected ^ (focused << 1) ^ (unitState << 2));
+            }
+            finalUnit = unitDigest; finalOcc = occupancyDigest; finalInit = initiativeDigest;
+            finalObj = objectiveDigest; finalDom = domDigest; finalFocus = focusDigest; finalA11y = accessibilityDigest;
+            state = mix(mix(mix(mix(mix(mix(mix(state, unitDigest), occupancyDigest), initiativeDigest), objectiveDigest), domDigest), focusDigest), accessibilityDigest);
+            mutations += 2;
+          }
+        }
+        return [state >>> 0, finalUnit >>> 0, finalOcc >>> 0, finalInit >>> 0, finalObj >>> 0, finalDom >>> 0, finalFocus >>> 0, finalA11y >>> 0, turns, expanded, losTests, updates, mutations];
+      };
       const jsCallable = () => {
-        const r = runGameJavaScript(
-          "game.dom-tactics-grid.v1",
-          fixtureBytes,
-        );
+        const words = runTacticsJsCore(fixtureBytes);
         if (
-          r.counters.turns !== ORACLE.turns ||
-          r.counters.pathNodesExpanded !== ORACLE.pathNodesExpanded ||
-          r.counters.lineOfSightTests !== ORACLE.lineOfSightTests ||
-          r.counters.stateUpdates !== ORACLE.stateUpdates ||
-          r.counters.domMutations !== ORACLE.domMutations
+          words[0] !== ORACLE.semantic || words[1] !== ORACLE.unit || words[2] !== ORACLE.occupancy ||
+          words[3] !== ORACLE.initiative || words[4] !== ORACLE.objective || words[5] !== ORACLE.dom ||
+          words[6] !== ORACLE.focus || words[7] !== ORACLE.accessibility ||
+          words[8] !== ORACLE.turns || words[9] !== ORACLE.pathNodesExpanded ||
+          words[10] !== ORACLE.lineOfSightTests || words[11] !== ORACLE.stateUpdates ||
+          words[12] !== ORACLE.domMutations
         ) {
-          throw new Error(
-            `tactics_trace JS counters drifted from the frozen oracle`,
-          );
+          throw new Error(`tactics_trace JS drifted from the frozen oracle`);
         }
-        if (
-          r.oracle.finalUnitDigest !== "adaea4e5" ||
-          r.oracle.finalOccupancyDigest !== "8d730f69" ||
-          r.oracle.finalInitiativeDigest !== "67cf2fa8" ||
-          r.oracle.finalObjectiveDigest !== "dc971318" ||
-          r.oracle.canonicalDomDigest !== "ea6127a1" ||
-          r.oracle.focusStateDigest !== "103c75c2" ||
-          r.oracle.accessibilityStateDigest !== "e819fe54"
-        ) {
-          throw new Error(
-            `tactics_trace JS digests drifted from the frozen oracle`,
-          );
-        }
+        return words;
       };
       // Every engine's digests and counters, in the kernel's own order.
       const traceDigest = (words) => {
@@ -6265,26 +6622,8 @@ export const KERNEL_ADAPTERS = {
         };
       }
       probes.js = () => {
-        jsCallable();
-        // The JavaScript engine reports through the shared game harness rather
-        // than a result block, so its digests are read from there and laid out
-        // in the kernel's order to be comparable.
-        const r = runGameJavaScript("game.dom-tactics-grid.v1", fixtureBytes);
-        return traceDigest([
-          ORACLE.semantic,
-          parseInt(r.oracle.finalUnitDigest, 16),
-          parseInt(r.oracle.finalOccupancyDigest, 16),
-          parseInt(r.oracle.finalInitiativeDigest, 16),
-          parseInt(r.oracle.finalObjectiveDigest, 16),
-          parseInt(r.oracle.canonicalDomDigest, 16),
-          parseInt(r.oracle.focusStateDigest, 16),
-          parseInt(r.oracle.accessibilityStateDigest, 16),
-          r.counters.turns,
-          r.counters.pathNodesExpanded,
-          r.counters.lineOfSightTests,
-          r.counters.stateUpdates,
-          r.counters.domMutations,
-        ]);
+        const words = jsCallable();
+        return traceDigest(words);
       };
       requireEngineAgreement("game.dom-tactics-grid.v1", probes);
       return callables;
@@ -7998,15 +8337,28 @@ export async function loadEngines(manifest) {
       const file = engine.files?.[kernel] ?? `${kernel}_${engine.lang}.wasm`;
       const binaryUrl = engine.url ?? `${base}/${file}`;
       const tFetch0 = performance.now();
-      const bytes = engine.url
-        ? new Uint8Array(await (await fetch(engine.url, { cache: "no-store" })).arrayBuffer())
-        : await fetchBytes(base, file);
+      let bytes;
+      if (engine.url) {
+        const resp = await fetch(engine.url, { cache: "no-store" });
+        if (!resp.ok) throw new Error(`fetch ${engine.url}: HTTP ${resp.status}`);
+        bytes = new Uint8Array(await resp.arrayBuffer());
+      } else {
+        bytes = await fetchBytes(base, file);
+      }
       const fetchMs = performance.now() - tFetch0;
       const t0 = performance.now();
       const mod = new WebAssembly.Module(bytes);
       const instance = new WebAssembly.Instance(
         mod,
-        { env: { abort: () => {} } },
+        {
+          env: {
+            abort: (msgPtr, filePtr, line, col) => {
+              throw new Error(
+                `Wasm abort in ${engine.key}/${kernel} (msg=${msgPtr}, file=${filePtr}, ${line}:${col})`,
+              );
+            },
+          },
+        },
       );
       const initMs = performance.now() - t0;
       byKernel[engine.key][kernel] = { instance, bytes, initMs, fetchMs, binaryUrl };
@@ -8028,10 +8380,17 @@ export async function loadEngines(manifest) {
     const binaryUrl = `${base}/${engine.file}`;
     const tFetch0 = performance.now();
     const bytes = await fetchBytes(base, engine.file);
-    const glueText = await (await fetch(`${base}/${engine.glue}`, { cache: "no-store" })).text();
+    const glueResp = await fetch(`${base}/${engine.glue}`, { cache: "no-store" });
+    if (!glueResp.ok) throw new Error(`fetch ${base}/${engine.glue}: HTTP ${glueResp.status}`);
+    const glueText = await glueResp.text();
     const fetchMs = performance.now() - tFetch0;
     const url = URL.createObjectURL(new Blob([glueText], { type: "text/javascript" }));
-    const glue = await import(url);
+    let glue;
+    try {
+      glue = await import(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
     const t0 = performance.now();
     const app = await glue.compile(bytes);
     const inst = await app.instantiate({});
@@ -8399,7 +8758,13 @@ export async function runAutoResearch(manifestOrPath, {
         if (resp.ok) {
           const simdBytes = new Uint8Array(await resp.arrayBuffer());
           const simdMod = new WebAssembly.Module(simdBytes);
-          const simdInst = new WebAssembly.Instance(simdMod, { env: { abort: () => {} } });
+          const simdInst = new WebAssembly.Instance(simdMod, {
+            env: {
+              abort: (m, f, l, c) => {
+                throw new Error(`SIMD Wasm abort (${m}, ${f}, ${l}:${c})`);
+              },
+            },
+          });
           const origEngine = mods.engines[simdArt.engineKey];
           const clonedInsts = { ...origEngine.instances };
           for (const k of (manifest.kernels ?? [primaryKernel])) {
@@ -8567,7 +8932,13 @@ export async function runAutoResearch(manifestOrPath, {
     const N = 12;
     const t0 = performance.now();
     for (let i = 0; i < N; i++) {
-      const fresh = new WebAssembly.Instance(compiledMod, { env: { abort: () => {} } });
+      const fresh = new WebAssembly.Instance(compiledMod, {
+        env: {
+          abort: (m, f, l, c) => {
+            throw new Error(`Wasm abort (${m}, ${f}, ${l}:${c})`);
+          },
+        },
+      });
       void fresh.exports;
       await invokeSyncOrAsync(hotFn);
     }

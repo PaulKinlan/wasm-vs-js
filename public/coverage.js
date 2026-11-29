@@ -281,9 +281,8 @@ async function main() {
     ).join("");
     document.querySelector("#bespoke-intro").textContent = bespoke.length === 0
       ? "Every measured page uses the standard runner."
-      : `${bespoke.length} pages time their workload through a runner of their own. They report ` +
-        "whatever their own runner reports — no scope separation, no confidence intervals, no " +
-        "break-even analysis, and no shared definition of what 'warm' means.";
+      : `${bespoke.length} pages time their workload through a custom runner. They do not share ` +
+        "the standard scope separation, confidence intervals, break-even analysis, or warm-up definition.";
   }
 
   // Pages with no runner at all, whether or not they duplicate another route.
@@ -298,7 +297,7 @@ async function main() {
         <td>${
         twin
           ? `<a href="${esc(twin.route)}"><code>${esc(twin.route)}</code></a>`
-          : '<span class="muted">none — this workload has no measured page</span>'
+          : '<span class="muted">none (no measured page yet)</span>'
       }</td>
       </tr>`;
     }).join("");

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="Interactive results explorer for Wasm vs JavaScript benchmark runs with workload matrix, filters, and raw-run inspectors.">
+      content="Browse stored benchmark run records from Cloudflare D1 across workloads, targets, and cache states.">
     <title>Results Explorer · Wasm vs JavaScript</title>
     <link rel="stylesheet" href="/styles.css">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -13,28 +13,31 @@
   <body>
     <a class="skip" href="#main">Skip to main content</a>
     <header class="masthead">
-      <a class="brand" href="/">Wasm vs JavaScript benchmark</a>
-      <a href="/benchmarks/">Browse Catalog</a>
-      <a href="/methodology/">Methodology</a>
-      <a href="/benchmarks/track-b/">Track B</a>
-      <a href="/coverage/">Coverage</a>
-      <strong>results</strong>
-      <a href="/experiments/">Experiment</a>
-      <a href="/evidence/">Evidence</a>
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/" aria-current="page">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
     </header>
     <main id="main" class="dashboard">
       <section class="intro narrative">
-        <p class="eyebrow">M4 · results explorer</p>
-        <h1>Benchmark results explorer</h1>
+        <p class="eyebrow">Results Explorer</p>
+        <h1>Stored benchmark runs</h1>
         <p class="lede">
-          Inspect collected benchmark runs across workloads, targets, and cache states. Filter by
-          workload or target using the controls below — the URL hash updates for sharing. No
-          performance conclusions are drawn here; this is an inspection surface for raw run data.
+          Browse individual benchmark runs stored in Cloudflare D1 across workloads, targets, and
+          cache states. Filter controls sync to the URL hash so you can link straight to a filtered
+          view.
         </p>
         <p class="notice">
-          <strong>No accepted corpus claim.</strong> Results shown are individual run records from
-          the Cloudflare D1 reporting store. Statistical comparison requires the M1 pilot corpus and preregistered
-          stopping rules.
+          <strong>Raw run browser:</strong> This page shows stored run records from the D1
+          reporting API. Formal statistical comparisons require the repeated cold/warm Chrome
+          launch protocol described on the <a href="/experiments/">Experiment</a> page.
         </p>
       </section>
 
@@ -64,7 +67,7 @@
               <option value="validation">Validation</option>
             </select>
             <a href="https://github.com/PaulKinlan/wasm-vs-js/blob/79ae3d65cf4d012acdaac376512f86e26e918080/docs/cold-start-definition.md"
-              title="Cold and warm are controlled protocol states: fresh browser process, empty profile; cold leaves assets unprimed, warm primes the exact assets once. Full phase list in the definition.">what cold includes</a>
+              title="Cold leaves assets unprimed in a fresh browser profile; warm primes the exact assets once.">what cold includes</a>
           </label>
           <label>
             Page size
@@ -82,35 +85,37 @@
       <section aria-labelledby="matrix-title" id="matrix-section">
         <h2 id="matrix-title">Workload × target matrix</h2>
         <p>
-          Sample counts per workload and target. Cells show the number of collected runs, not
-          performance conclusions. Empty cells indicate no data collected.
+          Run counts per workload and target. Empty cells mean no runs have been uploaded for that
+          pair yet.
         </p>
         <div id="results-matrix" class="matrix-wrap">
-          <p class="loading-notice">Loading matrix…</p>
+          <p class="loading-notice">Loading matrix...</p>
         </div>
       </section>
 
       <section aria-labelledby="runs-title" id="runs-section">
         <h2 id="runs-title">Run records</h2>
         <p>
-          Individual run records with correctness status, workload, target, and captured-at
-          timestamp. Click a row to inspect the full JSON record.
+          Each row shows run ID, workload, target, cache state, correctness status, and timestamp.
+          Click or press Enter on a row to inspect the full JSON record.
         </p>
         <div id="results-runs" class="runs-wrap">
-          <p class="loading-notice">Loading runs…</p>
+          <p class="loading-notice">Loading runs...</p>
         </div>
       </section>
 
-      <section aria-labelledby="detail-title" id="detail-section" hidden>
-        <h2 id="detail-title">Run detail inspector</h2>
-        <button type="button" id="detail-close">Close inspector</button>
+      <dialog id="detail-dialog" class="run-detail-dialog" aria-labelledby="detail-title">
+        <div class="dialog-header">
+          <h2 id="detail-title">Run detail inspector</h2>
+          <button type="button" id="detail-close">Close</button>
+        </div>
         <div id="detail-container" class="detail-wrap"></div>
-      </section>
+      </dialog>
 
       <section aria-labelledby="summary-title">
         <h2 id="summary-title">Aggregate counts</h2>
         <div id="summary-container" class="summary-wrap">
-          <p class="loading-notice">Loading summary…</p>
+          <p class="loading-notice">Loading summary...</p>
         </div>
       </section>
 
@@ -118,22 +123,23 @@
         <div class="detail-card">
           <h2>What this shows</h2>
           <p>
-            Individual benchmark run records from the Cloudflare D1 reporting store, with workload, target, cache
-            state, and correctness status.
+            Individual run records stored in Cloudflare D1, including workload, target, cache
+            state, correctness checks, and raw per-iteration samples.
           </p>
         </div>
         <div class="detail-card">
           <h2>What this does not show</h2>
           <p>
-            Performance conclusions, timing comparisons, or competitive declarations. Those require the M1
-            pilot corpus with preregistered stopping rules and statistical analysis.
+            Overall winner claims or cross-workload averages. Comparing JS and Wasm statistically
+            requires paired cold/warm browser launches under the fixed stopping rules.
           </p>
         </div>
         <div class="detail-card">
           <h2>Data source</h2>
           <p>
-            Runs are stored via <code>POST /v1/runs</code> in Cloudflare D1. The explorer fetches from
-            <code>GET /v1/runs</code> with URL hash-backed filters for shareable views.
+            Runs are submitted to <code>POST /v1/runs</code> and stored in Cloudflare D1. This page
+            reads <code>GET /v1/runs</code> and <code>GET /v1/summaries</code> and syncs filters to
+            the URL hash.
           </p>
         </div>
         <div class="detail-card">

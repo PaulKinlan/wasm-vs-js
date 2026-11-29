@@ -18,6 +18,39 @@
 
 // ops: 0 insert_child, 1 remove_node, 2 move_subtree, 3 update_attr, 4 replace_node
 
+static int is_in_subtree(const int *nodes, int candidate, int ancestor) {
+  int cur = candidate;
+  int guard = 0;
+  while (cur >= 0 && cur < MAX_NODES && guard < MAX_NODES) {
+    if (cur == ancestor) return 1;
+    int p = nodes[cur * 3];
+    if (p < 0) return 0;
+    cur = p;
+    guard++;
+  }
+  return 0;
+}
+
+static int cascade_stack[MAX_NODES];
+
+static unsigned int cascade_delete(int *nodes, int root_id, int max_seen) {
+  int top = 0;
+  cascade_stack[top++] = root_id;
+  nodes[root_id * 3] = -2;
+  unsigned int removed = 1;
+  while (top > 0) {
+    int cur = cascade_stack[--top];
+    for (int i = 0; i < max_seen; i++) {
+      if (nodes[i * 3] == cur) {
+        nodes[i * 3] = -2;
+        removed++;
+        if (top < MAX_NODES) cascade_stack[top++] = i;
+      }
+    }
+  }
+  return removed;
+}
+
 __attribute__((export_name("run_trace")))
 int run_trace(
     int *nodes,
@@ -26,13 +59,13 @@ int run_trace(
     unsigned int *steps,
     unsigned int *results,
     unsigned int *attr_codes) { // attrCodes: per-step attrCode for update ops
+  (void)attr_codes;
   unsigned int total_mutations = 0;
   unsigned int attr_updates = 0;
   unsigned int step_count = 0;
   unsigned int node_count = INITIAL_NODES;
+  int max_seen = INITIAL_NODES;
 
-  // attrCode passed per action via actions' high bits is not enough; we
-  // derive attrCode from the action index and pass it via the step's 4th word.
   for (unsigned int a = 0; a < actions_len; a++) {
     const unsigned int packed = actions[a];
     const unsigned int op = packed & 0x7;
@@ -48,26 +81,28 @@ int run_trace(
       nodes[id * 3] = (int)parent_id;
       nodes[id * 3 + 1] = 0;
       nodes[id * 3 + 2] = 0;
+      if ((int)id + 1 > max_seen) max_seen = (int)id + 1;
       node_count++;
       total_mutations++;
       steps[step_count * 5] = 0; steps[step_count * 5 + 1] = id;
       steps[step_count * 5 + 2] = parent_id; steps[step_count * 5 + 3] = 0;
       step_count++;
-    } else if (op == 1) { // remove_node: target > 0 and exists
+    } else if (op == 1) { // remove_node: target > 0 and exists (cascades to descendants)
       if (target_id == 0 || target_id >= MAX_NODES) continue;
       if (nodes[target_id * 3] == -2) continue;
-      nodes[target_id * 3] = -2; // mark deleted
-      node_count--;
+      unsigned int removed = cascade_delete(nodes, (int)target_id, max_seen);
+      node_count -= removed;
       total_mutations++;
       steps[step_count * 5] = 1; steps[step_count * 5 + 1] = target_id;
       steps[step_count * 5 + 2] = 0; steps[step_count * 5 + 3] = 0;
       step_count++;
-    } else if (op == 2) { // move_subtree: target>0, exists, parent exists, target != parent
+    } else if (op == 2) { // move_subtree: acyclic reparenting (matches real DOM constraint)
       if (target_id == 0 || target_id >= MAX_NODES) continue;
       if (parent_id >= MAX_NODES) continue;
       if (nodes[target_id * 3] == -2) continue;
       if (nodes[parent_id * 3] == -2) continue;
       if (target_id == parent_id) continue;
+      if (is_in_subtree(nodes, (int)parent_id, (int)target_id)) continue;
       nodes[target_id * 3] = (int)parent_id;
       total_mutations++;
       steps[step_count * 5] = 2; steps[step_count * 5 + 1] = target_id;

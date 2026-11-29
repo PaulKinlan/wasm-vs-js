@@ -1,8 +1,7 @@
 // Real-DOM table-sort host for the iframe orchestration bridge.
-// Renders a REAL <table> (5,000 rows of data, 50-row page) and applies the
-// frozen 120-action trace (sort/filter/paginate/edit_cell) with real DOM
-// APIs (tbody rebuild via createElement/appendChild, cell textContent),
-// per target: "js" vs "wasm" (REAL kernel with per-step page slices).
+// Renders a <table> (5,000 logical rows, 50-row page) and applies the 120-action
+// sort/filter/paginate/edit trace with compute, DOM apply, and layout timed inside
+// each pass and full cell-by-cell DOM verification.
 
 import {
   generateTableActions,
@@ -11,32 +10,16 @@ import {
   runTableSortJSSteps,
   runTableSortWasmSteps,
 } from "/benchmarks/dom-table-sort-filter-pagination/engine.js";
+import { runMeasuredTargetLoop, selectSupportedTargets } from "/dom-hosts/dom-host-utils.js";
 
 const WORKLOAD = "dom-table-sort-filter-pagination";
-
-function median(values) {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
-}
-
-function statsFor(runs) {
-  if (!runs || runs.length === 0) return null;
-  const sorted = [...runs].sort((a, b) => a - b);
-  return {
-    coldMs: runs[0],
-    warmMedianMs: median(runs),
-    minMs: sorted[0],
-    maxMs: sorted[sorted.length - 1],
-    // The parent computes confidence intervals from these; a median alone
-    // cannot say whether a difference was measured or observed once.
-    samples: sorted,
-  };
-}
+const SUPPORTED_TARGETS = ["js", "wasm"];
 
 export function createTodomvcHost() {
   return {
+    supportedTargets: SUPPORTED_TARGETS,
     run: async ({ iterations = 30, targets = ["js", "wasm"], onProgress = () => {} }) => {
+      const { targets: activeTargets, skipped } = selectSupportedTargets(targets, SUPPORTED_TARGETS);
       const actions = generateTableActions();
 
       const section = document.createElement("section");
@@ -48,15 +31,13 @@ export function createTodomvcHost() {
       section.style.borderRadius = "6px";
       section.style.background = "#101014";
       const heading = document.createElement("h2");
-      heading.textContent =
-        "Real DOM table (under test — frozen 120-op sort/filter/paginate/edit trace)";
+      heading.textContent = "Real DOM table (120-op sort, filter, paginate, and edit trace)";
       heading.style.margin = "0 0 8px";
       heading.style.fontSize = "13px";
       heading.style.color = "#bcd";
       const note = document.createElement("p");
       note.textContent =
-        "5,000 rows, 50-row page · every order change rebuilds the tbody with real " +
-        "DOM APIs; cell edits update td textContent.";
+        "5,000 rows, 50-row page: both JS and Wasm run O(N log N) stable sorting inside the timed pass, rebuild tbody via real DOM APIs, and commit layout.";
       note.style.margin = "0 0 10px";
       note.style.fontSize = "11px";
       note.style.color = "#89a";
@@ -65,44 +46,50 @@ export function createTodomvcHost() {
       section.append(heading, note, container);
       document.querySelector("#main")?.prepend(section);
 
-      const wasmInstance = targets.includes("wasm") ? await instantiateTableSortWasm() : null;
+      const wasmInstance = activeTargets.includes("wasm") ? await instantiateTableSortWasm() : null;
 
-      const measuredPass = async (target, { keep = false } = {}) => {
+      const runPass = (target, { keep = false } = {}) => {
         if (target === "wasm") {
-          return await runTableSortDomTraceOnce({
+          return runTableSortDomTraceOnce({
             actions,
             computeSteps: () => runTableSortWasmSteps(actions, wasmInstance),
             container,
             keep,
           });
         }
-        return await runTableSortDomTraceOnce({
-          actions,
-          computeSteps: () => runTableSortJSSteps(actions),
-          container,
-          keep,
-        });
+        if (target === "js") {
+          return runTableSortDomTraceOnce({
+            actions,
+            computeSteps: () => runTableSortJSSteps(actions),
+            container,
+            keep,
+          });
+        }
+        throw new Error(`Unsupported target for ${WORKLOAD}: ${target}`);
       };
 
       const perTarget = {};
-      for (const target of targets) {
-        await measuredPass(target);
-        const runs = [];
-        for (let iteration = 1; iteration <= iterations; iteration++) {
-          const isLast = iteration === iterations && target === targets[targets.length - 1];
-          const { ms, verified } = await measuredPass(target, { keep: isLast });
-          if (!verified.ok) {
-            throw new Error(
-              `real-DOM verification failed (${target}): ${JSON.stringify(verified)}`,
-            );
-          }
-          runs.push(ms);
-          onProgress({ target, iteration, total: iterations });
-        }
-        perTarget[target] = statsFor(runs);
+      for (let idx = 0; idx < activeTargets.length; idx++) {
+        const target = activeTargets[idx];
+        perTarget[target] = await runMeasuredTargetLoop({
+          target,
+          iterations,
+          isLastTarget: idx === activeTargets.length - 1,
+          runPass,
+          onProgress,
+        });
       }
 
-      return { perTarget, detail: { workload: WORKLOAD, iterations, actions: actions.length } };
+      return {
+        perTarget,
+        detail: {
+          workload: WORKLOAD,
+          iterations,
+          actions: actions.length,
+          skippedTargets: skipped,
+          note: "Compute (stable O(N log N) sort/filter/slice), tbody DOM updates, and forced layout are all timed together and broken out by phase.",
+        },
+      };
     },
   };
 }

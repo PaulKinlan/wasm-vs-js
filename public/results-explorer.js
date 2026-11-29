@@ -1,6 +1,6 @@
-// M4 Results Explorer: client-side UI for browsing benchmark run records.
+// Results Explorer: client-side UI for browsing benchmark run records.
 // Fetches from /v1/runs and /v1/summaries with URL hash-backed filters.
-// No winner copy or colour-only status — inspection surface only.
+// Inspection surface only; does not draw winner claims.
 
 const API_BASE = "/v1";
 
@@ -49,10 +49,10 @@ async function fetchJson(url) {
 // ── Rendering ──
 
 function renderError(container, msg) {
-  container.innerHTML = `<p class="error-notice">${msg}</p>`;
+  container.innerHTML = `<p class="error-notice">${escapeHtml(msg)}</p>`;
 }
 
-function renderMatrix(container, summaries) {
+function renderMatrix(container, summaries, runs = []) {
   if (!summaries || summaries.totalRuns === 0) {
     container.innerHTML = "<p>No runs collected yet.</p>";
     return;
@@ -66,30 +66,50 @@ function renderMatrix(container, summaries) {
     return;
   }
 
+  // Compute true per-(benchmark, target) counts from server pairCounts if
+  // provided, or from the loaded runs list rather than repeating row totals.
+  const pairCounts = new Map();
+  if (summaries.pairCounts && typeof summaries.pairCounts === "object") {
+    for (const [k, v] of Object.entries(summaries.pairCounts)) {
+      pairCounts.set(k, Number(v) || 0);
+    }
+  } else {
+    for (const run of runs) {
+      const b = run?.benchmark?.id;
+      const t = run?.variant?.target;
+      if (b && t) {
+        const key = `${b}\0${t}`;
+        pairCounts.set(key, (pairCounts.get(key) ?? 0) + 1);
+      }
+    }
+  }
+  const hasAllRunsLoaded = Boolean(summaries.pairCounts) || runs.length >= summaries.totalRuns;
+
   // Build matrix table
   let html = '<table class="data-matrix"><thead><tr><th scope="col">Workload</th>';
   for (const t of targets) {
     html += `<th scope="col">${escapeHtml(t)}</th>`;
   }
-  html += "</tr></thead><tbody>";
+  html += '<th scope="col">Total</th></tr></thead><tbody>';
 
   for (const b of benchmarks) {
+    const rowTotal = summaries.benchmarkCounts?.[b] ?? 0;
     html += `<tr><th scope="row">${escapeHtml(b)}</th>`;
     for (const t of targets) {
-      const count = summaries.benchmarkCounts?.[b] ?? 0;
-      const targetCount = summaries.targetCounts?.[t] ?? 0;
-      // Show count if both benchmark and target have data
-      const label = count > 0 && targetCount > 0 ? String(count) : "—";
+      const cellCount = pairCounts.get(`${b}\0${t}`) ?? 0;
+      const label = cellCount > 0 ? String(cellCount) : "—";
       html += `<td class="matrix-cell">${label}</td>`;
     }
-    html += "</tr>";
+    html += `<td class="matrix-cell"><strong>${rowTotal}</strong></td></tr>`;
   }
   html += "</tbody></table>";
   html += `<p class="matrix-note">${summaries.totalRuns} total run${
     summaries.totalRuns === 1 ? "" : "s"
   } across ${benchmarks.length} workload${
     benchmarks.length === 1 ? "" : "s"
-  } and ${targets.length} target${targets.length === 1 ? "" : "s"}.</p>`;
+  } and ${targets.length} target${targets.length === 1 ? "" : "s"}${
+    hasAllRunsLoaded ? "." : ` (per-target cells reflect the ${runs.length} loaded runs).`
+  }</p>`;
   container.innerHTML = html;
 }
 
@@ -231,11 +251,15 @@ function renderSummary(container, summary) {
 // ── Actions ──
 
 async function openRunDetail(runId) {
-  const detailSection = document.getElementById("detail-section");
+  const detailDialog = document.getElementById("detail-dialog");
   const detailContainer = document.getElementById("detail-container");
-  detailSection.hidden = false;
+  if (!detailDialog || !detailContainer) return;
   detailContainer.innerHTML = '<p class="loading-notice">Loading run detail…</p>';
-  detailSection.scrollIntoView({ behavior: "smooth" });
+  if (typeof detailDialog.showModal === "function") {
+    if (!detailDialog.open) detailDialog.showModal();
+  } else {
+    detailDialog.hidden = false;
+  }
 
   try {
     const run = await fetchJson(`${API_BASE}/runs/${encodeURIComponent(runId)}`);
@@ -256,23 +280,26 @@ async function loadAll() {
   const runsEl = document.getElementById("results-runs");
   const summaryEl = document.getElementById("summary-container");
 
+  let summary = null;
+  let allLoadedRuns = [];
+
   // Fetch summaries
   try {
-    const summary = await fetchJson(`${API_BASE}/summaries`);
-    renderMatrix(matrixEl, summary);
+    summary = await fetchJson(`${API_BASE}/summaries`);
     renderSummary(summaryEl, summary);
 
     // Populate benchmark filter from real data
     const select = document.getElementById("filter-benchmark");
     const benchmarks = Object.keys(summary.benchmarkCounts ?? {}).sort();
     for (const b of benchmarks) {
-      if (!select.querySelector(`option[value="${b}"]`)) {
+      if (!select.querySelector(`option[value="${CSS.escape(b)}"]`)) {
         const opt = document.createElement("option");
         opt.value = b;
         opt.textContent = b;
         select.append(opt);
       }
     }
+    select.value = state.benchmark;
   } catch (_e) {
     renderError(matrixEl, "Reporting database unavailable.");
     renderError(summaryEl, "Summary unavailable.");
@@ -284,9 +311,10 @@ async function loadAll() {
     params.set("limit", String(state.limit));
     if (state.benchmark) params.set("benchmark", state.benchmark);
     const data = await fetchJson(`${API_BASE}/runs?${params}`);
+    allLoadedRuns = data.runs ?? [];
 
     // Apply client-side filters for target and cache (not yet server-side)
-    let filtered = data.runs ?? [];
+    let filtered = allLoadedRuns;
     if (state.target) {
       filtered = filtered.filter((r) => r.variant?.target === state.target);
     }
@@ -297,6 +325,10 @@ async function loadAll() {
     renderRuns(runsEl, { ...data, runs: filtered });
   } catch (_e) {
     renderError(runsEl, "Failed to load runs. Reporting database may be unavailable.");
+  }
+
+  if (summary) {
+    renderMatrix(matrixEl, summary, allLoadedRuns);
   }
 }
 
@@ -327,9 +359,19 @@ function initExplorer() {
     loadAll();
   });
 
-  // Detail close
-  document.getElementById("detail-close").addEventListener("click", () => {
-    document.getElementById("detail-section").hidden = true;
+  // Detail close (supports native <dialog> and Escape key automatically)
+  const detailDialog = document.getElementById("detail-dialog");
+  document.getElementById("detail-close")?.addEventListener("click", () => {
+    if (detailDialog && typeof detailDialog.close === "function" && detailDialog.open) {
+      detailDialog.close();
+    } else if (detailDialog) {
+      detailDialog.hidden = true;
+    }
+  });
+  detailDialog?.addEventListener("click", (e) => {
+    if (e.target === detailDialog && typeof detailDialog.close === "function") {
+      detailDialog.close();
+    }
   });
 
   // Hash change listener

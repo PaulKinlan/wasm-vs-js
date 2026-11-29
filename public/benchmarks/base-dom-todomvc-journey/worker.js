@@ -73,10 +73,16 @@ self.onmessage = async ({ data }) => {
       ),
       encoded,
     );
-    if (variantId === "wasm-linear-controlled") {
-      runtime.assertEquivalent(runtime.runJavaScript(encoded), result);
-    }
-    self.postMessage({ type: "result", token, result });
+    const canonicalBytes = new TextEncoder().encode(
+      JSON.stringify({
+        commands: result.commands,
+        flags: result.flags,
+        versions: result.versions,
+        summary: result.summary,
+      }),
+    );
+    const outputSha256 = await sha256(canonicalBytes);
+    self.postMessage({ type: "result", token, result: { ...result, outputSha256 } });
   } catch (error) {
     self.postMessage({
       type: "error",

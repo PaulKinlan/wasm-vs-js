@@ -44,31 +44,6 @@ function appendExternalLink(parent, label, href) {
 const benchmarksById = new Map();
 const benchmarksByRoute = new Map();
 
-const catalogMasthead = document.querySelector("header.masthead");
-if (catalogMasthead) {
-  const resultsLink = catalogMasthead.querySelector('a[href="/results/"]');
-  for (
-    const [href, label] of [
-      ["/methodology/", "Methodology"],
-      ["/benchmarks/track-b/", "Track B"],
-      ["/coverage/", "Coverage"],
-    ]
-  ) {
-    const exists = [...catalogMasthead.querySelectorAll("a")].some((a) =>
-      a.getAttribute("href") === href
-    );
-    if (!exists) {
-      const navLink = element("a", label);
-      navLink.href = href;
-      if (resultsLink && resultsLink.parentNode === catalogMasthead) {
-        catalogMasthead.insertBefore(navLink, resultsLink);
-      } else {
-        catalogMasthead.append(navLink);
-      }
-    }
-  }
-}
-
 function renderEntry(entry) {
   const route = WORKLOAD_DEMO_ROUTES[entry.id];
   const benchMeta = benchmarksById.get(entry.id) ??
@@ -152,7 +127,7 @@ function renderEntry(entry) {
     const item = element("li");
     const link = element("a", source.name);
     link.href = source.source;
-    item.append(link, document.createTextNode(` — ${source.toolchain}; ${source.licenseSpdx}`));
+    item.append(link, document.createTextNode(` (${source.toolchain}; ${source.licenseSpdx})`));
     priorList.append(item);
   }
   prior.append(priorList);
@@ -247,9 +222,7 @@ try {
     list.replaceChildren(...visible.map(renderEntry));
     const demoCount = visible.filter((entry) => WORKLOAD_DEMO_ROUTES[entry.id]).length;
     statusLine.textContent =
-      `Showing ${visible.length} of ${catalog.entries.length} workloads. Proposed: ${
-        catalog.entries.filter((entry) => entry.status === "proposed").length
-      }. With runnable demos: ${demoCount}. Accepted into the frozen corpus: ${catalog.implementationCoverage.implementedCatalogEntries} of 38 (acceptance has not run yet — demos are not accepted evidence).`;
+      `Showing ${visible.length} of ${catalog.entries.length} workloads (${demoCount} with runnable browser demos; ${catalog.implementationCoverage.implementedCatalogEntries} of 38 in the formal acceptance corpus so far).`;
   };
 
   query.addEventListener("input", applyFilter);

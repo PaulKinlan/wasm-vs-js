@@ -1,16 +1,16 @@
 // Real-DOM text.gc-document-edit host for the iframe orchestration bridge.
 //
-// Loads the frozen 10,000-edit fixture, computes the oracle via the JS model
-// (executeFixture) or the REAL Kotlin WasmGC module
-// (/artifacts/text-gc-document-edit/text-gc-document-edit.wasm + glue), then
-// applies every edit to a REAL DOM document tree (createElement/insertBefore/
-// removeChild/move) and serializes the rendered DOM back to the workload's
-// canonical format — requiring byte-for-byte equality with the model's
-// canonical oracle (the strongest rendered-vs-oracle check in the suite).
-//
-// Bridge contract: createTodomvcHost() export.
+// Pre-instantiates the Kotlin WasmGC module ONCE outside the timed loop, then
+// times engine compute (JS executeFixture vs Kotlin WasmGC runDocumentFixture),
+// real DOM document-tree mutations (10,000 edits), and synchronous forced layout.
+// Canonical DOM serialization & byte-for-byte oracle verification run AFTER timing.
 
 import { executeFixture, parseFixture } from "/benchmarks/v1/text-gc-document-edit/workload.js";
+import {
+  forceStyleAndLayout,
+  runMeasuredTargetLoop,
+  selectSupportedTargets,
+} from "/dom-hosts/dom-host-utils.js";
 
 const WORKLOAD = "text-gc-document-edit-v1";
 const FIXTURE_URL = "/artifacts/text-gc-document-edit/fixture.v1.txt";
@@ -18,26 +18,7 @@ const WASM_URL = "/artifacts/text-gc-document-edit/text-gc-document-edit.wasm";
 const GLUE_URL = "/artifacts/text-gc-document-edit/text-gc-document-edit.mjs";
 const IMPORTS_URL = "/artifacts/text-gc-document-edit/text-gc-document-edit.import-object.mjs";
 const BUILTINS_URL = "/artifacts/text-gc-document-edit/text-gc-document-edit.js-builtins.mjs";
-
-function median(values) {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
-}
-
-function statsFor(runs) {
-  if (!runs || runs.length === 0) return null;
-  const sorted = [...runs].sort((a, b) => a - b);
-  return {
-    coldMs: runs[0],
-    warmMedianMs: median(runs),
-    minMs: sorted[0],
-    maxMs: sorted[sorted.length - 1],
-    // The parent computes confidence intervals from these; a median alone
-    // cannot say whether a difference was measured or observed once.
-    samples: sorted,
-  };
-}
+const SUPPORTED_TARGETS = ["js", "wasm"];
 
 function escapeCanonical(value) {
   return value.replaceAll("\\", "\\\\").replaceAll("(", "\\(").replaceAll(")", "\\)")
@@ -51,7 +32,7 @@ async function fetchBytes(path) {
 }
 
 /** Real-DOM document: a tree of labelled nodes driven by the edit stream. */
-function buildDocumentDom({ container, initial }) {
+export function buildDocumentDom({ container, initial }) {
   const rootList = document.createElement("ul");
   rootList.dataset.wvjDocTree = "1";
   rootList.style.margin = "0";
@@ -70,17 +51,18 @@ function buildDocumentDom({ container, initial }) {
     li.dataset.wvjDocNode = "1";
     li.dataset.id = String(id);
     li.dataset.label = label;
-    li.textContent = label;
     li.style.padding = "1px 6px";
+    const span = document.createElement("span");
+    span.className = "doc-label";
+    span.textContent = label;
     const ul = document.createElement("ul");
     ul.style.margin = "0";
     ul.style.padding = "0 0 0 14px";
     ul.style.listStyle = "none";
-    li.append(ul);
+    li.append(span, ul);
     return { li, ul };
   };
 
-  // initial tree (parentId -1 = root)
   for (const item of initial) {
     const node = { id: item.id, label: item.label, ...makeLi(item.id, item.label) };
     byId.set(item.id, node);
@@ -100,8 +82,7 @@ function buildDocumentDom({ container, initial }) {
       const node = { id: op.id, label: op.label, ...makeLi(op.id, op.label) };
       byId.set(op.id, node);
       const parent = byId.get(op.parentId);
-      const siblings = [...parent.ul.children];
-      const before = siblings[op.position] ?? null;
+      const before = parent.ul.children[op.position] ?? null;
       parent.ul.insertBefore(node.li, before);
       domOpsRef.n += 1;
     } else if (op.kind === "delete") {
@@ -110,25 +91,22 @@ function buildDocumentDom({ container, initial }) {
       byId.delete(op.id);
       domOpsRef.n += 1;
     } else {
-      // reparent: move the node under its new parent at position
       const node = byId.get(op.id);
       node.li.remove();
       const parent = byId.get(op.parentId);
-      const siblings = [...parent.ul.children];
-      const before = siblings[op.position] ?? null;
+      const before = parent.ul.children[op.position] ?? null;
       parent.ul.insertBefore(node.li, before);
       domOpsRef.n += 1;
     }
   }
 
   function serializeCanonical() {
-    // walk the real DOM, replicating the workload's canonical format
     const render = (ul) => {
       let out = "";
       for (const li of ul.children) {
         const id = li.dataset.id;
-        const label = li.dataset.label ?? li.textContent;
-        const childUl = li.querySelector(":scope > ul");
+        const label = li.dataset.label ?? li.children[0]?.textContent ?? "";
+        const childUl = li.children[1];
         out += `(${id}:${escapeCanonical(label)}[${childUl ? render(childUl) : ""}])`;
       }
       return out;
@@ -151,7 +129,8 @@ function buildDocumentDom({ container, initial }) {
   return { rootList, applyOperation, verify };
 }
 
-async function runWasmGc(fixtureText) {
+/** Instantiate Kotlin WasmGC module ONCE outside the timed loop. */
+async function instantiateWasmGcModule() {
   const [wasmBytes, glueBytes, importsBytes, builtinsBytes] = await Promise.all([
     fetchBytes(WASM_URL),
     fetchBytes(GLUE_URL),
@@ -184,7 +163,7 @@ async function runWasmGc(fixtureText) {
     if (module.wasmGcFeatureProof() !== "0:array-backed child:1") {
       throw new Error("WasmGC managed-object feature proof failed");
     }
-    return JSON.parse(module.runDocumentFixture(fixtureText));
+    return module;
   } finally {
     delete globalThis.__TEXT_GC_DOCUMENT_EDIT_WASM_BYTES__;
     URL.revokeObjectURL(glueUrl);
@@ -195,7 +174,9 @@ async function runWasmGc(fixtureText) {
 
 export function createTodomvcHost() {
   return {
+    supportedTargets: SUPPORTED_TARGETS,
     run: async ({ iterations = 30, targets = ["js", "wasm"], onProgress = () => {} }) => {
+      const { targets: activeTargets, skipped } = selectSupportedTargets(targets, SUPPORTED_TARGETS);
       const fixtureText = new TextDecoder().decode(await fetchBytes(FIXTURE_URL));
       const { initial, operations } = parseFixture(fixtureText);
 
@@ -208,16 +189,13 @@ export function createTodomvcHost() {
       section.style.borderRadius = "6px";
       section.style.background = "#101014";
       const heading = document.createElement("h2");
-      heading.textContent = "Real DOM document tree (under test — frozen 10,000-edit stream)";
+      heading.textContent = "Real DOM document tree (10,000-edit stream)";
       heading.style.margin = "0 0 8px";
       heading.style.fontSize = "13px";
       heading.style.color = "#bcd";
       const note = document.createElement("p");
       note.textContent =
-        "The oracle is computed by the JS model or the REAL Kotlin WasmGC module; the " +
-        "rendered DOM applies every edit with real DOM APIs (createElement/insertBefore/" +
-        "removeChild) and is serialized back to the canonical format which must match " +
-        "the model's canonical oracle byte-for-byte.";
+        "Pre-instantiated JS or Kotlin WasmGC model computes the 10,000-edit document state inside the timer, then applies every edit to a real nested DOM tree, forces layout, and verifies canonical serialization byte-for-byte.";
       note.style.margin = "0 0 10px";
       note.style.fontSize = "11px";
       note.style.color = "#89a";
@@ -226,39 +204,59 @@ export function createTodomvcHost() {
       section.append(heading, note, container);
       document.querySelector("#main")?.prepend(section);
 
-      const measuredPass = async (target, { keep = false } = {}) => {
-        const oracle = target === "wasm"
-          ? await runWasmGc(fixtureText)
-          : executeFixture(fixtureText, "js-controlled");
+      const wasmGcModule = activeTargets.includes("wasm") ? await instantiateWasmGcModule() : null;
+
+      const runPass = (target, { keep = false } = {}) => {
+        if (target !== "js" && target !== "wasm") {
+          throw new Error(`Unsupported target for ${WORKLOAD}: ${target}`);
+        }
         const dom = buildDocumentDom({ container, initial });
         const t0 = performance.now();
+        const oracle = target === "wasm"
+          ? JSON.parse(wasmGcModule.runDocumentFixture(fixtureText))
+          : executeFixture(fixtureText, "js-controlled");
+        const tComputeEnd = performance.now();
         const ops = { n: 0 };
         for (const op of operations) dom.applyOperation(op, ops);
+        const tApplyEnd = performance.now();
+        const layoutMs = forceStyleAndLayout(dom.rootList);
+        const tEnd = performance.now();
         const verified = dom.verify(oracle.canonical, oracle.counters["final-nodes"]);
-        const ms = performance.now() - t0;
         if (!keep) dom.rootList.remove();
-        return { ms, verified, domOps: ops.n };
+        return {
+          ms: tEnd - t0,
+          phases: {
+            computeMs: tComputeEnd - t0,
+            domApplyMs: tApplyEnd - tComputeEnd,
+            layoutMs,
+          },
+          verified,
+          domOps: ops.n,
+        };
       };
 
       const perTarget = {};
-      for (const target of targets) {
-        await measuredPass(target);
-        const runs = [];
-        for (let iteration = 1; iteration <= iterations; iteration++) {
-          const isLast = iteration === iterations && target === targets[targets.length - 1];
-          const { ms, verified } = await measuredPass(target, { keep: isLast });
-          if (!verified.ok) {
-            throw new Error(`real-DOM verification failed (${target}): ${verified.firstBad}`);
-          }
-          runs.push(ms);
-          onProgress({ target, iteration, total: iterations });
-        }
-        perTarget[target] = statsFor(runs);
+      for (let idx = 0; idx < activeTargets.length; idx++) {
+        const target = activeTargets[idx];
+        perTarget[target] = await runMeasuredTargetLoop({
+          target,
+          iterations,
+          isLastTarget: idx === activeTargets.length - 1,
+          runPass,
+          onProgress,
+        });
       }
 
       return {
         perTarget,
-        detail: { workload: WORKLOAD, iterations, operations: operations.length },
+        detail: {
+          workload: WORKLOAD,
+          iterations,
+          operations: operations.length,
+          skippedTargets: skipped,
+          note:
+            "Kotlin WasmGC is compiled and instantiated once before timing; each pass times engine compute, 10,000 DOM mutations, and forced synchronous layout.",
+        },
       };
     },
   };

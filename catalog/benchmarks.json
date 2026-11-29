@@ -809,7 +809,8 @@
     "id": "text.gc-document-edit.v1",
     "title": "GC-Rich Document Tree Mutation",
     "category": "Text, Parsing & Document",
-    "pageType": "compute",
+    "pageType": "dom",
+    "domHost": "/dom-hosts/base-text-gc-document-edit.js",
     "summary": "Mutates a 256-node document tree across 10,000 structural insertions, deletions, and link traversals.",
     "whatItDoes": "Parent-child node tree re-parenting, text node concatenation, and subtree deletion allocations.",
     "whyCompare": "Specifically compares managed heap garbage collection (WasmGC vs JS V8) against linear-memory slot arrays.",
@@ -1701,8 +1702,7 @@
     "id": "game.canvas-arcade.v1",
     "title": "2D Arcade Game Simulation & Canvas",
     "category": "DOM & Interactive UI",
-    "pageType": "dom",
-    "domHost": "/dom-hosts/base-game-canvas-arcade.js",
+    "pageType": "compute",
     "summary": "Simulates 3,600 frames of arcade physics (projectiles, enemies, score, collisions) with canvas rendering.",
     "whatItDoes": "Deterministic game state loop, circle-box collision detection, and HTML5 2D Canvas rendering commands.",
     "whyCompare": "Compares game loop simulation speed and canvas draw call throughput between JS and Wasm.",
@@ -1742,8 +1742,7 @@
     "id": "game.canvas-entity-pathfinding.v1",
     "title": "A* Pathfinding & Canvas Swarm Entities",
     "category": "DOM & Interactive UI",
-    "pageType": "dom",
-    "domHost": "/dom-hosts/base-game-canvas-entity-pathfinding.js",
+    "pageType": "compute",
     "summary": "Runs 128 simultaneous A* pathfinding searches across a 64×64 obstacle grid and renders 4,096 swarm entities.",
     "whatItDoes": "Priority queue A* path computation, obstacle map queries, and batched canvas entity rendering.",
     "whyCompare": "Heavy algorithmic pathfinding combined with immediate-mode graphical canvas presentation.",
@@ -1827,7 +1826,7 @@
     "summary": "Processes binary network frame headers, stream transitions, and sliding window flow control.",
     "whatItDoes": "High-throughput protocol state machine simulation across multiplexed network streams.",
     "whyCompare": "Evaluates integer bit-packing, transition tables, and ring buffer management.",
-    "manifest": "/benchmarks/v1/network-http2-quic-state/benchmark.json",
+    "manifest": "",
     "kernels": [
       "quic_state"
     ],
@@ -1867,7 +1866,7 @@
     "summary": "Calculates slice boundaries, item recycling offsets, and DOM mutations for a 100,000-item list.",
     "whatItDoes": "Viewport intersection arithmetic and batch DOM element node reuse.",
     "whyCompare": "Compares binary search viewport slicing speed and real DOM update throughput.",
-    "manifest": "/benchmarks/dom-virtualized-scrolling/benchmark.json",
+    "manifest": "",
     "kernels": [
       "dom_vscroll"
     ],
@@ -1906,7 +1905,7 @@
     "summary": "Compiles ANSI C subset source code directly into valid WebAssembly binary bytecode.",
     "whatItDoes": "Lexical analysis, recursive-descent parsing, AST generation, and binary Wasm encoding.",
     "whyCompare": "Complex compiler workloads testing memory management, tree traversal, and byte generation.",
-    "manifest": "/benchmarks/base/tooling-c-to-wasm-compile/benchmark.json",
+    "manifest": "",
     "kernels": [
       "compile_c_to_wasm"
     ],

@@ -61,8 +61,8 @@ int run_trace(
         }
         (*count)--;
         patches++;
-        steps[step_count * 4] = 1; steps[step_count * 4 + 1] = key;
-        steps[step_count * 4 + 2] = 0; steps[step_count * 4 + 3] = 0;
+        steps[step_count * 4] = 1; steps[step_count * 4 + 1] = (unsigned int)idx;
+        steps[step_count * 4 + 2] = key; steps[step_count * 4 + 3] = 0;
         step_count++;
       }
     } else if (op == 2) { // swap by INDEX (key % count), patches += 2
@@ -76,8 +76,8 @@ int run_trace(
       triplets[idx1 * 3 + 2] = triplets[idx2 * 3 + 2];
       triplets[idx2 * 3] = tk; triplets[idx2 * 3 + 1] = tt; triplets[idx2 * 3 + 2] = tl;
       patches += 2;
-      steps[step_count * 4] = 2; steps[step_count * 4 + 1] = key;
-      steps[step_count * 4 + 2] = target_key; steps[step_count * 4 + 3] = 0;
+      steps[step_count * 4] = 2; steps[step_count * 4 + 1] = idx1;
+      steps[step_count * 4 + 2] = idx2; steps[step_count * 4 + 3] = 0;
       step_count++;
     } else if (op == 3) { // update text by key (no patch counter)
       int idx = -1;
@@ -88,8 +88,8 @@ int run_trace(
         triplets[idx * 3 + 1] = (int)text_id;
         triplets[idx * 3 + 2] = (int)(text_id * 7 + 3);
         text_mutations++;
-        steps[step_count * 4] = 3; steps[step_count * 4 + 1] = key;
-        steps[step_count * 4 + 2] = 0; steps[step_count * 4 + 3] = text_id;
+        steps[step_count * 4] = 3; steps[step_count * 4 + 1] = (unsigned int)idx;
+        steps[step_count * 4 + 2] = key; steps[step_count * 4 + 3] = text_id;
         step_count++;
       }
     } else if (op == 4) { // move by key; target INDEX = targetKey % count (after splice)
@@ -117,8 +117,8 @@ int run_trace(
         triplets[target_idx * 3 + 2] = ml;
         (*count)++;
         patches++;
-        steps[step_count * 4] = 4; steps[step_count * 4 + 1] = key;
-        steps[step_count * 4 + 2] = target_key; steps[step_count * 4 + 3] = 0;
+        steps[step_count * 4] = 4; steps[step_count * 4 + 1] = (unsigned int)idx;
+        steps[step_count * 4 + 2] = target_idx; steps[step_count * 4 + 3] = key;
         step_count++;
       }
     }

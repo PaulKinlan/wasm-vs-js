@@ -99,12 +99,24 @@ export async function instantiateVscrollWasm() {
   return instance;
 }
 
+/** Pre-populate the 100k row prefix sums once in Wasm linear memory (matching JS setup). */
+export function prepareVscrollWasm(instance, prefixSums = buildPrefixSums()) {
+  const prefix = new Float64Array(
+    instance.exports.memory.buffer,
+    VSCROLL_PREFIX_WASM_OFFSET,
+    VSCROLL_ROW_COUNT + 1,
+  );
+  prefix.set(prefixSums);
+  instance.__wvjPrefixReady = true;
+  return instance;
+}
+
 /**
- * Wasm window computation — writes the prefix sums + actions into linear
- * memory, calls compute_windows, and returns per-action windows plus the
- * kernel's total. `instance` comes from instantiateVscrollWasm().
+ * Wasm window computation — writes actions into linear memory (reusing
+ * pre-populated prefixSums when prepareVscrollWasm() was called), calls
+ * compute_windows, and returns per-action windows plus the kernel's total.
  */
-export function runVirtualizedScrollingWasm(actions, instance) {
+export function runVirtualizedScrollingWasm(actions, instance, { prefixReady } = {}) {
   const memory = new Uint8Array(instance.exports.memory.buffer);
   const prefix = new Float64Array(
     memory.buffer,
@@ -122,9 +134,12 @@ export function runVirtualizedScrollingWasm(actions, instance) {
     actions.length * 3,
   );
 
-  prefix[0] = 0;
-  for (let i = 0; i < VSCROLL_ROW_COUNT; i++) {
-    prefix[i + 1] = prefix[i] + (30 + ((i * 17) % 60));
+  if (!(prefixReady ?? instance.__wvjPrefixReady)) {
+    prefix[0] = 0;
+    for (let i = 0; i < VSCROLL_ROW_COUNT; i++) {
+      prefix[i + 1] = prefix[i] + (30 + ((i * 17) % 60));
+    }
+    instance.__wvjPrefixReady = true;
   }
   for (let i = 0; i < actions.length; i++) {
     actionsView[i * 2] = actions[i].scrollTop;
@@ -240,23 +255,47 @@ export function buildVirtualizedList({ container, rowCount = VSCROLL_ROW_COUNT }
     return { domOps, rowsRendered: rendered.length };
   }
 
-  function verifyFinal(win) {
+  function verifyFinal(win, lastAction = null) {
     const rows = rowLayer.querySelectorAll("[data-wvj-vlist-row]");
+    let ok = rows.length === win.visibleCount && spacer.style.height === `${totalHeightPx}px`;
+    let firstBad = ok
+      ? ""
+      : `rows=${rows.length}/${win.visibleCount} spacer=${spacer.style.height}/${totalHeightPx}px`;
+    if (ok) {
+      for (let i = 0; i < rows.length; i++) {
+        const expectedIdx = win.startIndex + i;
+        const row = rows[i];
+        const expectedText = `row ${expectedIdx} — height ${30 + ((expectedIdx * 17) % 60)}px`;
+        if (Number(row.dataset.index) !== expectedIdx || row.textContent !== expectedText) {
+          ok = false;
+          firstBad = `row ${i}: index=${row.dataset.index}/${expectedIdx} text=${row.textContent}`;
+          break;
+        }
+        if (lastAction) {
+          const expectedTop = `${prefixSums[expectedIdx] - lastAction.scrollTop}px`;
+          if (row.style.top !== expectedTop) {
+            ok = false;
+            firstBad = `row ${i}: top=${row.style.top} expected=${expectedTop}`;
+            break;
+          }
+        }
+      }
+    }
     return {
       rowsRendered: rows.length,
       expectedVisible: win.visibleCount,
       firstIndex: rows.length ? Number(rows[0].dataset.index) : -1,
       expectedFirstIndex: win.startIndex,
       spacerHeight: spacer.style.height,
-      ok: rows.length === win.visibleCount &&
-        (rows.length === 0 || Number(rows[0].dataset.index) === win.startIndex),
+      firstBad,
+      ok,
     };
   }
 
   return { viewport, spacer, rowLayer, prefixSums, totalHeightPx, apply, verifyFinal };
 }
 
-/** One full trace pass over the real DOM. Returns timing + verification. */
+/** One full trace pass over the real DOM with phase breakdown + layout commit. */
 export function runDomTraceOnce({
   actions,
   computeWindows, // () => windows[] — JS or Wasm backed, runs INSIDE the timed region
@@ -267,14 +306,30 @@ export function runDomTraceOnce({
   const list = build({ container });
   const t0 = performance.now();
   const windows = computeWindows();
+  const tComputeEnd = performance.now();
   let domOps = 0;
   for (let i = 0; i < actions.length; i++) {
     const applied = list.apply(actions[i], windows[i]);
     domOps += applied.domOps;
   }
+  const tApplyEnd = performance.now();
+  if (typeof list.viewport.getBoundingClientRect === "function") {
+    list.viewport.getBoundingClientRect();
+  }
+  const tEnd = performance.now();
   const lastWin = windows[windows.length - 1];
-  const verified = list.verifyFinal(lastWin);
-  const ms = performance.now() - t0;
+  const lastAction = actions[actions.length - 1];
+  const verified = list.verifyFinal(lastWin, lastAction);
   if (!keep) list.viewport.remove();
-  return { ms, domOps, verified, list: keep ? list : null };
+  return {
+    ms: tEnd - t0,
+    phases: {
+      computeMs: tComputeEnd - t0,
+      domApplyMs: tApplyEnd - tComputeEnd,
+      layoutMs: tEnd - tApplyEnd,
+    },
+    domOps,
+    verified,
+    list: keep ? list : null,
+  };
 }

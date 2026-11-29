@@ -1,9 +1,17 @@
 import {
   generateFormActions,
   instantiateFormValidateWasm,
-  runFormValidationJS,
+  runFormValidationJSSteps,
   runFormValidationWasmSteps,
 } from "./engine.js";
+
+const cachedActions = generateFormActions({ includeInvalidEmails: true });
+let cachedWasmPromise = null;
+
+function getWasm() {
+  if (!cachedWasmPromise) cachedWasmPromise = instantiateFormValidateWasm();
+  return cachedWasmPromise;
+}
 
 self.addEventListener("message", (event) => {
   const message = event.data;
@@ -11,21 +19,31 @@ self.addEventListener("message", (event) => {
   const { token, target } = message;
 
   (async () => {
-    const actions = generateFormActions();
-    let result;
+    let raw;
     if (target === "javascript" || target === "js-controlled") {
-      result = runFormValidationJS(actions);
-    } else if (target === "wasm") {
-      // REAL Wasm kernel (dom_form_validate.c) — mirrors the JS model exactly.
-      const instance = await instantiateFormValidateWasm();
-      result = runFormValidationWasmSteps(actions, instance);
+      raw = runFormValidationJSSteps(cachedActions);
+    } else if (target === "wasm" || target === "wasm-linear-controlled") {
+      const instance = await getWasm();
+      raw = runFormValidationWasmSteps(cachedActions, instance);
     } else {
       throw new Error(`unknown target: ${target}`);
     }
+    const lastMask = raw.steps.length > 0 ? raw.steps[raw.steps.length - 1].errMask : 0;
+    const outputDigest =
+      `form:${raw.totalValidations}:${raw.totalErrors}:${raw.activeErrorCount}:${lastMask}`;
     self.postMessage({
       type: "complete",
       token,
-      result: { target, ...result, checkpoints: actions.length },
+      result: {
+        target,
+        actionsProcessed: raw.actionsProcessed,
+        totalValidations: raw.totalValidations,
+        totalErrors: raw.totalErrors,
+        activeErrorCount: raw.activeErrorCount,
+        finalValid: raw.finalValid,
+        outputDigest,
+        checkpoints: cachedActions.length,
+      },
     });
   })().catch((error) => {
     self.postMessage({

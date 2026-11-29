@@ -360,6 +360,7 @@ export function formatTargetPayload(slug, target) {
       return {
         type: "start",
         variantId: isWasm ? "wasm-linear-controlled" : "js-controlled",
+        paced: false,
       };
     case "rigid-body":
       return { type: "run", target: isWasm ? "wasm-linear" : "javascript" };
@@ -478,7 +479,7 @@ function postTask(worker, payload, config, timeoutMs, phaseLabel = "task") {
       ) {
         finish(resolve, {
           ms: performance.now() - startTime,
-          result: msg.result ?? null,
+          result: msg.result !== undefined ? msg.result : msg,
           // A worker's own fetches are invisible to this thread, so a worker
           // that reports them is the only source of delivery bytes.
           resourceTimings: Array.isArray(msg.resourceTimings) ? msg.resourceTimings : null,
@@ -579,6 +580,14 @@ async function executeWorkerLoop(
     });
     const stats = wasm ? res.wasm : res.js;
     const firstMs = wasm ? res.lifecycle?.wasmFirstExecuteMs : res.lifecycle?.jsFirstExecuteMs;
+    const rawOut = wasm
+      ? (res?.correctness?.wasmFirstOutput ?? res?.correctness?.oracle)
+      : (res?.correctness?.jsFirstOutput ?? res?.correctness?.oracle);
+    const outputDigest = rawOut !== undefined && rawOut !== null
+      ? (typeof rawOut === "number"
+        ? `0x${(rawOut >>> 0).toString(16).padStart(8, "0")}`
+        : String(rawOut))
+      : null;
     const pipeline = summarize(stats.samples, { scope: "pipeline", label: target });
     return {
       coldMs: firstMs ?? stats.medianMs,
@@ -597,6 +606,7 @@ async function executeWorkerLoop(
       workerReuse: "batched-in-worker",
       contamination: contamination(pipeline?.p50Ms, 0),
       networkAssets: [],
+      outputDigest,
       lastResult: res,
     };
   }
@@ -797,16 +807,38 @@ async function executeWorkerLoop(
 export function extractOutputDigest(res, target) {
   if (!res || typeof res !== "object") return null;
   const branch = isWasmTarget(target) ? res.wasm : res.js;
-  const containers = [branch, res.counters, res.oracle, res.summary, res].filter(
+  const containers = [
+    branch,
+    res.outputs,
+    res.verification,
+    res.counters,
+    res.oracle,
+    res.summary,
+    res.metrics,
+    res.report,
+    res.data,
+    res,
+  ].filter(
     (x) => x && typeof x === "object",
   );
   const strKeys = [
     "outputSha256",
-    "sha256",
+    "completeOutputSha256",
+    "completeOutputDigest",
+    "digestSha256",
+    "semanticDigest",
+    "cipherTranscriptSha256",
+    "checkpointDigest",
+    "textSha256",
+    "framebufferHash",
+    "decodedMeshSha256",
     "canonicalSha256",
+    "canonicalDigest",
+    "sha256",
     "outputHash",
     "outputDigest",
     "digestHex",
+    "digest",
     "hash",
   ];
   for (const obj of containers) {
@@ -924,7 +956,7 @@ function firstUseRowsHtml(jsStats, wasmStats) {
   }).join("");
   return `<div class="table-wrap">
     <table class="results-table">
-      <caption>First use — one task on a freshly spawned worker, everything counted</caption>
+      <caption>First use: one task on a freshly spawned worker, everything counted</caption>
       <thead><tr>
         <th scope="col">Engine</th>
         <th scope="col">First task, end to end</th>
@@ -1238,7 +1270,7 @@ async function renderReportedComparison(flowEl, manifestPath) {
     <h3>Benchmark Suite Matrix (Committed Reference)</h3>
     ${note}
     <section class="benchmark-group-section">
-      <h4>Group 1: Core Baseline — JavaScript vs Raw WebAssembly (WAT)</h4>
+      <h4>Group 1: Core Baseline (JavaScript vs Raw WebAssembly WAT)</h4>
       ${g1ChartHtml}
       <div class="table-wrap">
         <table class="mlr-table">
@@ -1248,7 +1280,7 @@ async function renderReportedComparison(flowEl, manifestPath) {
       </div>
     </section>
     <section class="benchmark-group-section">
-      <h4>Group 2: Multi-Language Comparison (Track A — Controlled Compilers)</h4>
+      <h4>Group 2: Multi-Language Comparison (Track A: Controlled Compilers)</h4>
       ${g2ChartHtml}
       <div class="table-wrap">
         <table class="mlr-table">
@@ -1264,45 +1296,62 @@ async function renderReportedComparison(flowEl, manifestPath) {
   if (flowEl) flowEl.hidden = false;
 }
 
-// Static Track B pre-render: pages with a track-b section show the committed
-// A-vs-B comparison immediately (Paul directive 2026-08-06).
+// Static Track B pre-render: pages with a track-b section show registered
+// optimization variants alongside the frozen Track A baseline.
 async function renderReportedTrackB(flowEl, workloadSlug) {
-  const resp = await fetch("/data/track-b-report.v1.json", { cache: "no-store" });
+  const resp = await fetch("/data/track-b.v1.json", { cache: "no-store" });
   if (!resp.ok) return;
   const report = await resp.json();
   const entry = report.workloads?.find((w) =>
-    w.workloadId === workloadSlug || w.workloadId?.includes(workloadSlug) ||
-    workloadSlug.includes(w.workloadId ?? "")
+    w.workloadId === workloadSlug ||
+    w.route === `/benchmarks/${workloadSlug}/` ||
+    w.route?.endsWith(`/${workloadSlug}/`) ||
+    w.workloadId?.includes(workloadSlug)
   );
-  if (!entry?.languages || entry.languages.length === 0) return;
+  if (!entry?.variants || entry.variants.length === 0) return;
   const previous = flowEl.querySelector(`[data-stage="trackb"]`);
   if (previous) previous.remove();
   const wrap = document.createElement("section");
   wrap.dataset.stage = "trackb";
   wrap.className = "stage-result";
   const h = document.createElement("h3");
-  h.textContent = "Track A vs Track B — independent optimization (committed measured results)";
+  h.textContent = "Track B optimization variants";
   wrap.appendChild(h);
   const note = document.createElement("p");
   note.className = "notice";
   note.textContent =
-    "Track A baselines are frozen and never modified; Track B variants are independent optimizations. Click Run to re-measure.";
+    "Track A baselines stay fixed. Track B variants apply target-specific optimizations and are timed alongside the baseline when you click Run.";
   wrap.appendChild(note);
+  const tableWrap = document.createElement("div");
+  tableWrap.className = "table-wrap";
   const table = document.createElement("table");
   table.className = "mlr-table";
-  table.innerHTML =
-    "<thead><tr><th class='mlr-th mlr-th-header'>Engine</th><th class='mlr-th mlr-th-header'>Baseline (A)</th><th class='mlr-th mlr-th-header'>Optimized (B)</th><th class='mlr-th mlr-th-header'>Delta</th></tr></thead><tbody>" +
-    entry.languages.map((l) => {
-      const a = l.baselineMs, b = l.optimizedMs;
-      const delta = (typeof a === "number" && typeof b === "number" && a > 0)
-        ? ((b - a) / a * 100).toFixed(1) + "%"
-        : "—";
-      return `<tr><td class="mlr-th"><strong>${l.language}</strong></td>` +
-        `<td class="mlr-th">${typeof a === "number" ? a.toFixed(2) + " ms" : "—"}</td>` +
-        `<td class="mlr-th">${typeof b === "number" ? b.toFixed(2) + " ms" : "—"}</td>` +
-        `<td class="mlr-th">${delta}</td></tr>`;
-    }).join("") + "</tbody>";
-  wrap.appendChild(table);
+  const thead = document.createElement("thead");
+  thead.innerHTML =
+    "<tr><th class='mlr-th mlr-th-header'>Variant</th><th class='mlr-th mlr-th-header'>Baseline</th><th class='mlr-th mlr-th-header'>Equivalence</th><th class='mlr-th mlr-th-header'>What changed</th></tr>";
+  const tbody = document.createElement("tbody");
+  for (const v of entry.variants) {
+    const tr = document.createElement("tr");
+    const tdKey = document.createElement("td");
+    tdKey.className = "mlr-th";
+    const strong = document.createElement("strong");
+    strong.textContent = v.key || "";
+    tdKey.appendChild(strong);
+    const tdBase = document.createElement("td");
+    tdBase.className = "mlr-th";
+    tdBase.textContent = v.baseline || "js";
+    const tdEq = document.createElement("td");
+    tdEq.className = "mlr-th";
+    tdEq.textContent = v.equivalence || "bit-identical";
+    const tdLog = document.createElement("td");
+    tdLog.className = "mlr-th";
+    tdLog.textContent = v.optimizationLog || "";
+    tr.append(tdKey, tdBase, tdEq, tdLog);
+    tbody.appendChild(tr);
+  }
+  table.append(thead, tbody);
+  tableWrap.appendChild(table);
+  wrap.appendChild(tableWrap);
   flowEl.appendChild(wrap);
 }
 
@@ -1321,7 +1370,7 @@ async function runComposedStages(
   let domResults = null;
   // ONE results flow: every additional stage (multi-language, Track B) renders
   // as a labeled sub-block of the SAME run output inside the primary reporting
-  // element — not a separate page section (Paul directive 2026-08-06).
+  // element, not a separate page section.
   const flowEl = reportingEl ?? document.querySelector("#main") ?? document.body;
   const stageBlock = (stage, heading) => {
     const previous = flowEl.querySelector(`[data-stage="${stage}"]`);
@@ -1389,15 +1438,10 @@ async function runComposedStages(
       : "Symmetric warm-worker probe skipped (capability unavailable).";
   }
   if (plan.domHost) {
-    // Real-DOM stage (Paul directive 2026-08-06): DOM-family pages must
-    // actually drive a rendered UI rather than stopping at the model engine. The page
-    // loads itself in a hidden same-origin iframe; the iframe registers its
-    // dom host (data-dom-host) and applies the frozen action trace to the
-    // real DOM with real DOM APIs.
     const iframeNote = document.createElement("p");
     iframeNote.className = "notice";
     iframeNote.textContent =
-      "Real-DOM iframe run: the page loaded itself in the VISIBLE iframe below, rendered an actual UI, and applied the frozen action trace with real DOM APIs (createElement/appendChild/classList/focus). The host verifies the rendered DOM against the oracle. Why the different scopes? The primary run measures the engine worker (including per-iteration evidence hashing); this stage measures the full render-and-drive journey in the real DOM; the multi-language section measures the bare kernel — three different scopes, shown honestly side by side.";
+      "Real-DOM iframe run: the page loads in the visible iframe below, renders an actual UI, applies the action trace using real DOM APIs, forces a synchronous layout read, and verifies the final DOM against the model. Only engines with a real DOM-command adapter run in this stage (never silently falling back to JavaScript).";
     const domBox = stageBlock("real-dom", "Real-DOM iframe run");
     domBox.appendChild(iframeNote);
     const liveCaption = document.createElement("p");
@@ -1418,22 +1462,12 @@ async function runComposedStages(
       dart: "Dart / WasmGC",
     };
     const { runIframeDomBenchmark } = await import("./iframe-benchmark-bridge.js");
-    let realDomTargets = ["js", "wasm"];
-    // Multi-language engines drive the SAME real DOM (Paul directive
-    // 2026-08-07): include every engine from the page's multilang manifest
-    // so the WASM->JS->DOM interaction is measured per language.
-    const mlManifestPath = document.body?.dataset?.multilangManifest;
-    if (mlManifestPath) {
-      try {
-        const mlManifest = await (await fetch(mlManifestPath, { cache: "no-store" })).json();
-        const engineKeys = (mlManifest.engines ?? [])
-          .map((e) => e.key)
-          .filter((k) => ["c", "cpp", "rs", "dart"].includes(k));
-        realDomTargets = [...realDomTargets, ...engineKeys];
-      } catch {
-        // keep js+wasm if the manifest is unavailable
-      }
-    }
+    // Only request engines that have real command-emitting adapters in the host.
+    // TodoMVC's host executes C, C++, and Rust command-producing Wasm binaries;
+    // the other 10 DOM hosts compare JS vs their dedicated Wasm kernel.
+    const realDomTargets = plan.domHost.endsWith("base-dom-todomvc-journey.js")
+      ? ["js", "wasm", "c", "cpp", "rs"]
+      : ["js", "wasm"];
     try {
       const result = domResults = await runIframeDomBenchmark({
         route: `${globalThis.location.pathname}${globalThis.location.search}`,
@@ -1446,64 +1480,56 @@ async function runComposedStages(
         onProgress: ({ target, iteration, total }) => {
           const label = engineLabels[target] ?? (target === "js" ? "JavaScript" : "WebAssembly");
           liveCaption.textContent =
-            `Driving the real DOM now: ${label} — journey ${iteration} of ${total}`;
+            `Driving the real DOM: ${label} (run ${iteration} of ${total})`;
           liveCaption.dataset.engine = target;
-          statusEl.textContent = `Real-DOM run: ${label} — iteration ${iteration}/${total}…`;
+          statusEl.textContent = `Real-DOM run: ${label} (${iteration}/${total})…`;
         },
       });
       liveCaption.textContent =
-        "Run complete. The frame below holds the final rendered DOM, left in place as evidence.";
+        "Run complete. The frame below holds the final rendered DOM from the last pass.";
       delete liveCaption.dataset.engine;
       const jsStats = result.perTarget.js;
-      const wasmStats = result.perTarget.wasm;
+      const hasPhases = Object.values(result.perTarget).some(
+        (s) => s?.phases && (s.phases.computeMs != null || s.phases.domApplyMs != null),
+      );
+      const fmtPhase = (v) => (typeof v === "number" && Number.isFinite(v) ? `${v.toFixed(2)} ms` : "—");
       const rows = [];
-      if (jsStats) {
-        rows.push(
-          `<tr><td class="mlr-th"><strong>JavaScript (real DOM)</strong></td><td class="mlr-th">${
-            jsStats.coldMs.toFixed(2)
-          } ms</td><td class="mlr-th">${
-            jsStats.warmMedianMs.toFixed(2)
-          } ms</td><td class="mlr-th">${jsStats.minMs.toFixed(2)} ms</td><td class="mlr-th">${
-            jsStats.maxMs.toFixed(2)
-          } ms</td><td class="mlr-th"><strong>1.00× (Baseline)</strong></td></tr>`,
-        );
-      }
-      if (wasmStats) {
-        rows.push(
-          `<tr><td class="mlr-th"><strong>WebAssembly (real DOM)</strong></td><td class="mlr-th">${
-            wasmStats.coldMs.toFixed(2)
-          } ms</td><td class="mlr-th">${
-            wasmStats.warmMedianMs.toFixed(2)
-          } ms</td><td class="mlr-th">${wasmStats.minMs.toFixed(2)} ms</td><td class="mlr-th">${
-            wasmStats.maxMs.toFixed(2)
-          } ms</td><td class="mlr-th"><strong>${
-            jsStats ? (jsStats.warmMedianMs / wasmStats.warmMedianMs).toFixed(2) : "—"
-          }×</strong></td></tr>`,
-        );
-      }
-      // Multi-language engines that drove the SAME DOM (Paul directive 2026-08-07).
-      for (const key of ["c", "cpp", "rs", "dart"]) {
+      for (const key of ["js", "wasm", "c", "cpp", "rs", "dart"]) {
         const stats = result.perTarget[key];
         if (!stats) continue;
+        const label = engineLabels[key] ?? key;
+        const ratio = key === "js"
+          ? "1.00× (Baseline)"
+          : (jsStats && stats.warmMedianMs > 0
+            ? `${(jsStats.warmMedianMs / stats.warmMedianMs).toFixed(2)}×`
+            : "—");
+        const phaseCols = hasPhases
+          ? `<td class="mlr-th">${fmtPhase(stats.phases?.computeMs)}</td>` +
+            `<td class="mlr-th">${fmtPhase(stats.phases?.domApplyMs)}</td>` +
+            `<td class="mlr-th">${fmtPhase(stats.phases?.layoutMs)}</td>`
+          : "";
         rows.push(
-          `<tr><td class="mlr-th"><strong>${
-            engineLabels[key]
-          } (real DOM)</strong></td><td class="mlr-th">${
-            stats.coldMs.toFixed(2)
-          } ms</td><td class="mlr-th">${stats.warmMedianMs.toFixed(2)} ms</td><td class="mlr-th">${
-            stats.minMs.toFixed(2)
-          } ms</td><td class="mlr-th">${stats.maxMs.toFixed(2)} ms</td><td class="mlr-th"><strong>${
-            jsStats ? (jsStats.warmMedianMs / stats.warmMedianMs).toFixed(2) : "—"
-          }×</strong></td></tr>`,
+          `<tr><td class="mlr-th"><strong>${label} (real DOM)</strong></td>` +
+            `<td class="mlr-th">${stats.coldMs.toFixed(2)} ms</td>` +
+            `<td class="mlr-th">${stats.warmMedianMs.toFixed(2)} ms</td>` +
+            phaseCols +
+            `<td class="mlr-th">${stats.minMs.toFixed(2)} ms / ${stats.maxMs.toFixed(2)} ms</td>` +
+            `<td class="mlr-th"><strong>${ratio}</strong></td></tr>`,
         );
       }
       if (rows.length > 0) {
+        const tableWrap = document.createElement("div");
+        tableWrap.className = "table-wrap";
         const t = document.createElement("table");
         t.className = "mlr-table";
+        const phaseHeaders = hasPhases
+          ? "<th class='mlr-th mlr-th-header'>Compute</th><th class='mlr-th mlr-th-header'>DOM Apply</th><th class='mlr-th mlr-th-header'>Layout</th>"
+          : "";
         t.innerHTML =
-          "<thead><tr><th class='mlr-th mlr-th-header'>Engine</th><th class='mlr-th mlr-th-header'>1st Run (Cold)</th><th class='mlr-th mlr-th-header'>Median (Warm)</th><th class='mlr-th mlr-th-header'>Fastest (Min)</th><th class='mlr-th mlr-th-header'>Slowest (Max)</th><th class='mlr-th mlr-th-header'>Speedup Ratio</th></tr></thead><tbody>" +
+          `<thead><tr><th class='mlr-th mlr-th-header'>Engine</th><th class='mlr-th mlr-th-header'>1st Run (Cold)</th><th class='mlr-th mlr-th-header'>Median (Warm)</th>${phaseHeaders}<th class='mlr-th mlr-th-header'>Min / Max</th><th class='mlr-th mlr-th-header'>Speedup</th></tr></thead><tbody>` +
           rows.join("") + "</tbody>";
-        domBox.appendChild(t);
+        tableWrap.appendChild(t);
+        domBox.appendChild(tableWrap);
       }
       if (result.detail?.note) {
         const note = document.createElement("p");
@@ -1514,18 +1540,18 @@ async function runComposedStages(
       statusEl.textContent = "Real-DOM iframe run complete.";
     } catch (domErr) {
       const note = document.createElement("p");
-      note.className = "notice";
+      note.className = "notice warning";
       note.textContent = `Real-DOM run unavailable: ${
         domErr instanceof Error ? domErr.message : String(domErr)
       }`;
       domBox.appendChild(note);
-      statusEl.textContent = "Real-DOM run unavailable (shown honestly).";
+      statusEl.textContent = "Real-DOM run unavailable.";
     }
   }
   if (plan.trackBRoot) {
     statusEl.textContent = "Track B: loading optimized variants…";
     const { initTrackB } = await import("./track-b.js");
-    const tbBox = stageBlock("trackb", "Track A vs Track B — independent optimization");
+    const tbBox = stageBlock("trackb", "Track A vs Track B (independent optimization)");
     await initTrackB(tbBox, workloadSlug);
     statusEl.textContent = "Track B optimized variants rendered.";
   }
@@ -2048,34 +2074,58 @@ function renderUnifiedExplorer({
   const pipelineDigests = [
     ...new Set(pipelineRows.map((r) => r.outputDigest).filter(Boolean)),
   ];
+  const kernelMismatch = trackAKernelDigests.length > 1;
+  const pipelineMismatch = pipelineDigests.length > 1;
   const primaryDigest = trackAKernelDigests[0] ?? pipelineDigests[0] ?? null;
-  if (primaryDigest) {
-    const consistencyP = document.createElement("p");
-    consistencyP.className = "notice";
-    consistencyP.dataset.outputConsistency = "summary";
+
+  const consistencyP = document.createElement("p");
+  consistencyP.dataset.outputConsistency = (kernelMismatch || pipelineMismatch)
+    ? "mismatch"
+    : primaryDigest
+    ? "verified"
+    : "unreported";
+  if (kernelMismatch || pipelineMismatch) {
+    consistencyP.className = "notice warning";
     const strong = document.createElement("strong");
-    strong.textContent = "Output consistency verified: ";
+    strong.textContent = "Output mismatch detected: ";
     consistencyP.appendChild(strong);
-    const engineTotal = kernelRows.length > 0 ? kernelRows.length : pipelineRows.length;
+    const parts = [];
+    if (kernelMismatch) parts.push(`kernel engines reported ${trackAKernelDigests.join(" vs ")}`);
+    if (pipelineMismatch) parts.push(`worker targets reported ${pipelineDigests.join(" vs ")}`);
+    consistencyP.appendChild(document.createTextNode(parts.join("; ") + "."));
+    wrap.appendChild(consistencyP);
+  } else if (primaryDigest) {
+    consistencyP.className = "notice";
+    const strong = document.createElement("strong");
+    strong.textContent = "Output verified: ";
+    consistencyP.appendChild(strong);
+    const checkedKernelCount = kernelRows.filter((r) =>
+      (r.equivalence ?? "bit-identical") === "bit-identical" && Boolean(r.outputDigest)
+    ).length;
+    const checkedPipelineCount = pipelineRows.filter((r) => Boolean(r.outputDigest)).length;
+    const checkedCount = checkedKernelCount > 0 ? checkedKernelCount : checkedPipelineCount;
     consistencyP.appendChild(
       document.createTextNode(
-        `all ${engineTotal} measured engine${engineTotal === 1 ? "" : "s"} matched oracle digest `,
+        `${checkedCount} measured engine${checkedCount === 1 ? "" : "s"} produced matching output `,
       ),
     );
     const code = document.createElement("code");
     code.textContent = primaryDigest;
     consistencyP.appendChild(code);
-    consistencyP.appendChild(
-      document.createTextNode(" before timing (see Output column and "),
-    );
+    consistencyP.appendChild(document.createTextNode(" (see Output column and "));
     const guideLink = document.createElement("a");
     guideLink.className = "commit-link";
     guideLink.href = "/docs/wasm-build-and-equivalence.md";
     guideLink.target = "_blank";
     guideLink.rel = "noopener";
-    guideLink.textContent = "build & equivalence guide";
+    guideLink.textContent = "build and equivalence guide";
     consistencyP.appendChild(guideLink);
     consistencyP.appendChild(document.createTextNode(")."));
+    wrap.appendChild(consistencyP);
+  } else {
+    consistencyP.className = "notice warning";
+    consistencyP.textContent =
+      "No output digest was reported by this worker; check the Output column before comparing timings.";
     wrap.appendChild(consistencyP);
   }
 
@@ -2115,7 +2165,7 @@ function renderUnifiedExplorer({
         kind: r.key === "js" ? "js" : "wasm",
       })),
       {
-        title: "Task pipeline — median per complete task",
+        title: "Task pipeline: median per complete task",
         caption:
           "Worker dispatch, serialization, compute, result transfer and oracle validation. " +
           "Whiskers are 95% confidence intervals for the median.",
@@ -2137,7 +2187,7 @@ function renderUnifiedExplorer({
         kind: r.kind ?? (r.key === "js" ? "js" : "wasm"),
       })),
       {
-        title: "Symmetric warm worker — median per round-trip (Track A cached instance)",
+        title: "Symmetric warm worker: median per round-trip (Track A cached instance)",
         caption:
           "Persistent module worker with 1 WebAssembly.Instance across all tasks: postMessage -> warm compute -> onmessage. " +
           "Whiskers are 95% confidence intervals for the median.",
@@ -2159,7 +2209,7 @@ function renderUnifiedExplorer({
         kind: r.key === "js" ? "js" : "wasm",
       })),
       {
-        title: "Real-DOM journey — median per rendered journey",
+        title: "Real-DOM journey: median per rendered journey",
         caption:
           "Each engine drove the same rendered UI through real DOM APIs in the iframe above.",
       },
@@ -2203,7 +2253,7 @@ function renderUnifiedExplorer({
       const trajHost = document.createElement("div");
       trajHost.className = "wvj-chart-cell";
       trajHost.innerHTML = trajectoryChartSvg(trajSeries, {
-        title: "Iteration trajectory — warm-up, JIT tier-up, and stability",
+        title: "Iteration trajectory: warm-up, JIT tier-up, and stability",
         caption:
           "Per-iteration execution timing across the run loop. Lower is faster; flat lines indicate steady-state performance.",
       });
@@ -2442,7 +2492,7 @@ function initUnifiedRunner() {
         wrap.className = "stage-result";
         const h = document.createElement("h3");
         h.textContent = engineFilter
-          ? `Multi-language comparison — ${engineFilter} engine only`
+          ? `Multi-language comparison (${engineFilter} engine only)`
           : "Multi-language comparison";
         wrap.appendChild(h);
         const box = document.createElement("div");
@@ -2652,7 +2702,7 @@ async function renderSourceAndBuildPanel(workloadSlug, mlManifestPath, anchorEl)
   contextBox.className = "notice";
   contextBox.dataset.workloadContext = "1";
   const archStrong = document.createElement("strong");
-  archStrong.textContent = `Bottleneck archetype — ${archetype.label}: `;
+  archStrong.textContent = `Workload pattern (${archetype.label}): `;
   contextBox.appendChild(archStrong);
   contextBox.appendChild(document.createTextNode(`${archetype.mechanism} `));
   if (spec?.workerLifecycleBadge) {
@@ -2754,7 +2804,7 @@ async function renderSourceAndBuildPanel(workloadSlug, mlManifestPath, anchorEl)
     const clsCode = document.createElement("code");
     clsCode.textContent = spec.workerLifecycleClass;
     dd.appendChild(clsCode);
-    dd.appendChild(document.createTextNode(") — "));
+    dd.appendChild(document.createTextNode("): "));
     if (spec.workerLifecycleSummary) {
       dd.appendChild(document.createTextNode(`${spec.workerLifecycleSummary} `));
     }
@@ -2803,7 +2853,7 @@ async function renderSourceAndBuildPanel(workloadSlug, mlManifestPath, anchorEl)
       ? `${spec.buildCommand} && ${spec.multilangBuildCommand}`
       : spec.buildCommand;
     dd.appendChild(code);
-    dd.appendChild(document.createTextNode(" — "));
+    dd.appendChild(document.createTextNode(" · "));
     const docLink = document.createElement("a");
     docLink.className = "commit-link";
     docLink.href = "/docs/wasm-build-and-equivalence.md";
@@ -2826,7 +2876,7 @@ async function renderSourceAndBuildPanel(workloadSlug, mlManifestPath, anchorEl)
       ),
     );
     const code = document.createElement("code");
-    code.textContent = `deno test --allow-all ${spec.oracleTests.join(" ")}`;
+    code.textContent = "npm test";
     dd.appendChild(code);
     row.append(dt, dd);
     dl.appendChild(row);

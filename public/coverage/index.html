@@ -1,34 +1,41 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Coverage · Wasm vs JavaScript benchmark</title>
-    <link rel="icon" href="/favicon.svg" />
-    <link rel="stylesheet" href="/styles.css" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description"
+      content="Live matrix of language, measurement-scope, and build provenance coverage across every page in the Wasm vs JavaScript suite.">
+    <title>Coverage · Wasm vs JavaScript</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
+    <a class="skip" href="#main">Skip to main content</a>
     <header class="masthead">
-      <a class="brand" href="/">Wasm vs JavaScript benchmark</a>
-      <a href="/benchmarks/">Browse Catalog</a>
-      <a href="/methodology/">Methodology</a>
-      <a href="/benchmarks/track-b/">Track B</a>
-      <strong>coverage</strong>
-      <a href="/results/">Results</a>
-      <a href="/experiments/">Experiment</a>
-      <a href="/evidence/">Evidence</a>
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/" aria-current="page">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
     </header>
 
     <main id="main">
-      <p class="eyebrow">Suite status</p>
-      <h1>What every page measures — and what it does not</h1>
-
-      <p>
-        Each benchmark page can produce evidence at up to four scopes, and can compare up to
-        seven language implementations of its kernel. Almost none produce all of it. This page
-        reads the shipped pages and manifests directly and reports the gaps, because a gap that
-        is not listed reads as coverage.
-      </p>
+      <section class="hero">
+        <p class="eyebrow">Suite Coverage</p>
+        <h1>What each page measures, and where the gaps are</h1>
+        <p class="lede">
+          Each benchmark page can report up to four measurement scopes and up to seven language
+          implementations. This page reads the shipped manifests directly and lists what is covered
+          and what is still missing.
+        </p>
+      </section>
 
       <section aria-labelledby="scopes-heading">
         <h2 id="scopes-heading">The four scopes</h2>
@@ -43,10 +50,9 @@
       <section aria-labelledby="engines-heading">
         <h2 id="engines-heading">Language coverage per workload</h2>
         <p>
-          A filled cell means the workload ships a measured implementation in that language and
-          the runner times it against the same oracle. An empty cell means no artifact exists.
-          AssemblyScript and Dart are the two most commonly absent — in most workloads a manifest
-          carries one or the other, never both.
+          A check mark means the workload ships a measured binary for that language and verifies it
+          against the same oracle. An empty cell means no binary exists yet. AssemblyScript and Dart
+          are the two most commonly absent, since most manifests carry one or the other.
         </p>
         <div class="table-wrap">
           <table class="results-table" id="engine-matrix">
@@ -60,10 +66,9 @@
       <section aria-labelledby="scope-coverage-heading">
         <h2 id="scope-coverage-heading">Scope coverage per workload</h2>
         <p>
-          A page without a real-DOM stage cannot answer what its engine costs when it drives a
-          rendered UI. A page without a multi-language manifest has no kernel-scope evidence at
-          all, so its only comparison is the worker pipeline, where fixed per-task overhead
-          dominates.
+          A page without a real-DOM stage cannot show what an engine costs when driving a live UI.
+          A page without a multi-language manifest has no kernel-scope comparison, so its only timing
+          is the worker pipeline.
         </p>
         <div class="table-wrap">
           <table class="results-table" id="scope-matrix">
@@ -75,11 +80,11 @@
       </section>
 
       <section aria-labelledby="unmeasured-heading">
-        <h2 id="unmeasured-heading">Pages that measure nothing</h2>
+        <h2 id="unmeasured-heading">Pages that do not time their workload</h2>
         <p id="unmeasured-intro"></p>
         <div class="table-wrap">
           <table class="results-table">
-            <caption>Pages that show a workload running without timing it</caption>
+            <caption>Pages that run a demo without loading the benchmark runner</caption>
             <thead>
               <tr>
                 <th scope="col">Route</th>
@@ -93,20 +98,18 @@
       </section>
 
       <section aria-labelledby="provenance-heading">
-        <h2 id="provenance-heading">Artifact provenance</h2>
+        <h2 id="provenance-heading">Build provenance</h2>
         <p>
-          Every compiled kernel that a workload manifest declares has a recorded build recipe —
-          the exact command, the source hash and the artifact hash (see the
-          <a href="/docs/wasm-build-and-equivalence.md">WebAssembly build &amp; equivalence guide</a>
-          for all 8 build lanes and 50 per-test commands). Whether that recipe rebuilds
-          the committed binary is a measurement, not a property of the artifact: it depends on
-          the machine. The record holds one observation per toolchain, so two machines that
-          disagree are both visible instead of one overwriting the other.
+          Every compiled kernel declared in a manifest has a recorded build command, source hash,
+          and artifact hash (see the
+          <a href="/docs/wasm-build-and-equivalence.md">WebAssembly build &amp; equivalence guide</a>).
+          Whether that recipe reproduces identical bytes depends on the compiler version and host
+          machine, so each toolchain's rebuild result is recorded separately.
         </p>
         <div id="provenance-summary" class="decision-grid"></div>
         <div class="table-wrap">
           <table class="results-table">
-            <caption>What each machine that has run the recipes observed</caption>
+            <caption>Rebuild results by toolchain</caption>
             <thead>
               <tr>
                 <th scope="col">Toolchain</th>
@@ -122,7 +125,7 @@
         </div>
         <div class="table-wrap">
           <table class="results-table">
-            <caption>Kernels no recorded machine has rebuilt byte for byte</caption>
+            <caption>Kernels not yet reproduced byte for byte</caption>
             <thead>
               <tr>
                 <th scope="col">Artifact</th>
@@ -137,16 +140,14 @@
 
         <h3 id="oracle-heading">Oracle equivalence</h3>
         <p>
-          Byte-equality measures whether a compiler produces identical binaries. Oracle-equivalence
-          measures whether rebuilt binaries compute identical outputs to the pinned oracles.
-          Every multi-language kernel is rebuilt from source and verified against the existing
-          pinned test suites.
+          Byte equality checks whether a compiler emits identical bytes. Oracle equivalence checks
+          whether rebuilt binaries compute the exact same outputs as the pinned reference oracles.
         </p>
         <div id="oracle-summary" class="decision-grid"></div>
       </section>
 
       <section aria-labelledby="bespoke-heading">
-        <h2 id="bespoke-heading">Pages on a bespoke runner</h2>
+        <h2 id="bespoke-heading">Pages with a custom runner</h2>
         <p id="bespoke-intro"></p>
         <div class="table-wrap">
           <table class="results-table">

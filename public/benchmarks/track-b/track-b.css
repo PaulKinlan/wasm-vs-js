@@ -126,6 +126,12 @@
     width: auto;
   }
 
+  .tb-table td.tb-baselines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
   .tb-table thead {
     display: none;
   }

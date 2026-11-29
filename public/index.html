@@ -5,73 +5,88 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="Inspectable local evidence for the Wasm vs JavaScript benchmark suite.">
-    <title>Wasm vs JavaScript benchmark</title>
+      content="Run 48 JavaScript and WebAssembly benchmarks in your browser across kernel compute, Web Workers, and live DOM workloads.">
+    <title>Wasm vs JavaScript Benchmarks</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <a class="skip" href="#main">Skip to evidence</a>
+    <a class="skip" href="#main">Skip to main content</a>
     <header class="masthead">
-      <a class="brand" href="/">Wasm vs JavaScript benchmark</a>
-      <a href="/benchmarks/">Browse Catalog</a>
-      <a href="/methodology/">Methodology</a>
-      <a href="/benchmarks/track-b/">Track B</a>
-      <a href="/coverage/">Coverage</a>
-      <a href="/results/">Results</a>
-      <a href="/experiments/">Experiment</a>
-      <a href="/evidence/">Evidence</a>
-      <strong>data v1</strong>
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/" aria-current="page">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
     </header>
     <main id="main" class="dashboard">
       <section class="intro narrative">
-        <p class="eyebrow">Project Overview &amp; Harness Control</p>
-        <h1>When does WebAssembly improve Web Applications?</h1>
-        <p>This benchmark suite evaluates JavaScript, linear-memory WebAssembly, and WasmGC across 50 workload suites (48 interactive browser playground cards, 45 multi-language kernel manifests, 11 real-DOM iframe stages, and 38 frozen v1 catalog definitions). Every timing table separates delivery, worker dispatch, in-memory kernel compute, and real-DOM mutation after pre-timing oracle verification.</p>
-        <p class="nav-links">
-          <a href="/benchmarks/">Browse catalog</a>
-          <a href="/methodology/">Read 4-scope methodology</a>
-          <a href="/benchmarks/track-b/">Compare Track B optimizations</a>
-          <a href="/coverage/">Inspect coverage matrix</a>
-          <a href="/experiments/">Read frozen experiment</a>
-          <a href="/evidence/">Check implementation evidence</a>
-          <a
-            href="https://github.com/PaulKinlan/wasm-vs-js/blob/5303921420656fd6e37a333814b2132610dfce48/PLAN.md">Canonical PLAN.md</a>
+        <p class="eyebrow">Browser Benchmark Suite</p>
+        <h1>When does WebAssembly actually help in a web app?</h1>
+        <p>
+          Run 48 JavaScript, linear-memory WebAssembly, and WasmGC benchmarks directly in this tab.
+          Each benchmark checks that JS and Wasm return the same output before reporting timings,
+          and keeps delivery, Web Worker overhead, in-memory compute, and real DOM updates in
+          separate tables so nothing gets hidden in one headline number.
         </p>
       </section>
 
-      <section aria-labelledby="regimes-title">
-        <p class="eyebrow">Empirical Synthesis · Four Bottleneck Regimes</p>
-        <h2 id="regimes-title">What governs Wasm vs. JavaScript in practice</h2>
+      <section aria-labelledby="patterns-title">
+        <h2 id="patterns-title">Four things that decide JS vs Wasm speed</h2>
         <p class="narrative">
-          No universal JavaScript-versus-Wasm ratio exists because four distinct runtime mechanisms govern different application shapes. Click any linked workload below to verify that regime in your own browser tab.
+          There is no single speedup multiplier for WebAssembly. Across these 48 workloads, the
+          result depends on which of four bottlenecks dominates the task. Click any workload link
+          below to test it on your own machine.
         </p>
         <div class="decision-grid">
           <div class="decision-card">
-            <h4>1. Lifecycle &amp; Instantiation</h4>
-            <p class="decision-number">45 / 49 workers</p>
+            <h3>1. Startup &amp; Instance Reuse</h3>
+            <p class="decision-number">Up to 15× cost</p>
             <p class="decision-detail">
-              In the <a href="/docs/worker-lifecycle-audit.md">50-test worker lifecycle audit</a>, 45 of 49 self-attesting contract workers compile a fresh <code>WebAssembly.Instance</code> per task while 33 keep JavaScript warm. Standalone Deno/V8 probes (<a href="/docs/autoresearch-log.md">M4 Pro</a>) measure up to <code>15.5×</code> overhead on <a href="#workload-network-pcap-decode-v1"><code>pcap-decode</code></a> and <code>7.8×</code> on <a href="#workload-sum-u32"><code>sum-u32</code></a> when instances are not reused.
+              Re-fetching and instantiating a <code>.wasm</code> module on every worker message adds
+              milliseconds of compile and memory setup before the first math instruction runs. Reuse
+              one <code>WebAssembly.Instance</code> per worker to measure actual compute speed (see
+              <a href="#workload-network-pcap-decode-v1"><code>pcap-decode</code></a> and
+              <a href="#workload-sum-u32"><code>sum-u32</code></a>).
             </p>
           </div>
           <div class="decision-card">
-            <h4>2. Data-Parallel SIMD128</h4>
-            <p class="decision-number">12 / 45 ≥ 1.05×</p>
+            <h3>2. Data-Parallel SIMD128</h3>
+            <p class="decision-number">12 / 45 faster</p>
             <p class="decision-detail">
-              Compiling 45 kernels with <code>-msimd128 -funroll-loops</code> emitted <code>v128</code> instructions in 36 binaries, yet accelerated 12 (<a href="#workload-audio-fir"><code>audio-fir</code></a> <code>3.20×</code>, <a href="#workload-ml-gemm"><code>ml-gemm</code></a> <code>2.37×</code>, <a href="#workload-base-gltf-viewer"><code>gltf-viewer</code></a> <code>2.03×</code> in standalone Deno/V8). Branchy state machines (<a href="#workload-crypto-file-integrity-v1"><code>sha256</code></a>, <a href="#workload-archive-zip-workspace-v1"><code>zip</code></a>, <a href="#workload-text-markdown-cms"><code>markdown-cms</code></a>) stay near <code>1.00×</code>.
+              Compiling 45 kernels with <code>-msimd128</code> speeds up tight numeric loops like
+              <a href="#workload-audio-fir"><code>audio-fir</code></a> (<code>3.20×</code>),
+              <a href="#workload-ml-gemm"><code>ml-gemm</code></a> (<code>2.37×</code>), and
+              <a href="#workload-base-gltf-viewer"><code>gltf-viewer</code></a> (<code>2.03×</code>)
+              in reference CLI runs. Branch-heavy parsers like
+              <a href="#workload-archive-zip-workspace-v1"><code>zip</code></a> and
+              <a href="#workload-text-markdown-cms"><code>markdown-cms</code></a> stay near <code>1.0×</code>.
             </p>
           </div>
           <div class="decision-card">
-            <h4>3. Cache Stride vs. Language</h4>
+            <h3>3. Memory Layout vs Language</h3>
             <p class="decision-number">1.98× JS · 4.43× Wasm</p>
             <p class="decision-detail">
-              On <a href="#workload-ml-gemm"><code>ml-gemm</code></a> (<code>128³</code> strict <code>f32</code>), Track A C, C++, and Rust sit within 6% (<code>0.86–0.92 ms</code>). Switching JavaScript to <code>i/k/j</code> row-streaming (<a href="/benchmarks/track-b/">Track B <code>js-opt</code></a>) halves JS latency (<code>3.01 → 1.52 ms</code>, 0 ULP drift); adding 4-wide <code>f32x4</code> SIMD128 (<code>c-ikj-simd</code>) reaches <code>0.20 ms</code>.
+              On <a href="#workload-ml-gemm"><code>ml-gemm</code></a>, C, C++, and Rust sit within
+              6% of each other. Reordering the JavaScript loop to <code>i/k/j</code> cuts JS time
+              in half (<a href="/benchmarks/track-b/">Track B</a>) before touching Wasm, and adding
+              4-wide <code>f32x4</code> SIMD pushes Wasm another 4× faster.
             </p>
           </div>
           <div class="decision-card">
-            <h4>4. WasmGC &amp; Numeric Width</h4>
-            <p class="decision-number">4.70× heap cost</p>
+            <h3>4. WasmGC &amp; Live DOM</h3>
+            <p class="decision-number">11 DOM stages</p>
             <p class="decision-detail">
-              On <a href="#workload-text-gc-document-edit-v1"><code>text.gc-document-edit</code></a> (10,000 edits), Dart/WasmGC's managed <code>_Node</code> reference graph runs <code>4.70×</code> slower (<code>0.635 ms</code> vs <code>0.135 ms</code>) than non-allocating C slot arrays. On <code>ml-gemm</code>, emulating absent native <code>f32</code> scalars in <code>f64</code> costs ~40×.
+              Allocated object graphs and JS/DOM bridge calls change the math. On
+              <a href="#workload-text-gc-document-edit-v1"><code>text.gc-document-edit</code></a>,
+              flat linear-memory slot arrays beat managed WasmGC struct graphs by <code>4.7×</code>,
+              while live DOM mutation and layout costs often dwarf the inner loop.
             </p>
           </div>
         </div>
@@ -79,30 +94,37 @@
 
       <section aria-labelledby="playground-title" class="playground-section">
         <div class="narrative">
-          <h2
-            id="playground-title">Interactive Benchmark Playground &amp; Performance Comparison</h2>
-          <p>Run JavaScript and WebAssembly benchmarks directly in this browser across four isolated scopes. The overview defaults to <strong>Live in This Browser (0 measured until you click Run)</strong>; start with the 6-archetype Quick Tour (~15s) to measure your browser tab, or switch the overview Data Source toggle to <strong>Logged Reference Profile</strong> (<a href="/data/reference-snapshot.v1.json"><code>reference-snapshot.v1.json</code></a>, standalone Deno 2.9 / V8 CLI on Apple M4 Pro) to inspect all 45 kernel ratios, SIMD128 speedups, and arena-reuse probes immediately.</p>
-          <p
-            class="muted">“Cold start” here is the first iteration of a run in your current browser: worker load, Wasm compile and instantiate, input setup, then the first timed execution. Select 1 iteration to measure only that. <a href="https://github.com/PaulKinlan/wasm-vs-js/blob/79ae3d65cf4d012acdaac376512f86e26e918080/docs/cold-start-definition.md">What cold start includes</a>, and how the controlled experiment defines cold more strictly.</p>
+          <h2 id="playground-title">Interactive Playground</h2>
+          <p>
+            Everything runs locally in your browser; nothing is uploaded. Start with the
+            <strong>Quick Tour</strong> (~15 seconds) to run 6 representative benchmarks in this tab,
+            or switch the overview <strong>Data source</strong> toggle to
+            <strong>Reference CLI snapshot</strong> (<a href="/data/reference-snapshot.v1.json"><code>reference-snapshot.v1.json</code></a>,
+            standalone V8 CLI on Apple M4 Pro) to browse all 45 kernel ratios right away.
+          </p>
+          <p class="muted">
+            Here, "cold" means the first iteration in this tab (worker load, Wasm compile and
+            instantiate, input setup, and first execution). Pick 1 iteration to inspect cold startup
+            on its own, or open any <a href="/methodology/">methodology notes</a> for how each timer
+            boundary works.
+          </p>
         </div>
 
         <div class="runner-header">
           <div class="controls-wrap">
-            <label for="pg-iterations"><strong>Loop Iterations:</strong>
+            <label for="pg-iterations"><strong>Iterations:</strong>
               <select id="pg-iterations">
-                <option value="1">1 iteration (Cold start only)</option>
+                <option value="1">1 iteration (cold start only)</option>
                 <option value="10" selected>10 iterations (fast check)</option>
-                <option value="30">30 iterations (Warm-up &amp; JIT)</option>
+                <option value="30">30 iterations (warm-up &amp; JIT)</option>
                 <option value="50">50 iterations</option>
-                <option value="100">100 iterations (Sustained loop)</option>
+                <option value="100">100 iterations (sustained loop)</option>
               </select>
             </label>
           </div>
           <div class="actions">
-            <button type="button" id="pg-run-tour"
-              class="button-link">▶ Run 6-Archetype Quick Tour</button>
-            <button type="button" id="pg-run-all"
-              class="btn-ov-secondary">Run All 47 Automated Suites</button>
+            <button type="button" id="pg-run-tour" class="button-link">▶ Run Quick Tour (6 workloads)</button>
+            <button type="button" id="pg-run-all" class="btn-ov-secondary">Run All 48 Benchmarks</button>
           </div>
         </div>
 
@@ -110,155 +132,55 @@
           <div class="progress-bar-bg">
             <div id="pg-progress-bar" class="progress-bar-fill"></div>
           </div>
-          <p id="pg-progress-text" role="status" aria-live="polite">Preparing benchmark suite...</p>
+          <p id="pg-progress-text" role="status" aria-live="polite">Preparing benchmarks...</p>
         </div>
 
         <div id="playground-overview" class="holistic-overview"
-          aria-label="Benchmark Suite Holistic Overview"></div>
+          aria-label="Benchmark Suite Overview"></div>
 
         <div id="playground-cards">
-          <p>Loading Interactive Benchmark Playground...</p>
+          <p>Loading benchmark cards...</p>
         </div>
       </section>
 
       <section aria-labelledby="summary-title">
-        <h2 id="summary-title">Suite &amp; evidence summary</h2>
+        <h2 id="summary-title">What is in the suite</h2>
         <dl class="metrics" id="metrics">
           <div>
-            <dt>Catalog Workloads</dt>
-            <dd>38</dd>
-          </div>
-          <div>
-            <dt>Playground Demos</dt>
+            <dt>Playground Benchmarks</dt>
             <dd>48</dd>
-          </div>
-          <div>
-            <dt>Run Unattended</dt>
-            <dd>47</dd>
-          </div>
-          <div>
-            <dt>v2 Proposals</dt>
-            <dd>20</dd>
           </div>
           <div>
             <dt>Multi-Language Manifests</dt>
             <dd>45</dd>
           </div>
           <div>
-            <dt>Wasm Artifacts</dt>
-            <dd>345</dd>
+            <dt>Real-DOM Stages</dt>
+            <dd>11</dd>
+          </div>
+          <div>
+            <dt>v1 Catalog Specs</dt>
+            <dd>38</dd>
+          </div>
+          <div>
+            <dt>v2 Proposals</dt>
+            <dd>20</dd>
+          </div>
+          <div>
+            <dt>Compiled Wasm Binaries</dt>
+            <dd>343</dd>
           </div>
         </dl>
-      </section>
-
-      <section aria-labelledby="acceptance-title">
-        <p class="eyebrow">Preregistered M1 Corpus &amp; Local Store Inspector</p>
-        <h2 id="acceptance-title">Evidence available now</h2>
-        <p>The M1 implementation slice (<a href="/evidence/v1/acceptance.json">acceptance package</a>, commit <code>9c309c49</code>) and the 50-test / 345-binary suite pass <code>deno task check</code> with reproducible provenance manifests, pre-timing oracle checks, and live browser smoke verification. The preregistered 120-launch owned-Chrome corpus (<a href="/experiments/"><code>m1-chrome-sum-u32-v1</code></a>) has not been collected yet, so the local-pilot tables below remain empty on the read-only public service and populate when running <code>deno task local</code>.</p>
-        <p>A Chrome 150 validation completed the visible JavaScript/Wasm control and returned two HTTP 201 responses, according to a parent attestation. The records were removed and no replayable browser artifact remains, so the attestation is unverified and supplies no timing evidence.</p>
-      </section>
-
-      <section aria-labelledby="matrix-title">
-        <div class="section-heading">
-          <div>
-            <h2 id="matrix-title">Workload matrix</h2>
-            <p>Absolute durations remain separate by target and cache state. Cold and warm are controlled protocol states with an <a href="https://github.com/PaulKinlan/wasm-vs-js/blob/79ae3d65cf4d012acdaac376512f86e26e918080/docs/cold-start-definition.md">exact definition</a>.</p>
-          </div>
-          <div class="filters">
-            <label>Cache <select id="cache-filter"><option value="all">All</option><option value="validation">Validation</option><option value="cold">Cold</option><option value="warm">Warm</option></select></label>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <caption>Local pilot cells. No cell is accepted headline evidence.</caption>
-            <thead>
-              <tr>
-                <th>Variant</th>
-                <th>Cache</th>
-                <th>Fresh launches</th>
-                <th>Samples</th>
-                <th
-                  title="Median of first-iteration durations across the cell's runs; the cold lifecycle phases are defined in the cold-start definition">First scored median</th>
-                <th>All-sample median</th>
-                <th>p95</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="cells">
-              <tr>
-                <td colspan="8">Loading local evidence…</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section aria-labelledby="trajectory-title">
-        <h2 id="trajectory-title">Complete trajectories</h2>
-        <p>The first scored post-calibration iteration is retained alongside separate first-use lifecycle metrics. Slow samples are not silently removed.</p>
-        <div id="trajectories" class="trajectory-grid">
-          <p>No trajectories loaded.</p>
-        </div>
-      </section>
-
-      <section aria-labelledby="runs-title">
-        <h2 id="runs-title">Raw run inspector</h2>
-        <p>Each record exposes correctness, work counters, build footprint, environment, metric availability, failures, and every sample.</p>
-        <div id="runs">
-          <p>No local records. <a href="/evidence/v2-proposals/">Open six audio proposal result records</a> or <a href="/data/sum-u32-inspectability.v1.json">open the accepted sum-u32 source/build manifest</a> without JavaScript.</p>
-        </div>
-      </section>
-
-      <section class="method" aria-labelledby="method-title">
-        <h2 id="method-title">How to read this page</h2>
-        <ul>
-          <li>Rows from manual pilots stay labelled as pilots and do not enter the accepted corpus.</li>
-          <li>Cold and warm records remain separate.</li>
-          <li>Missing memory evidence is <code>unavailable</code> or <code>blocked</code>; zero is reserved for a measured zero.</li>
-          <li>Paired ratios and exact intervals appear only after the fresh-launch gate commits enough valid pairs.</li>
-        </ul>
-      </section>
-
-      <section class="method" aria-labelledby="multilang-title">
-        <h2 id="multilang-title">Multi-language comparison (run it here)</h2>
-        <p class="lede">
-          The same frozen sum-u32 kernel, implemented identically in JavaScript, WAT,
-          AssemblyScript, C, C++, Rust, and Dart/WasmGC — compiled to WebAssembly and
-          measured side by side in this tab.
-        </p>
-        <section class="demo-panel" aria-labelledby="multilang-run-heading">
-          <h3 id="multilang-run-heading">Run the comparison</h3>
-          <form id="multilang-form">
-            <div class="controls">
-              <label for="multilang-iterations">
-                <span>Loop Iterations</span>
-                <select id="multilang-iterations" name="iterations">
-                  <option value="1">1 iteration (Cold start only)</option>
-                  <option value="10">10 iterations</option>
-                  <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
-                  <option value="100">100 iterations (Sustained loop)</option>
-                </select>
-              </label>
-              <button id="multilang-start" type="submit">Start Multi-language Comparison</button>
-              <button id="multilang-cancel" type="button" disabled>Cancel</button>
-            </div>
-          </form>
-          <p id="multilang-status" role="status" aria-live="polite">
-            Ready. Select loop iterations, then click Start.
-          </p>
-          <div id="multilang-reporting" class="perf-reporting" hidden></div>
-        </section>
-        <p class="notice">
-          All timings are exploratory measurements taken in this browser tab; the
-          arithmetic is verified bit-identical to the committed oracle before any
-          timing is shown.
+        <p class="nav-links">
+          <a href="/benchmarks/">Browse the full catalog</a>
+          <a href="/methodology/">Read the methodology</a>
+          <a href="/benchmarks/track-b/">Compare Track B optimizations</a>
+          <a href="/coverage/">Inspect coverage gaps</a>
+          <a href="/results/">Browse stored D1 runs</a>
+          <a href="/evidence/">Check source &amp; build hashes</a>
         </p>
       </section>
-
-      <p id="load-status" class="sr-status" role="status" aria-live="polite"></p>
     </main>
-    <script type="module" src="/app.js"></script>
     <script type="module" src="/playground.js"></script>
-    <script type="module" src="/home-multilang.js"></script>
   </body>
 </html>

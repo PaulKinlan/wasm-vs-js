@@ -92,8 +92,9 @@ export const SCOPES = {
     label: "Real-DOM journey",
     short: "Real DOM",
     question: "What does driving a rendered UI through this engine cost?",
-    includes: "Everything in the pipeline plus real DOM mutation, layout and paint in an iframe.",
-    excludes: "Nothing — this is the full user-visible journey.",
+    includes:
+      "Engine compute, JS/Wasm bridge marshalling, real DOM mutations, and synchronous forced layout (getBoundingClientRect) inside an iframe.",
+    excludes: "VSync paint quantization (so sub-frame differences remain measurable).",
     unit: "ms per journey",
     recurring: true,
   },

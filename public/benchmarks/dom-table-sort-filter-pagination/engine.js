@@ -73,7 +73,7 @@ export function runTableSortFilterJS(actions) {
     } else if (action.type === "filter") {
       const q = action.query.toLowerCase();
       filtered = q
-        ? rows.filter((r) => r.category.includes(q) || r.name.toLowerCase().includes(q))
+        ? rows.filter((r) => r.category === q)
         : [...rows];
       totalFilters++;
     } else if (action.type === "paginate") {
@@ -249,8 +249,9 @@ export function runTableSortWasmSteps(actions, instance) {
   for (let i = 0; i < stepCount; i++) {
     const op = mem32[TS_STP_B / 4 + i * 4];
     if (op !== 3) {
+      const sliceLen = mem32[TS_STP_B / 4 + i * 4 + 3];
       const rowIds = [];
-      for (let k = 0; k < 50; k++) rowIds.push(mem32[TS_SLI_B / 4 + i * 50 + k]);
+      for (let k = 0; k < sliceLen; k++) rowIds.push(mem32[TS_SLI_B / 4 + i * 50 + k]);
       slices[i] = rowIds;
     }
   }
@@ -310,7 +311,7 @@ export function runTableSortJSSteps(actions) {
     } else if (action.type === "filter") {
       const q = action.query.toLowerCase();
       filtered = q
-        ? rows.filter((r) => r.category.includes(q) || r.name.toLowerCase().includes(q))
+        ? rows.filter((r) => r.category === q)
         : [...rows];
       totalFilters++;
       slices[stepIdx] = filtered.slice(currentPage * pageSize, currentPage * pageSize + pageSize)
@@ -348,8 +349,19 @@ export function runTableSortJSSteps(actions) {
   };
 }
 
+/** Create clean initial table rows (pre-edit_cell state for accurate DOM replay). */
+export function createInitialTableRows() {
+  return new Array(5000).fill(0).map((_, i) => ({
+    id: i,
+    name: `User ${i}`,
+    category: TS_CATEGORIES[i % 5],
+    score: (i * 37) % 1000,
+    status: TS_STATUSES[i % 3],
+  }));
+}
+
 /** Build a REAL <table> and apply the step log (slices drive re-renders). */
-export function buildTableSortDom({ container, rows }) {
+export function buildTableSortDom({ container, rows = createInitialTableRows() }) {
   const table = document.createElement("table");
   table.dataset.wvjTable = "1";
   table.style.borderCollapse = "collapse";
@@ -372,7 +384,8 @@ export function buildTableSortDom({ container, rows }) {
   table.append(thead, tbody);
   container.append(table);
 
-  const byId = new Map(rows.map((r) => [r.id, r]));
+  // Clone rows so edit_cell mutations stay isolated to this DOM pass.
+  const byId = new Map(rows.map((r) => [r.id, { ...r }]));
 
   function renderRow(id) {
     const r = byId.get(id);
@@ -404,21 +417,22 @@ export function buildTableSortDom({ container, rows }) {
     }
     // sort / filter / paginate: re-render from the kernel's per-step slice
     const ids = slices[stepIdx];
-    if (ids && ids.length) rebuild(ids.filter((id) => byId.has(id)));
+    if (ids) rebuild(ids.filter((id) => byId.has(id)));
     domOpsRef.n += ids ? ids.length : 0;
   }
 
-  function verifyFinal(finalIds) {
+  function verifyFinal(finalIds, modelRows) {
+    const modelById = modelRows ? new Map(modelRows.map((r) => [r.id, r])) : byId;
     const rendered = [...tbody.querySelectorAll("tr[data-wvj-table-row]")].map((tr) => ({
       id: Number(tr.dataset.id),
       cells: [...tr.children].map((td) => td.textContent),
     }));
     let ok = rendered.length === finalIds.length &&
       finalIds.every((id, i) => rendered[i].id === id);
-    let firstBad = "";
+    let firstBad = ok ? "" : `slice length/order mismatch: dom=${rendered.length} model=${finalIds.length}`;
     if (ok) {
       for (let i = 0; i < rendered.length; i++) {
-        const r = byId.get(rendered[i].id);
+        const r = modelById.get(rendered[i].id);
         const expected = [String(r.id), r.name, r.category, String(r.score), r.status];
         if (rendered[i].cells.join("|") !== expected.join("|")) {
           ok = false;
@@ -435,23 +449,38 @@ export function buildTableSortDom({ container, rows }) {
   return { table, applyStep, rebuild, verifyFinal };
 }
 
-/** One full trace pass over the real DOM table. */
+/** One full trace pass over the real DOM table: computeSteps() is timed INSIDE t0! */
 export function runTableSortDomTraceOnce({
-  computeSteps, // () => { steps, slices, rows, finalIds }
+  computeSteps, // () => { steps, slices, rows }
   container,
   keep = false,
 }) {
+  const dom = buildTableSortDom({ container, rows: createInitialTableRows() });
+  const t0 = performance.now();
   const { steps, slices, rows } = computeSteps();
-  const dom = buildTableSortDom({ container, rows });
-  // final slice = the last order-changing step's slice
+  const tComputeEnd = performance.now();
+  const ops = { n: 0 };
+  for (let i = 0; i < steps.length; i++) dom.applyStep(steps[i], slices, i, ops);
+  const tApplyEnd = performance.now();
+  if (typeof dom.table.getBoundingClientRect === "function") {
+    dom.table.getBoundingClientRect();
+  }
+  const tEnd = performance.now();
   let finalStepIdx = -1;
   for (let i = 0; i < steps.length; i++) if (slices[i]) finalStepIdx = i;
   const finalIds = slices[finalStepIdx] ?? [];
-  const t0 = performance.now();
-  const ops = { n: 0 };
-  for (let i = 0; i < steps.length; i++) dom.applyStep(steps[i], slices, i, ops);
-  const verified = dom.verifyFinal(finalIds);
-  const ms = performance.now() - t0;
+  const verified = dom.verifyFinal(finalIds, rows);
   if (!keep) dom.table.remove();
-  return { ms, domOps: ops.n, verified, table: keep ? dom.table : null, rows: finalIds.length };
+  return {
+    ms: tEnd - t0,
+    phases: {
+      computeMs: tComputeEnd - t0,
+      domApplyMs: tApplyEnd - tComputeEnd,
+      layoutMs: tEnd - tApplyEnd,
+    },
+    domOps: ops.n,
+    verified,
+    table: keep ? dom.table : null,
+    rows: finalIds.length,
+  };
 }

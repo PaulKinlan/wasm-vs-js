@@ -4,7 +4,7 @@
   "scope": "standalone-deno-v8-cli-reference",
   "cpuModel": "Apple M4 Pro",
   "runtime": "Deno 2.9.0 / V8 14.9.207.2-rusty",
-  "nonBrowserDisclaimer": "Viewing offline reference measurements captured in standalone Deno 2.9 / V8 on Apple M4 Pro — never pooled with browser claims. Switch back to Live Browser Runs or click ▶ Quick Tour to measure your own browser.",
+  "nonBrowserDisclaimer": "Showing offline reference numbers from standalone V8 CLI on Apple M4 Pro. These are kept separate from live browser results. Switch back to Live in this browser or click Quick Tour to run on your own machine.",
   "provenance": {
     "scope": "standalone-deno-v8-cli-reference",
     "cpuModel": "Apple M4 Pro",
@@ -17,7 +17,7 @@
     "capturedOn": "2026-11-04",
     "multilangReportGeneratedAt": "2026-08-26T21:18:31.055Z",
     "gitBaseCommit": "0a9015a83ac89a5b488719ec81f0ded68f993c8f",
-    "nonBrowserDisclaimer": "Viewing offline reference measurements captured in standalone Deno 2.9 / V8 on Apple M4 Pro — never pooled with browser claims. Switch back to Live Browser Runs or click ▶ Quick Tour to measure your own browser.",
+    "nonBrowserDisclaimer": "Showing offline reference numbers from standalone V8 CLI on Apple M4 Pro. These are kept separate from live browser results. Switch back to Live in this browser or click Quick Tour to run on your own machine.",
     "sourceLedgers": [
       "public/data/autoresearch-log.v1.json",
       "public/data/multilang-wasm-benchmark-report.v1.json",

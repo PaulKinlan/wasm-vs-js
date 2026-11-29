@@ -84,7 +84,7 @@ function waitForAck(token, actionIndex) {
   });
 }
 
-async function runTrace(token, variantId) {
+async function runTrace(token, variantId, { paced = true } = {}) {
   const phases = {
     load: { spans: [] },
     transfer: { spans: [] },
@@ -156,9 +156,11 @@ async function runTrace(token, variantId) {
 
   const traceStarted = performance.now();
   for (let actionIndex = 0; actionIndex < ACTIONS; actionIndex += 1) {
-    const scheduledOffsetMs = actionIndex * GRID_TRACE_LIFECYCLE.cadenceMs;
-    const deadline = traceStarted + scheduledOffsetMs;
-    await waitUntil(deadline);
+    const scheduledOffsetMs = paced ? actionIndex * GRID_TRACE_LIFECYCLE.cadenceMs : 0;
+    if (paced) {
+      const deadline = traceStarted + scheduledOffsetMs;
+      await waitUntil(deadline);
+    }
     const step = measuredSync(
       phases.compute.spans,
       `model:event:${actionIndex}`,
@@ -203,7 +205,9 @@ async function runTrace(token, variantId) {
   const completed = measuredSync(phases.compute.spans, "model:finish", () => execution.next());
   if (!completed.done) throw new Error("Controlled target did not complete after 300 events");
   const completionAfterFirstSlotMs = performance.now() - firstEventAt;
-  validateGridTraceLifecycle(actualOffsetsMs, completionAfterFirstSlotMs);
+  if (paced) {
+    validateGridTraceLifecycle(actualOffsetsMs, completionAfterFirstSlotMs);
+  }
   for (const phase of Object.values(phases)) phase.durationMs = phaseDuration(phase.spans);
   self.postMessage({
     type: "complete",
@@ -258,7 +262,7 @@ self.onmessage = ({ data }) => {
       if (Number.isInteger(data.holdMs) && data.holdMs > 0 && data.holdMs <= 1000) {
         await new Promise((resolve) => setTimeout(resolve, data.holdMs));
       }
-      await runTrace(token, variantId);
+      await runTrace(token, variantId, { paced: data.paced !== false });
     } catch (error) {
       pendingAck = null;
       self.postMessage({

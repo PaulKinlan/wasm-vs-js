@@ -25,11 +25,46 @@
 // ops: 0 sort, 1 filter, 2 paginate, 3 edit_cell
 // cols: 0 id, 1 name, 2 category, 3 score, 4 status
 static int less(const int *rows, int a_id, int b_id, unsigned int col, unsigned int asc);
-static void emit_slice(int *filt, int filtered_count, unsigned int page, unsigned int page_size,
-                       unsigned int *slices, unsigned int step_count, int *rows);
+static unsigned int emit_slice(int *filt, int filtered_count, unsigned int page,
+                               unsigned int page_size, unsigned int *slices,
+                               unsigned int step_count);
 static int cmp_name(int a, int b);
 static int cat_rank(int c);
 static int stat_rank(int s);
+
+static int merge_tmp[ROWS];
+
+static void stable_merge_sort(const int *rows, int *arr, int n, unsigned int col,
+                              unsigned int asc) {
+  if (n <= 1) return;
+  int *src = arr;
+  int *dst = merge_tmp;
+  for (int width = 1; width < n; width <<= 1) {
+    for (int left = 0; left < n; left += width << 1) {
+      int mid = left + width;
+      if (mid > n) mid = n;
+      int right = left + (width << 1);
+      if (right > n) right = n;
+      int i = left, j = mid, k = left;
+      while (i < mid && j < right) {
+        // Stable: preserve left element when src[j] is NOT strictly less than src[i]
+        if (less(rows, src[j], src[i], col, asc)) {
+          dst[k++] = src[j++];
+        } else {
+          dst[k++] = src[i++];
+        }
+      }
+      while (i < mid) dst[k++] = src[i++];
+      while (j < right) dst[k++] = src[j++];
+    }
+    int *swap = src;
+    src = dst;
+    dst = swap;
+  }
+  if (src != arr) {
+    for (int i = 0; i < n; i++) arr[i] = src[i];
+  }
+}
 
 __attribute__((export_name("run_trace")))
 int run_trace(
@@ -57,21 +92,11 @@ int run_trace(
     if (op == 0) { // sort
       const unsigned int col = pa & 0x7;
       const unsigned int asc = (pa >> 3) & 0x1;
-      // stable insertion sort over filt[] using the row values
-      for (int i = 1; i < filtered_count; i++) {
-        const int key = filt[i];
-        int j = i - 1;
-        // shift elements while key < filt[j] (ascending stable insertion)
-        while (j >= 0 && less(rows, key, filt[j], col, asc)) {
-          filt[j + 1] = filt[j];
-          j--;
-        }
-        filt[j + 1] = key;
-      }
+      stable_merge_sort(rows, filt, filtered_count, col, asc);
       total_sorts++;
-      emit_slice(filt, filtered_count, current_page, page_size, slices, step_count, rows);
+      unsigned int slen = emit_slice(filt, filtered_count, current_page, page_size, slices, step_count);
       steps[step_count * 4] = 0; steps[step_count * 4 + 1] = pa;
-      steps[step_count * 4 + 2] = 0; steps[step_count * 4 + 3] = 0;
+      steps[step_count * 4 + 2] = 0; steps[step_count * 4 + 3] = slen;
       step_count++;
     } else if (op == 1) { // filter: keep rows whose category == qIdx (name never matches)
       const unsigned int q_idx = pa;
@@ -85,16 +110,16 @@ int run_trace(
       }
       filtered_count = out;
       total_filters++;
-      emit_slice(filt, filtered_count, current_page, page_size, slices, step_count, rows);
+      unsigned int slen = emit_slice(filt, filtered_count, current_page, page_size, slices, step_count);
       steps[step_count * 4] = 1; steps[step_count * 4 + 1] = q_idx;
-      steps[step_count * 4 + 2] = 0; steps[step_count * 4 + 3] = 0;
+      steps[step_count * 4 + 2] = 0; steps[step_count * 4 + 3] = slen;
       step_count++;
     } else if (op == 2) { // paginate
       current_page = pa;
       page_size = PAGE;
-      emit_slice(filt, filtered_count, current_page, page_size, slices, step_count, rows);
+      unsigned int slen = emit_slice(filt, filtered_count, current_page, page_size, slices, step_count);
       steps[step_count * 4] = 2; steps[step_count * 4 + 1] = pa;
-      steps[step_count * 4 + 2] = 0; steps[step_count * 4 + 3] = 0;
+      steps[step_count * 4 + 2] = 0; steps[step_count * 4 + 3] = slen;
       step_count++;
     } else if (op == 3) { // edit_cell: rows[rowId].score = newScore
       const unsigned int row_id = pa;
@@ -122,14 +147,15 @@ int run_trace(
   return (int)step_count;
 }
 
-static void emit_slice(int *filt, int filtered_count, unsigned int page, unsigned int page_size,
-                       unsigned int *slices, unsigned int step_count, int *rows) {
+static unsigned int emit_slice(int *filt, int filtered_count, unsigned int page,
+                               unsigned int page_size, unsigned int *slices,
+                               unsigned int step_count) {
   const unsigned int start = page * page_size;
   unsigned int n = 0;
   for (unsigned int i = start; i < (unsigned int)filtered_count && i < start + page_size; i++) {
     slices[step_count * PAGE + n++] = (unsigned int)filt[i];
   }
-  (void)rows;
+  return n;
 }
 
 static int less(const int *rows, int a_id, int b_id, unsigned int col, unsigned int asc) {
@@ -147,15 +173,22 @@ static int less(const int *rows, int a_id, int b_id, unsigned int col, unsigned 
   return asc ? (cmp < 0) : (cmp > 0);
 }
 
-// JS compares category/status as STRINGS (alphabetical): category rank
-// {alpha:0, beta:1, delta:3, epsilon:4, gamma:2}; status rank
-// {active:0, archived:2, pending:1}. Folds to arithmetic (no static data).
+// JS compares category/status as STRINGS (alphabetical):
+// categories: ["alpha"(0), "beta"(1), "gamma"(2), "delta"(3), "epsilon"(4)]
+// alphabetical rank: alpha=0, beta=1, delta=2, epsilon=3, gamma=4.
+// statuses: ["active"(0), "pending"(1), "archived"(2)]
+// alphabetical rank: active=0, archived=1, pending=2.
 static int cat_rank(int c) {
-  if (c == 0) return 0; if (c == 1) return 1; if (c == 2) return 3;
-  if (c == 3) return 4; return 2;
+  if (c == 0) return 0; // alpha
+  if (c == 1) return 1; // beta
+  if (c == 2) return 4; // gamma
+  if (c == 3) return 2; // delta
+  return 3;             // epsilon
 }
 static int stat_rank(int s) {
-  if (s == 0) return 0; if (s == 1) return 2; return 1;
+  if (s == 0) return 0; // active
+  if (s == 1) return 2; // pending
+  return 1;             // archived
 }
 static int cmp_name(int a, int b) {
   // plain lexicographic compare of the decimal digit strings (matches JS

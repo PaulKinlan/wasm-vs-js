@@ -52,7 +52,7 @@ export function planDomOperations(commands, labels, editedLabels = {}) {
   return ops.map(({ opcode, id, value, focus }) => {
     switch (opcode) {
       case 1:
-        return { op: OP.ADD, id, label: editedLabels[id] ?? labels[id] };
+        return { op: OP.ADD, id, label: labels[id] };
       case 2:
         return { op: OP.TOGGLE, id, value: value === 1 };
       case 3:
