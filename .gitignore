@@ -5,6 +5,12 @@
 /coverage/
 dist/
 node_modules/
+.wrangler/
+worker/generated/
+worker-configuration.d.ts
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 .pi-subagents/
 .env
 .env.*

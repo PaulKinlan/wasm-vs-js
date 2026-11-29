@@ -1,0 +1,28 @@
+{
+  "name": "wasm-vs-js-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:validator": "node worker/scripts/build-validator.mjs",
+    "build:assets": "node worker/scripts/build-cf-assets.mjs",
+    "build": "npm run build:validator && npm run build:assets",
+    "cf-typegen": "wrangler types",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit",
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply wasm-vs-js-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply wasm-vs-js-db --remote"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "^0.8.47",
+    "@types/node": "^24.0.9",
+    "ajv": "8.17.1",
+    "ajv-formats": "3.0.1",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.4",
+    "wabt": "1.0.37",
+    "wrangler": "^4.23.0"
+  }
+}

@@ -1,0 +1,4 @@
+# Optional bearer token required to authorize POST /v1/runs in public mode.
+# Production secret should be configured via:
+#   npx wrangler secret put WASM_VS_JS_REPORTER_TOKEN
+# WASM_VS_JS_REPORTER_TOKEN=replace-with-random-secret

@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "types": ["./worker-configuration.d.ts"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowJs": false,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "worker/**/*.ts",
+    "worker-configuration.d.ts",
+    "lib/canonical.ts",
+    "lib/canonical-demo-redirects.ts"
+  ],
+  "exclude": [
+    "worker/test/**",
+    "node_modules",
+    "dist"
+  ]
+}
