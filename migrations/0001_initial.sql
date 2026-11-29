@@ -1,4 +1,4 @@
--- Initial D1 schema for wasm-vs-js M3 reporting API (replaces Deno KV KvRunStore)
+-- Initial D1 schema for wasm-vs-js M3 reporting API
 
 CREATE TABLE IF NOT EXISTS runs (
   run_id TEXT PRIMARY KEY,

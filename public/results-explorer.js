@@ -274,7 +274,7 @@ async function loadAll() {
       }
     }
   } catch (_e) {
-    renderError(matrixEl, "KV store unavailable. Run with Deno KV enabled.");
+    renderError(matrixEl, "Reporting database unavailable.");
     renderError(summaryEl, "Summary unavailable.");
   }
 
@@ -296,7 +296,7 @@ async function loadAll() {
 
     renderRuns(runsEl, { ...data, runs: filtered });
   } catch (_e) {
-    renderError(runsEl, "Failed to load runs. KV store may be unavailable.");
+    renderError(runsEl, "Failed to load runs. Reporting database may be unavailable.");
   }
 }
 

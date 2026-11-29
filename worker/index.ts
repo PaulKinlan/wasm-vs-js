@@ -1,5 +1,6 @@
 // Cloudflare Worker entrypoint for wasm-vs-js.
-// Replaces Deno Deploy (deploy.ts + server.ts public mode) with Workers Static Assets + D1.
+// Serves the exact public static route allowlist via Workers Static Assets and
+// provides the M3 Reporting API (/v1/*) backed by Cloudflare D1.
 
 import { CANONICAL_DEMO_REDIRECTS } from "../lib/canonical-demo-redirects.ts";
 import { D1RunStore } from "./d1-store.ts";

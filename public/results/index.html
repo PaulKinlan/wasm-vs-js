@@ -33,7 +33,7 @@
         </p>
         <p class="notice">
           <strong>No accepted corpus claim.</strong> Results shown are individual run records from
-          the local KV store. Statistical comparison requires the M1 pilot corpus and preregistered
+          the Cloudflare D1 reporting store. Statistical comparison requires the M1 pilot corpus and preregistered
           stopping rules.
         </p>
       </section>
@@ -118,7 +118,7 @@
         <div class="detail-card">
           <h2>What this shows</h2>
           <p>
-            Individual benchmark run records from the local KV store, with workload, target, cache
+            Individual benchmark run records from the Cloudflare D1 reporting store, with workload, target, cache
             state, and correctness status.
           </p>
         </div>
@@ -132,7 +132,7 @@
         <div class="detail-card">
           <h2>Data source</h2>
           <p>
-            Runs are stored via <code>POST /v1/runs</code> in Deno KV. The explorer fetches from
+            Runs are stored via <code>POST /v1/runs</code> in Cloudflare D1. The explorer fetches from
             <code>GET /v1/runs</code> with URL hash-backed filters for shareable views.
           </p>
         </div>

@@ -1,126 +1,59 @@
-// Stages deduplicated Cloudflare Workers Static Assets from server.ts's exact
-// public route allowlist and emits worker/generated/static-routes.ts.
-//
-// Keeps server.ts, deploy.ts, deno.json, deno.lock, and public/ untouched so
-// existing Deno tests and commit/sha256-pinned provenance manifests remain intact.
+// Stages deduplicated Cloudflare Workers Static Assets from the declarative
+// public route allowlist (worker/static-routes.manifest.json) and emits
+// worker/generated/static-routes.ts.
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "../..");
+const manifestPath = resolve(repoRoot, "worker/static-routes.manifest.json");
 
 const MAX_ASSET_BYTES = 25 * 1024 * 1024; // 25 MiB Cloudflare Workers Static Assets limit
 const MAX_ASSET_FILES = 20_000; // Free-plan Workers Static Assets limit
+const RETIRED_REDIRECT_PATHS = new Set(["/run", "/run/", "/run.html"]);
 
 function sha256Hex(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function loadTsExports(relPath) {
-  const fullPath = resolve(repoRoot, relPath);
-  const source = readFileSync(fullPath, "utf8");
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-    },
-    fileName: fullPath,
-  });
-  const exportsObj = {};
-  const moduleObj = { exports: exportsObj };
-  const fn = new Function("exports", "module", outputText);
-  fn(exportsObj, moduleObj);
-  return moduleObj.exports;
-}
+function loadRouteManifest() {
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const {
+    acceptedImplementationCommit,
+    sqliteNotebookRuntimeManifestSha256,
+    routes,
+  } = manifest;
 
-function extractServerRoutes() {
-  const serverSrc = readFileSync(resolve(repoRoot, "server.ts"), "utf8");
-
-  const commitMatch = serverSrc.match(
-    /const acceptedImplementationCommit = "([a-f0-9]{40})";/,
-  );
-  if (!commitMatch) {
-    throw new Error("Could not extract acceptedImplementationCommit from server.ts");
+  if (
+    typeof acceptedImplementationCommit !== "string" ||
+    !/^[a-f0-9]{40}$/.test(acceptedImplementationCommit)
+  ) {
+    throw new Error("Invalid acceptedImplementationCommit in static-routes.manifest.json");
   }
-  const acceptedImplementationCommit = commitMatch[1];
-
-  const manifestHashMatch = serverSrc.match(
-    /const SQLITE_NOTEBOOK_RUNTIME_MANIFEST_SHA256 =\s*"([a-f0-9]{64})";/,
-  );
-  if (!manifestHashMatch) {
-    throw new Error("Could not extract SQLITE_NOTEBOOK_RUNTIME_MANIFEST_SHA256 from server.ts");
+  if (
+    typeof sqliteNotebookRuntimeManifestSha256 !== "string" ||
+    !/^[a-f0-9]{64}$/.test(sqliteNotebookRuntimeManifestSha256)
+  ) {
+    throw new Error("Invalid sqliteNotebookRuntimeManifestSha256 in static-routes.manifest.json");
   }
-  const expectedSqliteManifestSha256 = manifestHashMatch[1];
-
-  const startToken = "const routes = new Map<string, [string, string, boolean?]>([";
-  const endToken = "function createHandler(";
-  const startIdx = serverSrc.indexOf(startToken);
-  const endIdx = serverSrc.indexOf(endToken, startIdx);
-  if (startIdx === -1 || endIdx === -1) {
-    throw new Error("Could not locate routes table in server.ts");
+  if (!Array.isArray(routes) || routes.length === 0) {
+    throw new Error("Missing or empty routes array in static-routes.manifest.json");
   }
-
-  const routeBlockTs = `${serverSrc.slice(startIdx, endIdx)}\nreturn routes;\n`;
-  const { outputText } = ts.transpileModule(routeBlockTs, {
-    compilerOptions: {
-      module: ts.ModuleKind.ESNext,
-      target: ts.ScriptTarget.ES2022,
-    },
-    fileName: "server-routes-extract.ts",
-  });
-
-  const { GENERATED_ROUTES } = loadTsExports("routes.generated.ts");
-  const { IMAGE_DEMO_ROUTES } = loadTsExports("lib/image-demo-registry.ts");
-  const { TRADITIONAL_DEMO_ROUTES } = loadTsExports("lib/traditional-demo-registry.ts");
-  const { CANONICAL_DEMO_REDIRECTS } = loadTsExports("lib/canonical-demo-redirects.ts");
-
-  const denoShim = {
-    readDirSync(dirPath) {
-      const entries = readdirSync(resolve(repoRoot, dirPath), { withFileTypes: true });
-      return entries.map((entry) => ({
-        name: entry.name,
-        isFile: entry.isFile(),
-        isDirectory: entry.isDirectory(),
-        isSymlink: entry.isSymbolicLink(),
-      }));
-    },
-  };
-
-  const existsAtRepo = (relPath) => existsSync(resolve(repoRoot, relPath));
-
-  const runExtract = new Function(
-    "existsSync",
-    "Deno",
-    "GENERATED_ROUTES",
-    "IMAGE_DEMO_ROUTES",
-    "TRADITIONAL_DEMO_ROUTES",
-    outputText,
-  );
-  const allRoutes = runExtract(
-    existsAtRepo,
-    denoShim,
-    GENERATED_ROUTES,
-    IMAGE_DEMO_ROUTES,
-    TRADITIONAL_DEMO_ROUTES,
-  );
 
   return {
-    allRoutes,
-    canonicalRedirects: CANONICAL_DEMO_REDIRECTS,
     acceptedImplementationCommit,
-    expectedSqliteManifestSha256,
+    expectedSqliteManifestSha256: sqliteNotebookRuntimeManifestSha256,
+    routes,
   };
 }
 
@@ -156,11 +89,10 @@ function verifySqliteNotebookTrustRoot(expectedSha256) {
 
 function main() {
   const {
-    allRoutes,
-    canonicalRedirects,
     acceptedImplementationCommit,
     expectedSqliteManifestSha256,
-  } = extractServerRoutes();
+    routes,
+  } = loadRouteManifest();
 
   const sqliteNotebookTrustRoot = verifySqliteNotebookTrustRoot(expectedSqliteManifestSha256);
 
@@ -169,19 +101,33 @@ function main() {
   mkdirSync(distAssetsDir, { recursive: true });
 
   const publicRoutes = [];
+  const seenUrlPaths = new Set();
   const uniqueFiles = new Set();
-  const missingFiles = [];
 
-  for (const [urlPath, [repoRelPath, contentType, localOnly]] of allRoutes.entries()) {
-    if (localOnly) continue;
-    if (canonicalRedirects.has(urlPath)) continue;
-    if (urlPath === "/run" || urlPath === "/run/" || urlPath === "/run.html") continue;
+  for (const entry of routes) {
+    if (!Array.isArray(entry) || entry.length !== 3) {
+      throw new Error(`Malformed route entry in static-routes.manifest.json: ${JSON.stringify(entry)}`);
+    }
+    const [urlPath, repoRelPath, contentType] = entry;
+    if (typeof urlPath !== "string" || !urlPath.startsWith("/")) {
+      throw new Error(`Invalid route urlPath: ${JSON.stringify(urlPath)}`);
+    }
+    if (seenUrlPaths.has(urlPath)) {
+      throw new Error(`Duplicate route urlPath in static-routes.manifest.json: ${urlPath}`);
+    }
+    if (RETIRED_REDIRECT_PATHS.has(urlPath)) {
+      throw new Error(`Retired redirect path must not appear in static allowlist: ${urlPath}`);
+    }
+    seenUrlPaths.add(urlPath);
 
-    const normalizedRel = repoRelPath.replace(/^\/+/, "");
+    const normalizedRel = String(repoRelPath).replace(/^\/+/, "");
     const absSrc = resolve(repoRoot, normalizedRel);
+    const relFromRoot = relative(repoRoot, absSrc);
+    if (relFromRoot.startsWith("..") || relFromRoot.startsWith("/")) {
+      throw new Error(`Route source escapes repository root: ${repoRelPath}`);
+    }
     if (!existsSync(absSrc) || !statSync(absSrc).isFile()) {
-      missingFiles.push({ urlPath, repoRelPath: normalizedRel });
-      continue;
+      throw new Error(`Missing source file for route ${urlPath}: ${normalizedRel}`);
     }
 
     uniqueFiles.add(normalizedRel);
@@ -242,7 +188,7 @@ function main() {
     .join("\n");
 
   const staticRoutesTs = `// GENERATED by worker/scripts/build-cf-assets.mjs — do not edit by hand.
-// Derived from server.ts + routes.generated.ts + demo registries (public mode allowlist).
+// Derived from worker/static-routes.manifest.json (public mode allowlist).
 
 export const ACCEPTED_IMPLEMENTATION_COMMIT = ${JSON.stringify(acceptedImplementationCommit)};
 
@@ -263,11 +209,6 @@ ${entriesCode}
       (largestFile.bytes / (1024 * 1024)).toFixed(2)
     } MiB)`,
   );
-  if (missingFiles.length > 0) {
-    console.log(
-      `build-cf-assets: skipped ${missingFiles.length} route(s) whose source files do not exist on disk`,
-    );
-  }
 }
 
 main();

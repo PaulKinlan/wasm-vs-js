@@ -1,90 +1,154 @@
 # Wasm vs JavaScript
 
+Live deployment: **[wasm-vs-js.com](https://wasm-vs-js.com)**
+
 When does WebAssembly speed up a web application after the browser has paid for transfer, compilation, initialization, JavaScript↔Wasm crossings, memory, rendering, and the complete user task?
 
-The suite tests JavaScript, linear-memory WebAssembly, WasmGC, and mixed implementations. Results stay grouped by workload, implementation track, lifecycle phase, browser, device, build, and cache state because those conditions can change the answer.
+This suite compares JavaScript, linear-memory WebAssembly, WasmGC, and hybrid implementations. Results stay grouped by workload, implementation track, lifecycle phase, browser, device, build, and cache state because those conditions change the answer.
 
-## Measurements
+## What the suite measures
 
 Each workload can record:
 
 - cold transfer, compile, instantiate, initialize, and first useful output;
 - warm-up trajectories, steady runtime, tail latency, and total elapsed time;
-- calls, copied bytes, strings, references, callbacks, and boundary batching;
+- JS↔Wasm calls, copied bytes, strings, references, callbacks, and boundary batching;
 - worker startup, message transfer, shared memory, and scaling;
-- DOM updates and complete application journeys;
-- source, generated glue, raw, gzip, and Brotli sizes;
-- memory and browser diagnostics with an explicit browser and scope.
+- real DOM updates and complete application journeys;
+- source, generated glue, raw, gzip, and Brotli footprints;
+- browser-specific memory, GC, and responsiveness diagnostics with explicit scope labels.
 
-Timing begins only after output and fixed-work checks pass. An unsupported measurement is `unavailable` or `blocked`; numeric zero means the instrument measured zero.
+Timing begins only after output equivalence and fixed-work counter checks pass. An unsupported or blocked measurement is recorded as `unavailable` or `blocked`—never numeric `0`.
 
 ## Fairness tracks
 
-**Track A — controlled:** equivalent algorithm, data representation, inputs, output contract, asymptotic complexity, call topology, and concurrency. This isolates representation and runtime costs as far as browser code permits.
+- **Track A — controlled:** equivalent algorithm, data representation, inputs, output contract, asymptotic complexity, call topology, and concurrency. Isolates representation and runtime costs as far as browser code permits.
+- **Track B — optimized:** independently optimized, production-plausible implementations (for example SIMD128 vectorization, loop unrolling, or JS workspace reuse). Target-specific techniques are allowed, logged explicitly, and compared against that target's Track A baseline.
 
-**Track B — optimized:** independently optimized, production-plausible implementations. Target-specific techniques are allowed, but each change is logged and compared with that target's Track A baseline.
+Track A and Track B are reported separately.
 
-The tracks are reported separately.
+## Suite inventory and evidence status
 
-## Current state
+- **Frozen v1 catalog (`/benchmarks/`):** 38 proposed workloads (`P0=12`, `P1=12`, `P2=14`), with 23/38 runnable browser demos in the playground and 15 remaining documented proposals.
+- **Exploratory expansion:** alongside the frozen 38-workload v1 denominator, 20 v2 proposals (14 runnable demos) and out-of-catalog calibration, DOM, and game suites bring the repository to **50 benchmark specs**, **48 playground suites**, **45 multi-language kernel manifests** (JavaScript, WAT, C, C++, Rust, AssemblyScript, and Dart/WasmGC), **24+ Track B variants**, **11 real-DOM iframe stages**, and **345 `.wasm` artifacts**.
+- **Live Browser Runs vs. Logged Reference Profile (`/`):** the overview defaults to **Live Browser Runs** (`0` measured until you click Run). An explicit Data Source toggle lets you inspect the provenance-tagged **Logged Reference Profile** (`/data/reference-snapshot.v1.json`, captured offline in a standalone V8 CLI environment on Apple M4 Pro across 45 multi-language workloads). Offline CLI reference profiles are never pooled with live browser runs or preregistered corpus claims.
+- **M1 status:** M1 has one accepted implementation slice (`sum-u32`, commit `9c309c4941d1b8550c15f8549f95a5636a634ef6`) with an exact oracle, reproducible build, and versioned summaries. The preregistered 120-launch owned-Chrome corpus (`/experiments/`) remains uncollected; the project has no accepted performance corpus or performance winner conclusion.
 
-M1 has one accepted implementation slice: `sum-u32`, a controlled JavaScript/linear-Wasm pair with an exact oracle, reproducible build, local runner/store, and versioned summaries.
+## Cloudflare Workers architecture
 
-- [Canonical plan](PLAN.md)
-- [Task graph](TASKS.md)
-- [Frozen 38-workload catalog](catalog/workloads.v1.json) and [closed catalog schema](schemas/workload-catalog.schema.json)
-- [Run evidence schema](schemas/run.schema.json)
-- [Benchmark definition schema](schemas/benchmark.schema.json)
-- [M1 implementation evidence](public/evidence/v1/acceptance.json)
-- [Public source/build inspectability manifest](public/data/sum-u32-inspectability.v1.json) and [closed schema](schemas/public-inspectability.schema.json)
-- [Frozen M1 Chrome preregistration](experiments/m1-chrome-sum-u32-v1/preregistration.json) and [closed schema](schemas/preregistration.schema.json)
-- [Public read-only deployment procedure](docs/public-deployment.md)
-- [WebAssembly build reference and 50-test output equivalence guide](docs/wasm-build-and-equivalence.md)
-- [50-test worker lifecycle audit](docs/worker-lifecycle-audit.md) and [isolated SIMD128 auto-research log](docs/autoresearch-log.md)
-- [Track B optimization spec](docs/track-b-optimizations.md) and [offline CLI reference snapshot](public/data/reference-snapshot.v1.json)
+The application runs on **Cloudflare Workers** (`wrangler.jsonc`, entrypoint `worker/index.ts`, `nodejs_compat`, Logs and Traces observability enabled) with two bindings:
 
-The public application is [wasm-vs-js.paulkinlan-ea.deno.net](https://wasm-vs-js.paulkinlan-ea.deno.net/).
+1. **Workers Static Assets (`ASSETS`, `run_worker_first: true`):**
+   - `worker/scripts/build-cf-assets.mjs` reads the closed declarative route allowlist (`worker/static-routes.manifest.json`), validates that every file exists inside the repo and fits within the 25 MiB per-file and 20,000-file caps, and stages **1,337 deduplicated files** (**85.34 MiB** total; largest asset `public/artifacts/base-gltf-viewer/reference-output.bin` at **21.11 MiB**) into `dist/assets/_files/`.
+   - Emits `worker/generated/static-routes.ts` mapping **1,648 exact public routes** to staged asset paths and exact `Content-Type` headers (`application/wasm`, `model/gltf+json`, `application/vnd.tcpdump.pcap`, `application/schema+json`, etc.).
+   - No wildcard file handler exists: unlisted routes, direct `/_files/*` probes, and path-traversal attempts return `404`.
+   - At build time, `build-cf-assets.mjs` verifies the SHA-256 digest of `public/artifacts/sqlite-notebook/runtime-manifest.json` (`dad3247e8acc160c10f2f627b9cb310f71677af805fb28ad1c352aea26790a4a`) and every referenced runtime file, publishing the verified trust root at `/assets/sqlite-notebook/runtime-trust-root.json`.
+   - Every response carries cross-origin isolation and strict security headers (reinforced by `dist/assets/_headers`): `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: require-corp`, `Cross-Origin-Resource-Policy: cross-origin`, `Content-Security-Policy` (no `'unsafe-inline'`, permits `'wasm-unsafe-eval'` and `blob:` workers), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and `Cache-Control: no-store`.
 
-- `/benchmarks/` freezes the v1 denominator at 38 proposed workloads: P0=12, P1=12, and P2=14. 23/38 catalog workloads have runnable browser demos in the playground; the remaining 15 v1 rows remain documented proposals. Alongside that frozen 38-workload v1 denominator, 20 v2 proposals (14 runnable demos) and out-of-catalog calibration, DOM, and game suites bring the exploratory suite to 50 benchmark specs, 48 playground suites, 45 multi-language kernel manifests (JavaScript, WAT, C, C++, Rust, AssemblyScript, and Dart/WasmGC), 24+ Track B optimization variants, 11 real-DOM iframe stages, and 345 `.wasm` artifacts.
-- `/` defaults its overview to Live Browser Runs (0 measured until you click Run) and includes an explicit Data Source toggle for the provenance-tagged Logged Reference Profile (`/data/reference-snapshot.v1.json`, captured in standalone Deno 2.9.0 / V8 14.9.207.2-rusty on Apple M4 Pro across 45 multi-language workloads). Standalone CLI reference measurements are never pooled with live browser runs or preregistered corpus claims.
-- `/run/`, `/run`, and `/run.html` now 302-redirect to `/#workload-sum-u32` — the homepage playground's sum-u32 card supersedes the retired standalone runner (the page was removed; playground.js is the runner entry point). The page uploads and stores nothing.
-- `/evidence/` records the accepted implementation and the limits of an unverified Chrome 150 attestation whose browser artifacts were not retained. Its source/build panel links the exact commit, executed JavaScript, authored WAT, build recipe, lockfile, versioned build manifest, and compiled Wasm with SHA-256 values.
-- `/evidence/v2-proposals/` renders each of the six audio proposal records from its own commit-pinned provenance. Direct JSON links remain in the HTML when JavaScript is disabled or a panel cannot load.
-- Inspectability files use exact route entries. `sum-u32` exposes `/benchmarks/sum-u32/benchmark.json`, `/benchmarks/sum-u32/workload.js`, `/artifacts/sum-u32/sum-u32.wasm`, `/artifacts/sum-u32/build-manifest.json`, and `/artifacts/sum-u32/build-manifest.9c309c49.json`. Each of `audio-fft`, `audio-fir`, and `audio-stft` exposes exactly five named manifests (`fixture`, `input`, `reference`, `output`, and `build`), its named Wasm file, `reference-output.f32le`, and the `js-controlled` and `wasm-linear-controlled` result JSON files.
-- The server has no wildcard source, artifact, manifest, or result path handler. Unknown and traversal paths return 404; public non-GET requests return 403, and no public mutation or ingestion route is available.
-- `/experiments/` publishes the repeated cold/warm protocol. Its 120-launch permit envelope is a template and authorizes no browser launch.
+2. **Cloudflare D1 Reporting API (`DB` -> `wasm-vs-js-db`):**
+   - Schema defined in `migrations/0001_initial.sql` with three tables: `runs`, `run_tombstones`, and `rate_limits`.
+   - Implemented in `worker/reporting-api.ts` and `worker/d1-store.ts`.
+   - **Zero-`eval` Ajv standalone validation:** Cloudflare Workers disallow dynamic code generation (`eval` / `new Function`). `worker/scripts/build-validator.mjs` compiles `schemas/run.schema.json` ahead of time into a pure ESM validator module (`worker/generated/run-validator.mjs`) with static imports and zero `require()`/`eval()`.
+   - `POST /v1/runs` enforces fail-closed Bearer authentication (constant-time SHA-256 comparison via `crypto.subtle.timingSafeEqual`), durable per-IP D1 rate limiting (`30 req / 60s`), `application/json` content-type validation, a 256 KiB streaming body cap before JSON parsing, JSON Schema + semantic validation, canonical `payloadSha256` verification, ±5 minute `capturedAt` skew rejection, tombstone non-resurrection, and atomic idempotent insertion (`201` created, `200` duplicate `payloadSha256`, `409` conflicting `runId`).
 
-The project has no accepted performance corpus or performance conclusion. M1 remains open until the owned-browser collection reaches its registered precision target or attempt cap.
+## Routes and API reference
 
-## Planned reporting service
+### Public web pages and manifests
 
-Later milestones add workload × browser × variant matrices, immutable authenticated result ingestion, raw-run inspection, versioned summaries, export, retention, deletion, and recovery. The proposed store is managed Deno KV; provisioning requires a separately reviewed step.
+| Route | Method | Description |
+| --- | --- | --- |
+| `/` | `GET` | Interactive benchmark playground (48 suites, 6-archetype Quick Tour, Live vs. Logged Reference toggle) |
+| `/benchmarks/` | `GET` | Frozen 38-workload v1 catalog denominator and demo index |
+| `/benchmarks/track-b/` | `GET` | Track B optimization comparison matrix |
+| `/methodology/` | `GET` | Measurement methodology, scopes, and fairness rules |
+| `/coverage/` | `GET` | Suite coverage and multi-language matrix |
+| `/results/` | `GET` | Interactive Results Explorer reading `/v1/runs` and `/v1/summaries` from D1 |
+| `/experiments/` | `GET` | Preregistered cold/warm M1 protocol (`m1-chrome-sum-u32-v1`) |
+| `/evidence/` | `GET` | Accepted M1 implementation evidence and commit-pinned source/build links |
+| `/evidence/v2-proposals/` | `GET` | Commit-pinned v2 audio proposal evidence records |
+| `/assets/sqlite-notebook/runtime-trust-root.json` | `GET`, `HEAD` | Build-verified SHA-256 trust root for the SQLite notebook runtime |
+| `/healthz` | `GET` | Service health, `mode: "public-read-only"`, and `acceptedImplementationCommit` |
+| `/api/summary` | `GET` | Public M1 pilot summary (`claimStatus: "no-runs"`, `runCount: 0`) |
+| `/run`, `/run/`, `/run.html` | `GET` | `302` redirect to `/#workload-sum-u32` |
+| `/demos/*` (legacy aliases) | `GET`, `HEAD` | `301` permanent redirects to canonical `/benchmarks/*` URLs |
 
-## Development
+### M3 Reporting API (`/v1/*`, Cloudflare D1)
 
-Requires Deno 2.9.0.
+| Route | Method | Auth | Status codes | Description |
+| --- | --- | --- | --- | --- |
+| `/v1/health` | `GET` | Public | `200`, `405` | D1 connectivity check and query latency (`{ ok, storage: "d1", d1, latencyMs, mode }`) |
+| `/v1/runs` | `POST` | Bearer token | `201`, `200`, `400`, `401`, `409`, `413`, `415`, `429`, `503` | Ingest a canonical, schema-validated run record into D1 (`503` if token unset in public mode) |
+| `/v1/runs` | `GET` | Public | `200`, `405`, `503` | Paginated run listing (`?limit=1..100`, default `50`; optional `?benchmark=<id>`) |
+| `/v1/runs/:id` | `GET` | Public | `200`, `400`, `404`, `405`, `503` | Retrieve a single immutable run record by `runId` |
+| `/v1/summaries` | `GET` | Public | `200`, `405`, `503` | Aggregate run counts grouped by benchmark ID and target |
+| `/v1/headroom` | `GET` | Public | `200`, `405`, `503` | Row count, tombstone count, serialized bytes, and cap settings |
+
+In `public` mode (`SERVER_MODE="public"`), all non-`GET`/`HEAD` requests outside `/v1/*` return `403`, `/api/runs*` and `/api/corpus/*` return `403`, and unlisted paths return `404`.
+
+## Configuration and secrets
+
+| Variable / Binding | Type | Purpose |
+| --- | --- | --- |
+| `ASSETS` | Static Assets binding | Serves staged files from `./dist/assets` via `worker/index.ts` |
+| `DB` | D1 binding | Bound to `wasm-vs-js-db` (`f956556b-dae4-4928-9aa6-fc8743d2a1ce`) |
+| `SERVER_MODE` | Plaintext var (`wrangler.jsonc`) | Defaults to `"public"` (fail-closed read-only outside `/v1/*`) |
+| `WASM_VS_JS_REPORTER_TOKEN` | Worker secret | Required Bearer token for `POST /v1/runs` in `public` mode; when unset, `POST /v1/runs` fails closed with `503` |
+
+Configure the production secret with Wrangler (never commit secrets):
 
 ```sh
-deno task build    # reproducible WAT → Wasm plus build/footprint manifest
-deno run --allow-read scripts/build-all-wasm.ts --list   # print all 9 Wasm build lanes and 50 per-test recipes
-deno run --allow-read scripts/build-all-wasm.ts --verify # verify 50 specs, source routes, and 345 .wasm artifacts
-deno run --no-lock --allow-read scripts/build-reference-snapshot.ts --check # verify offline CLI reference snapshot
-deno task catalog  # closed-schema, rights, denominator, and public-copy validation
-deno run --allow-read=. scripts/check-preregistration.ts # exact M1 experiment contract
-deno task check    # build, format, lint, typecheck, contracts, and tests
-# Corpus source preflight and fake-only block commit (never launches Chrome):
-deno task --config deno.corpus.json corpus:preflight
-deno task --config deno.corpus.json corpus:dry-fake
-deno task local    # writable local pilot at http://127.0.0.1:8787
-deno task summary  # versioned summary from immutable local runs
-deno task public   # read-only host and exploratory browser-runner smoke
+npx wrangler secret put WASM_VS_JS_REPORTER_TOKEN
 ```
 
-Read the [M1 local pilot protocol](docs/m1-local-pilot.md) before recording a run. It defines the environment manifest, cold/warm states, correctness gate, immutable storage, permit consumption, and cleanup checks.
+For local development, copy `.dev.vars.example` to `.dev.vars` and set `WASM_VS_JS_REPORTER_TOKEN`.
 
-## Sources
+## Local development, testing, and deployment
 
-[PLAN.md](PLAN.md) links the WebAssembly Web API, Performance Timeline, User/Navigation/Resource Timing, JetStream 3, Speedometer 3.1, Emscripten, WebDriver BiDi, CDP, Firefox Profiler, Safari WebDriver/Web Inspector, and Deno Deploy/KV sources used for the methodology.
+Requires Node.js 22+ and npm.
+
+```sh
+# 1. Install dependencies
+npm install
+
+# 2. Build the zero-eval Ajv standalone validator and stage 1,337 deduplicated static assets
+npm run build
+
+# 3. Generate Cloudflare Worker binding types and run strict TypeScript typechecking
+npm run cf-typegen
+npm run typecheck
+
+# 4. Run the Vitest integration suite inside the Cloudflare workerd runtime (D1 + Static Assets)
+npm test
+
+# 5. Apply D1 migrations locally and start the local Workers dev server
+npm run db:migrate:local
+npm run dev
+```
+
+### Deployment
+
+```sh
+# Apply D1 schema migrations to production (when migrations change)
+npm run db:migrate:remote
+
+# Dry-run bundle and asset check
+CI=true npx wrangler deploy --dry-run
+
+# Build and deploy Worker + Static Assets to Cloudflare Workers
+npm run deploy
+```
+
+## Canonical documentation and schemas
+
+- [Canonical plan](PLAN.md) and [task graph](TASKS.md)
+- [Public Cloudflare Workers deployment procedure](docs/public-deployment.md)
+- [Frozen 38-workload catalog](catalog/workloads.v1.json) and [closed catalog schema](schemas/workload-catalog.schema.json)
+- [Run evidence schema](schemas/run.schema.json) and [benchmark definition schema](schemas/benchmark.schema.json)
+- [M1 implementation evidence](public/evidence/v1/acceptance.json) and [source/build inspectability manifest](public/data/sum-u32-inspectability.v1.json)
+- [Frozen M1 Chrome preregistration](experiments/m1-chrome-sum-u32-v1/preregistration.json) and [M1 local pilot protocol](docs/m1-local-pilot.md)
+- [WebAssembly build reference and 50-test output equivalence guide](docs/wasm-build-and-equivalence.md)
+- [50-test worker lifecycle audit](docs/worker-lifecycle-audit.md) and [SIMD128 auto-research log](docs/autoresearch-log.md)
+- [Track B optimization spec](docs/track-b-optimizations.md) and [multi-language expansion notes](docs/multilang-expansion.md)
 
 ## License
 

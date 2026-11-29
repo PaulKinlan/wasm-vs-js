@@ -1,5 +1,5 @@
-// Cloudflare D1-backed run reporting store (replaces Deno KV KvRunStore).
-// Preserves atomic idempotent storage, tombstone non-resurrection, durable rate
+// Cloudflare D1-backed run reporting store.
+// Provides atomic idempotent storage, tombstone non-resurrection, durable rate
 // limiting, pagination, summary aggregation, headroom stats, and logical export/import.
 
 import { canonicalize, hashCanonicalEnvelope } from "../lib/canonical.ts";

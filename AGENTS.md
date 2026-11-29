@@ -45,9 +45,10 @@ Every benchmark page uses the same shell and the same run controls
 - For generated pages the template is the source of truth: edit the
   `index.template.html` / builder script, never the generated output — the
   next build overwrites hand edits.
-- Every page asset needs a server route and a regenerated route table
-  (`scripts/build-routes.ts`); a page that ships without routes 404s in
-  production.
+- Every page asset needs an explicit entry in the Cloudflare Workers static
+  route allowlist (`worker/static-routes.manifest.json`, built into
+  `worker/generated/static-routes.ts` by `worker/scripts/build-cf-assets.mjs`);
+  a page that ships without a manifest entry 404s in production.
 
 ### 2. DOM workloads MUST drive — and test — the real DOM
 
@@ -103,21 +104,21 @@ documented exclusion — no silent omissions:
 - DOM-, platform-, or library-bound workloads get a documented exclusion in
   `docs/multilang-expansion.md` — and still get the real-DOM stage
   (requirement 2), which is where their languages are compared.
-- After any multilang change: rerun the builder, regenerate routes, and
-  re-run the full gate. The report and artifacts are regenerated wholesale;
-  committed outputs are `deno fmt`-clean.
+- After any multilang change: rerun the builder, update the route allowlist
+  (`worker/static-routes.manifest.json`), and re-run the build and test gate.
+  The report and artifacts are regenerated wholesale and verified cleanly.
 
 ## Provenance, binding, and the gate
 
 - Several manifests and evidence records are commit-bound: they pin a
   `sourceCommit` and sha256 hashes of page/source bytes. Editing a bound
-  file without rebinding breaks the gate. The flow is two commits: (1) land
-  the change, (2) update the pinned commit in the builder + test + manifest
-  and regenerate. Never fake the pin.
-- `deno.json` and `deno.lock` stay byte-identical unless a change is
-  deliberately about dependencies; a failed or interrupted gate can pollute
-  `deno.lock` with localhost entries — `git checkout -- .` restores before
-  re-running.
+  file without rebinding breaks provenance checks. The flow is two commits:
+  (1) land the change, (2) update the pinned commit in the builder + test +
+  manifest and regenerate. Never fake the pin.
+- Historical provenance manifests, lockfiles, and source files whose SHA-256
+  digests are pinned in `public/artifacts/*/build-manifest.json` or
+  `public/evidence/` must remain byte-identical unless an intentional
+  re-pinning commit updates those manifests together.
 - Frozen evidence stays frozen. Pages with byte-pinned browser-validation
   records (audio family) or a "do NOT touch" note in
   `docs/demo-page-consistency.md` (regex-automata-duel-demo,
@@ -125,8 +126,9 @@ documented exclusion — no silent omissions:
   the validation or updating the evidence semantics in the same change.
 - The catalog index must tell the truth: every listed demo exists, runs, and
   links resolve; stale "proposal only" rows are conformance bugs.
-- `deno task check` must pass on a clean tree AFTER the final commit, not
-  just before it. Never push red.
+- `npm run build && npm run cf-typegen && npm run typecheck && npm test` must
+  pass on a clean tree AFTER the final commit, not just before it. Never push
+  red.
 
 ## Public writing
 
@@ -134,9 +136,9 @@ Load and apply the `anti-slop-writing` skill before creating or revising any pub
 
 ## Working rules
 
-Use one writer per worktree. Workers do not self-review or push. Run `deno task check` before committing. Independently review milestone commits before claiming acceptance.
+Use one writer per worktree. Workers do not self-review or push. Run `npm run build && npm run typecheck && npm test` before committing. Independently review milestone commits before claiming acceptance.
 
-Publish testable work early. Pause only for secrets, production-resource creation or mutation, private evidence, destructive actions, or material cost. Deno app/KV provisioning requires explicit approval.
+Publish testable work early. Pause only for secrets, production-resource creation or mutation, private evidence, destructive actions, or material cost. Production Cloudflare Workers/D1 provisioning, remote migrations, or secret rotation requires explicit approval.
 
 Browser validation must exercise visible controls and retain browser version, launch arguments, routes, console/network evidence, assertions, screenshots, and exact owned-process/profile cleanup. Never globally kill Chrome.
 
@@ -144,9 +146,20 @@ Never accept submitted executable benchmark code. Ingestion accepts only closed,
 
 ## Deployment protocol
 
-Production deploys happen ONLY via the GitHub integration on pushes to
-`main`. Never run `deno deploy` CLI against the production project: CLI
-deploys shadow the integration deploy and (2026-08-05 incident) the CLI
-fails on files >~5MB, so a CLI deploy with `--ignore` silently drops large
-artifacts from production (gltf-viewer reference-output.bin, ml-gemm
-reference.f64 404'd until a main push restored them).
+Production runs at `https://wasm-vs-js.com` on Cloudflare Workers
+(`wrangler.jsonc`, entrypoint `worker/index.ts`, Custom Domain `wasm-vs-js.com`)
+with Workers Static Assets (`dist/assets`) and Cloudflare D1 (`wasm-vs-js-db`).
+
+- Build and verify locally before deploying:
+  `npm run build && npm run cf-typegen && npm run typecheck && npm test` and
+  `CI=true npx wrangler deploy --dry-run`.
+- Apply D1 schema changes with `npm run db:migrate:remote` before deploying
+  Worker code that depends on new columns or tables.
+- Deploy with `npm run deploy`, which rebuilds the zero-`eval` Ajv standalone
+  validator (`worker/generated/run-validator.mjs`), verifies the SQLite
+  notebook runtime trust root, stages all deduplicated static assets into
+  `dist/assets` (verifying every file fits under the 25 MiB per-file Workers
+  Static Assets cap, including `reference-output.bin` at 21.11 MiB), and
+  uploads via Wrangler.
+- Configure `WASM_VS_JS_REPORTER_TOKEN` via
+  `npx wrangler secret put WASM_VS_JS_REPORTER_TOKEN`; never commit secrets.

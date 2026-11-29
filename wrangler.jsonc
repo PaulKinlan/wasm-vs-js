@@ -5,6 +5,9 @@
   "compatibility_date": "2026-11-29",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "routes": [
+    { "pattern": "wasm-vs-js.com", "custom_domain": true }
+  ],
   "observability": {
     "enabled": true,
     "logs": {
