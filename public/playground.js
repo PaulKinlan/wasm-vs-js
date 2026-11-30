@@ -2,7 +2,12 @@
 // Runs JS vs Wasm benchmarks in multi-iteration loops to measure cold vs warm execution performance.
 
 import { executeWorkerLoop, renderPerformanceReport } from "./unified-runner.js";
-import { barChartSvg, classifyWorkloadArchetype, WORKLOAD_ARCHETYPES } from "./benchmark-report.js";
+import {
+  barChartSvg,
+  classifyWorkloadArchetype,
+  groupedBarChartSvg,
+  WORKLOAD_ARCHETYPES,
+} from "./benchmark-report.js";
 import { fmtBytes, fmtMs } from "./measurement-model.js";
 
 const QUICK_TOUR_SLUGS = [
@@ -1393,41 +1398,76 @@ function renderHolisticOverview() {
         </div>
       `;
     } else {
-      // Chart 1: Top measured workloads comparison
+      // Chart 1: Paired workload execution comparison (grouped per test)
+      const shortEngineTag = (label) => {
+        const s = String(label || "Wasm");
+        if (/raw wat|^wat\b/i.test(s)) return "WAT";
+        if (/rust/i.test(s)) return "Rust";
+        if (/c\+\+/i.test(s)) return "C++";
+        if (/assemblyscript/i.test(s)) return "ASC";
+        if (/dart/i.test(s)) return "Dart";
+        if (/kotlin/i.test(s)) return "Kotlin";
+        if (/^c\b|\bc\s*\//i.test(s)) return "C";
+        if (/js|javascript/i.test(s)) return "JS Opt";
+        if (/worker/i.test(s)) return "Wasm";
+        return s.length > 6 ? s.slice(0, 6) : s;
+      };
       const topWorkloads = measured.slice(0, 10);
-      const chartRows = [];
-      const baseTag = isTrackBMode ? "Track A Base" : "JS";
-      topWorkloads.forEach((w) => {
+      const baseTag = isTrackBMode ? "Base" : "JS";
+      const baseKind = isTrackBMode && overviewState.engine !== "js-opt" ? "wasm" : "js";
+      const candKind = overviewState.engine === "js-opt" ? "js" : "wasm";
+      const groupedRows = topWorkloads.map((w) => {
         const cmp = getWorkloadComparison(w, overviewState.engine);
-        const titleShort = w.title.length > 22 ? w.title.slice(0, 20) + "…" : w.title;
-        chartRows.push({
-          label: `${titleShort} (${baseTag})`,
-          valueMs: cmp.jsWarmMs,
-          kind: isTrackBMode && overviewState.engine !== "js-opt" ? "wasm" : "js",
-        });
-        chartRows.push({
-          label: `${titleShort} (${
-            cmp.engineLabel.length > 10 ? cmp.engineLabel.slice(0, 9) + "…" : cmp.engineLabel
-          })`,
-          valueMs: cmp.wasmWarmMs,
-          kind: overviewState.engine === "js-opt" ? "js" : "wasm",
-        });
+        const tag = shortEngineTag(cmp.engineLabel);
+        const ratioNote = cmp.speedup
+          ? (cmp.speedup >= 1.05
+            ? `${cmp.speedup.toFixed(1)}× faster`
+            : cmp.speedup <= 0.95
+            ? `${(1 / cmp.speedup).toFixed(1)}× slower`
+            : "~parity")
+          : "";
+        return {
+          title: w.title,
+          subtitle: ratioNote ? `vs ${cmp.engineLabel} · ${ratioNote}` : `vs ${cmp.engineLabel}`,
+          bars: [
+            {
+              tag: baseTag,
+              label: isTrackBMode ? "Track A Baseline" : "JavaScript",
+              valueMs: cmp.jsWarmMs,
+              kind: baseKind,
+            },
+            {
+              tag,
+              label: cmp.engineLabel,
+              valueMs: cmp.wasmWarmMs,
+              kind: candKind,
+            },
+          ],
+        };
       });
+
+      const targetSeriesLabel = isTrackBMode
+        ? `Track B (${overviewState.engine.toUpperCase()})`
+        : (overviewState.engine === "best"
+          ? "Fastest Track A Wasm"
+          : overviewState.engine === "pipeline"
+          ? "Worker Wasm"
+          : overviewState.engine.toUpperCase());
 
       const leftChartTitle = isTrackBMode
         ? `Track B Execution: Track A Baseline vs ${overviewState.engine.toUpperCase()}`
-        : `Workload Execution: JS vs ${
-          overviewState.engine === "best"
-            ? "Fastest Track A Wasm"
-            : overviewState.engine.toUpperCase()
-        }${isRefMode ? " (Reference CLI)" : ""}`;
+        : `Workload Execution: JS vs ${targetSeriesLabel}${isRefMode ? " (Reference CLI)" : ""}`;
 
-      const leftChartHtml = chartRows.length > 0
-        ? barChartSvg(chartRows, {
+      const leftChartHtml = groupedRows.length > 0
+        ? groupedBarChartSvg(groupedRows, {
           title: leftChartTitle,
+          legend: [
+            { label: isTrackBMode ? "Track A Baseline" : "JavaScript", kind: baseKind },
+            { label: targetSeriesLabel, kind: candKind },
+          ],
           caption: isRefMode
-            ? "Standalone V8 CLI warm median duration on Apple M4 Pro (ms, lower is faster; non-browser scope)."
-            : "Warm median execution duration in milliseconds (lower is faster).",
+            ? "Each banded pair compares JS against the fastest Track A Wasm engine on the same workload (standalone V8 CLI on Apple M4 Pro, lower is faster)."
+            : "Each banded pair compares JS against Wasm on the same workload (warm median in ms, lower is faster).",
         })
         : '<p class="notice">No measured workloads match the current filter.</p>';
 

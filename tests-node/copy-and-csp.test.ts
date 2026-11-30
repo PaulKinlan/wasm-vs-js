@@ -29,6 +29,8 @@ const UI_SCRIPTS = [
 
 const BANNED_LEAKS = [
   /\bdeno\b/i,
+  /\bv2 proposals?\b/i,
+  /\bv1 (catalog|workload) specs?\b/i,
   /parent attestation/i,
   /MCP page/i,
   /template-only-not-consumed/i,
@@ -164,6 +166,97 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(css).toContain(".metric-grid");
     expect(css).toContain(".detail-card");
     expect(css).toContain(".wvj-hidden");
+    expect(css).toContain(".wvj-group-sep");
+    expect(css).toContain(".wvj-chart-legend");
     expect(css).not.toMatch(/\.run-row:focus\s*\{[^}]*outline:\s*none/);
+  });
+
+  it("renders grouped paired workload charts with separators, legend, and clean log-axis ticks (no '0 ms' collapse)", async () => {
+    const { barChartSvg, groupedBarChartSvg } = await import("/benchmark-report.js");
+
+    const svg = groupedBarChartSvg(
+      [
+        {
+          title: "GC-Rich Document Editor",
+          subtitle: "vs Raw WAT · 27.4× faster",
+          bars: [
+            { tag: "JS", label: "JavaScript", valueMs: 4.38, kind: "js" },
+            { tag: "WAT", label: "Raw WAT", valueMs: 0.16, kind: "wasm" },
+          ],
+        },
+        {
+          title: "Modulo-2³² Integer Sum",
+          subtitle: "vs C / Wasm · 10.0× faster",
+          bars: [
+            { tag: "JS", label: "JavaScript", valueMs: 0.05, kind: "js" },
+            { tag: "C", label: "C / Wasm", valueMs: 0.005, kind: "wasm" },
+          ],
+        },
+        {
+          title: "Markdown CMS Render Pipeline",
+          subtitle: "vs Rust / Wasm · 2.7× faster",
+          bars: [
+            { tag: "JS", label: "JavaScript", valueMs: 56.12, kind: "js" },
+            { tag: "Rust", label: "Rust / Wasm", valueMs: 21.16, kind: "wasm" },
+          ],
+        },
+      ],
+      {
+        title: "Workload Execution: JS vs Fastest Track A Wasm",
+        legend: [
+          { label: "JavaScript", kind: "js" },
+          { label: "Fastest Track A Wasm", kind: "wasm" },
+        ],
+      },
+    );
+
+    expect(svg).toContain('class="wvj-chart-legend"');
+    expect(svg).toContain('class="wvj-group-band"');
+    expect((svg.match(/class="wvj-group-sep"/g) ?? []).length).toBe(2);
+    expect((svg.match(/class="wvj-bar-group"/g) ?? []).length).toBe(3);
+    // Log ticks across 0.005 ms .. 56.12 ms must show µs and ms cleanly, never "0 ms"
+    expect(svg).toContain(">1 µs<");
+    expect(svg).toContain(">10 µs<");
+    expect(svg).toContain(">100 µs<");
+    expect(svg).toContain(">1 ms<");
+    expect(svg).toContain(">10 ms<");
+    expect(svg).not.toContain(">0 ms<");
+
+    // Plain barChartSvg log scale must also never emit "0 ms"
+    const flatSvg = barChartSvg([
+      { label: "Fast", valueMs: 0.005, kind: "wasm" },
+      { label: "Slow", valueMs: 56.12, kind: "js" },
+    ]);
+    expect(flatSvg).toContain(">10 µs<");
+    expect(flatSvg).toContain(">100 µs<");
+    expect(flatSvg).not.toContain(">0 ms<");
+  });
+
+  it("unified public/data/catalog.json reconciles 1-to-1 with all 48 playground benchmarks plus 11 planned workloads", () => {
+    const catalog = JSON.parse(readFileSync(join(REPO_ROOT, "public/data/catalog.json"), "utf8"));
+    const pgSrc = readFileSync(join(REPO_ROOT, "public/playground.js"), "utf8");
+    const pgBlock = pgSrc.match(/const PLAYGROUND_WORKLOADS = \[([\s\S]*?)\n\];/)?.[1] ?? "";
+    const pgSlugs = [...pgBlock.matchAll(/slug:\s*"([^"]+)"/g)].map((m) => m[1]);
+
+    expect(catalog.summary).toEqual({
+      total: 59,
+      runnable: 48,
+      planned: 11,
+      withMultilang: 45,
+      withRealDom: 11,
+    });
+    expect(catalog.entries.length).toBe(59);
+
+    const runnableSlugs = catalog.entries
+      .filter((e: { status: string }) => e.status === "runnable")
+      .map((e: { slug: string }) => e.slug);
+    expect(runnableSlugs).toEqual(pgSlugs);
+
+    for (const entry of catalog.entries) {
+      if (entry.status === "runnable") {
+        expect(typeof entry.route).toBe("string");
+        expect(entry.route.startsWith("/benchmarks/")).toBe(true);
+      }
+    }
   });
 });

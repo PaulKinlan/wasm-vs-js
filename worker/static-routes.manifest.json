@@ -7363,6 +7363,11 @@
       "application/json; charset=utf-8"
     ],
     [
+      "/data/catalog.json",
+      "public/data/catalog.json",
+      "application/json; charset=utf-8"
+    ],
+    [
       "/data/coverage.v1.json",
       "public/data/coverage.v1.json",
       "application/json; charset=utf-8"

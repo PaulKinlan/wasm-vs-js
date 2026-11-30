@@ -26,10 +26,9 @@ Track A and Track B are always reported separately.
 
 ## Suite inventory
 
-- **48 runnable browser benchmarks (`/`)**: all 48 run unattended in the interactive playground, including a 6-workload Quick Tour (~15s).
+- **59 workloads in one unified catalog (`/benchmarks/`)**: **48 runnable browser benchmarks** (matching the homepage playground one-to-one) and **11 planned workloads** waiting on fixtures or implementations.
 - **45 multi-language kernel manifests**: side-by-side JS, WAT, C, C++, Rust, AssemblyScript, and Dart/WasmGC binaries (**343 unique `.wasm` files**).
 - **11 real-DOM iframe stages**: TodoMVC, virtualized data grid, virtual DOM diff/patch, DOM tactics grid, WasmGC document editor, keyed list mutation, nested tree mutation, table sort/filter/pagination, dependent form validation, virtualized scrolling, and DOM grid movement.
-- **38 v1 catalog specs & 20 v2 proposals (`/benchmarks/`)**: documented specs with oracle definitions, license metadata, and direct links to source files.
 - **Live browser runs vs. reference CLI snapshot**: the playground defaults to live runs in your current browser tab; an optional Data source toggle loads offline V8 CLI numbers captured on Apple M4 Pro (`/data/reference-snapshot.v1.json`) without mixing them into browser results.
 
 ## Cloudflare Workers architecture
@@ -37,8 +36,8 @@ Track A and Track B are always reported separately.
 The site runs on **Cloudflare Workers** (`wrangler.jsonc`, entrypoint `worker/index.ts`, `nodejs_compat`) with two bindings:
 
 1. **Workers Static Assets (`ASSETS`, `run_worker_first: true`):**
-   - `worker/scripts/build-cf-assets.mjs` reads the closed route allowlist (`worker/static-routes.manifest.json`), validates file existence and Cloudflare size caps, and stages **1,339 deduplicated files** into `dist/assets/_files/`.
-   - Emits `worker/generated/static-routes.ts` mapping **1,651 exact public routes** to staged paths and exact `Content-Type` headers (`application/wasm`, `model/gltf+json`, `application/vnd.tcpdump.pcap`, `application/schema+json`, etc.).
+   - `worker/scripts/build-cf-assets.mjs` reads the closed route allowlist (`worker/static-routes.manifest.json`), validates file existence and Cloudflare size caps, and stages **1,340 deduplicated files** into `dist/assets/_files/`.
+   - Emits `worker/generated/static-routes.ts` mapping **1,652 exact public routes** to staged paths and exact `Content-Type` headers (`application/wasm`, `model/gltf+json`, `application/vnd.tcpdump.pcap`, `application/schema+json`, etc.).
    - Unlisted routes, `/_files/*` probes, and path-traversal attempts return `404`.
    - At build time, `build-cf-assets.mjs` verifies the SHA-256 digest of `public/artifacts/sqlite-notebook/runtime-manifest.json` and every referenced runtime file, publishing the trust root at `/assets/sqlite-notebook/runtime-trust-root.json`.
    - Every response sets COOP/COEP cross-origin isolation and strict CSP (`no 'unsafe-inline'`, permits `'wasm-unsafe-eval'` and `blob:` workers).
@@ -55,14 +54,14 @@ The site runs on **Cloudflare Workers** (`wrangler.jsonc`, entrypoint `worker/in
 | Route | Method | Description |
 | --- | --- | --- |
 | `/` | `GET` | Interactive benchmark playground (48 benchmarks, Quick Tour, live vs. reference CLI toggle) |
-| `/benchmarks/` | `GET` | 38 v1 workload specs, 20 v2 proposals, and demo index |
+| `/benchmarks/` | `GET` | Unified benchmark catalog (48 runnable benchmarks, 11 planned workloads) |
 | `/benchmarks/track-b/` | `GET` | Track A vs. Track B optimization table |
 | `/methodology/` | `GET` | Measurement scopes, worker lifecycle notes, and fairness rules |
 | `/coverage/` | `GET` | Language, scope, and build provenance coverage matrix |
 | `/results/` | `GET` | Results Explorer reading `/v1/runs` and `/v1/summaries` from D1 |
 | `/experiments/` | `GET` | Repeated cold/warm Chrome launch protocol (`m1-chrome-sum-u32-v1`) |
 | `/evidence/` | `GET` | Commit-pinned source and build verification manifests |
-| `/evidence/v2-proposals/` | `GET` | Commit-pinned audio v2 validation records |
+| `/evidence/v2-proposals/` | `GET` | Commit-pinned audio validation records |
 | `/assets/sqlite-notebook/runtime-trust-root.json` | `GET`, `HEAD` | Build-verified SHA-256 trust root for the SQLite notebook runtime |
 | `/healthz` | `GET` | Service health and pinned baseline commit |
 | `/api/summary` | `GET` | Read-only baseline summary (`claimStatus: "no-runs"`, `runCount: 0`) |
@@ -117,7 +116,7 @@ npm run deploy
 
 - [Plan](PLAN.md) and [task graph](TASKS.md)
 - [Cloudflare Workers deployment guide](docs/public-deployment.md)
-- [v1 workload catalog](catalog/workloads.v1.json) and [schema](schemas/workload-catalog.schema.json)
+- [Unified benchmark catalog](public/data/catalog.json) and [schema](schemas/workload-catalog.schema.json)
 - [Run record schema](schemas/run.schema.json) and [benchmark schema](schemas/benchmark.schema.json)
 - [WebAssembly build and equivalence guide](docs/wasm-build-and-equivalence.md)
 - [Worker lifecycle audit](docs/worker-lifecycle-audit.md) and [SIMD128 reference log](docs/autoresearch-log.md)

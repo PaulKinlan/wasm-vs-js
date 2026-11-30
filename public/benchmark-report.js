@@ -104,6 +104,34 @@ function spreadLabelYs(items, minGap, minY, maxY) {
   return out;
 }
 
+function fmtAxisTick(t, useLog, max) {
+  if (t === 0) return "0";
+  if (useLog) {
+    if (t < 0.001) return `${Math.round(t * 1e6)} ns`;
+    if (t < 1) {
+      const us = t * 1000;
+      return `${us >= 10 || Math.abs(us - Math.round(us)) < 0.05 ? Math.round(us) : us.toFixed(1)} µs`;
+    }
+    return `${t >= 10 || Math.abs(t - Math.round(t)) < 0.05 ? Math.round(t) : t.toFixed(1)} ms`;
+  }
+  return fmtMs(t, max < 0.1 ? 3 : max < 1 ? 2 : max < 10 ? 1 : 0);
+}
+
+function logAxisTicks(logMin, max) {
+  const out = [];
+  for (let t = logMin; t <= max * 1.0001; t *= 10) out.push(t);
+  const last = out[out.length - 1];
+  if (last && max > last && Math.log10(max) - Math.log10(last) >= 0.22) {
+    out.push(max);
+  }
+  return out;
+}
+
+function truncateLabel(str, maxChars) {
+  const s = String(str ?? "");
+  return s.length > maxChars ? `${s.slice(0, maxChars - 1).trimEnd()}…` : s;
+}
+
 export function barChartSvg(rows, { title = "", caption = "", scale = "auto" } = {}) {
   const usable = rows.filter((r) => typeof r.valueMs === "number" && Number.isFinite(r.valueMs));
   if (usable.length === 0) return "";
@@ -115,7 +143,7 @@ export function barChartSvg(rows, { title = "", caption = "", scale = "auto" } =
   const logMin = useLog ? 10 ** Math.floor(Math.log10(rawMin)) : 0;
   const rowH = 24;
   const maxLabelChars = Math.max(...rows.map((r) => String(r.label ?? "").length), 12);
-  const labelW = Math.min(220, Math.max(148, Math.round(maxLabelChars * 6.8 + 18)));
+  const labelW = Math.min(260, Math.max(156, Math.round(maxLabelChars * 7.2 + 24)));
   const valueW = 86;
   const padTop = 20;
   const padBottom = 24;
@@ -125,25 +153,18 @@ export function barChartSvg(rows, { title = "", caption = "", scale = "auto" } =
   const x = (v) => {
     if (!useLog) return labelW + (v / max) * plotW;
     const clamped = Math.max(v, logMin);
-    const span = Math.log10(max) - Math.log10(logMin);
+    const span = Math.max(1e-9, Math.log10(max) - Math.log10(logMin));
     return labelW + ((Math.log10(clamped) - Math.log10(logMin)) / span) * plotW;
   };
 
-  const ticks = useLog
-    ? (() => {
-      const out = [];
-      for (let t = logMin; t <= max * 1.0001; t *= 10) out.push(t);
-      if (out[out.length - 1] < max) out.push(max);
-      return out;
-    })()
-    : axisTicks(max);
+  const ticks = useLog ? logAxisTicks(logMin, max) : axisTicks(max);
 
   const grid = ticks.map((t) =>
     `<line class="wvj-grid" x1="${x(t).toFixed(1)}" y1="${padTop - 8}" ` +
     `x2="${x(t).toFixed(1)}" y2="${padTop + rows.length * rowH}"/>` +
     `<text class="wvj-axis-label" x="${x(t).toFixed(1)}" ` +
     `y="${padTop + rows.length * rowH + 16}" text-anchor="middle">${
-      t === 0 ? "0" : fmtMs(t, max < 0.1 ? 3 : max < 1 ? 2 : max < 10 ? 1 : 0)
+      fmtAxisTick(t, useLog, max)
     }</text>`
   ).join("");
 
@@ -192,6 +213,138 @@ export function barChartSvg(rows, { title = "", caption = "", scale = "auto" } =
     `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${
       esc(title || "bar chart")
     }" preserveAspectRatio="xMinYMin meet">${grid}${bars}</svg>` +
+    (fullCaption ? `<p class="wvj-chart-caption">${esc(fullCaption)}</p>` : "") +
+    `</figure>`;
+}
+
+/**
+ * Grouped paired horizontal bar chart: visually pairs two bars per workload
+ * with alternating row shading, horizontal dividers between workloads, a single
+ * unrepeated workload title per pair, and an explicit legend.
+ *
+ * @param {{ title: string, subtitle?: string,
+ *           bars: { tag: string, label: string, valueMs: number|null, kind?: string }[] }[]} groups
+ * @param {{ title?: string, caption?: string, scale?: "auto"|"linear"|"log",
+ *           legend?: { label: string, kind: string }[] }} [opts]
+ */
+export function groupedBarChartSvg(
+  groups,
+  { title = "", caption = "", scale = "auto", legend = [] } = {},
+) {
+  const allBars = groups.flatMap((g) => g.bars ?? []);
+  const usable = allBars.filter((b) => typeof b.valueMs === "number" && Number.isFinite(b.valueMs));
+  if (groups.length === 0 || usable.length === 0) return "";
+
+  const rawMax = Math.max(...usable.map((b) => b.valueMs));
+  const rawMin = Math.min(...usable.map((b) => b.valueMs));
+  const useLog = scale === "log" ||
+    (scale === "auto" && rawMin > 0 && rawMax / rawMin >= 25);
+  const max = useLog ? rawMax : niceMax(rawMax);
+  const logMin = useLog ? 10 ** Math.floor(Math.log10(rawMin)) : 0;
+
+  const barH = 12;
+  const barGap = 4;
+  const groupPadY = 10;
+  const maxBarsPerGroup = Math.max(...groups.map((g) => (g.bars?.length ?? 0)), 2);
+  const groupH = groupPadY * 2 + maxBarsPerGroup * barH + Math.max(0, maxBarsPerGroup - 1) * barGap;
+
+  const labelW = 204;
+  const plotW = 280;
+  const valueW = 126;
+  const padTop = 8;
+  const padBottom = 26;
+  const width = labelW + plotW + valueW;
+  const plotBottom = padTop + groups.length * groupH;
+  const height = plotBottom + padBottom;
+
+  const x = (v) => {
+    if (!useLog) return labelW + (v / max) * plotW;
+    const clamped = Math.max(v, logMin);
+    const span = Math.max(1e-9, Math.log10(max) - Math.log10(logMin));
+    return labelW + ((Math.log10(clamped) - Math.log10(logMin)) / span) * plotW;
+  };
+
+  const ticks = useLog ? logAxisTicks(logMin, max) : axisTicks(max);
+
+  const bands = groups.map((_g, gi) => {
+    const gy = padTop + gi * groupH;
+    const zebra = gi % 2 === 1
+      ? `<rect class="wvj-group-band" x="0" y="${gy}" width="${width}" height="${groupH}" rx="4"/>`
+      : "";
+    const sep = gi > 0
+      ? `<line class="wvj-group-sep" x1="4" y1="${gy}" x2="${width - 4}" y2="${gy}"/>`
+      : "";
+    return zebra + sep;
+  }).join("");
+
+  const grid = ticks.map((t) =>
+    `<line class="wvj-grid" x1="${x(t).toFixed(1)}" y1="${padTop}" ` +
+    `x2="${x(t).toFixed(1)}" y2="${plotBottom}"/>` +
+    `<text class="wvj-axis-label" x="${x(t).toFixed(1)}" ` +
+    `y="${plotBottom + 16}" text-anchor="middle">${fmtAxisTick(t, useLog, max)}</text>`
+  ).join("");
+
+  const spine =
+    `<line class="wvj-axis-spine" x1="${labelW}" y1="${padTop}" x2="${labelW}" y2="${plotBottom}"/>`;
+
+  const body = groups.map((g, gi) => {
+    const gy = padTop + gi * groupH;
+    const titleY = gy + groupPadY + barH / 2;
+    const subY = gy + groupPadY + barH + barGap + barH / 2;
+    const titleEl = `<text class="wvj-group-title" x="${labelW - 12}" y="${titleY}" ` +
+      `text-anchor="end" dominant-baseline="middle"><title>${esc(g.title)}</title>${
+        esc(truncateLabel(g.title, 24))
+      }</text>`;
+    const subEl = g.subtitle
+      ? `<text class="wvj-group-sub" x="${labelW - 12}" y="${subY}" ` +
+        `text-anchor="end" dominant-baseline="middle">${esc(truncateLabel(g.subtitle, 28))}</text>`
+      : "";
+
+    const barsSvg = (g.bars ?? []).map((b, bi) => {
+      const by = gy + groupPadY + bi * (barH + barGap);
+      const cy = by + barH / 2;
+      if (typeof b.valueMs !== "number" || !Number.isFinite(b.valueMs)) {
+        return `<text class="wvj-bar-value wvj-absent" x="${labelW + 6}" y="${cy}" ` +
+          `dominant-baseline="middle">not measured</text>`;
+      }
+      const w = Math.max(2, x(b.valueMs) - labelW);
+      const kind = b.kind ? ` wvj-bar-${b.kind}` : "";
+      const tagSpan = b.tag ? `<tspan class="wvj-bar-tag"> · ${esc(b.tag)}</tspan>` : "";
+      return `<rect class="wvj-bar${kind}" x="${labelW}" y="${by}" width="${
+        w.toFixed(1)
+      }" height="${barH}" rx="2"><title>${esc(g.title)} (${esc(b.label)}): ${
+        fmtMs(b.valueMs)
+      }</title></rect>` +
+        `<text class="wvj-bar-value" x="${(labelW + plotW + 10).toFixed(1)}" y="${
+          (cy + 4).toFixed(1)
+        }">${fmtMs(b.valueMs)}${tagSpan}</text>`;
+    }).join("");
+
+    return `<g class="wvj-bar-group">${titleEl}${subEl}${barsSvg}</g>`;
+  }).join("");
+
+  const legendHtml = legend.length > 0
+    ? `<div class="wvj-chart-legend" role="list" aria-label="Series legend">${
+      legend.map((item) =>
+        `<span class="wvj-legend-item" role="listitem"><span class="wvj-legend-swatch wvj-swatch-${
+          esc(item.kind)
+        }" aria-hidden="true"></span>${esc(item.label)}</span>`
+      ).join("")
+    }</div>`
+    : "";
+
+  const scaleNote = useLog
+    ? "Logarithmic axis: the fastest and slowest engines here differ by more than 25x, " +
+      "which a linear axis renders as one long bar and several stubs."
+    : "";
+  const fullCaption = [caption, scaleNote].filter(Boolean).join(" ");
+
+  return `<figure class="wvj-chart wvj-chart-grouped">` +
+    (title ? `<figcaption class="wvj-chart-title">${esc(title)}</figcaption>` : "") +
+    legendHtml +
+    `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${
+      esc(title || "paired bar chart")
+    }" preserveAspectRatio="xMinYMin meet">${bands}${grid}${spine}${body}</svg>` +
     (fullCaption ? `<p class="wvj-chart-caption">${esc(fullCaption)}</p>` : "") +
     `</figure>`;
 }
