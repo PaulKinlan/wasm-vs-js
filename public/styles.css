@@ -1275,22 +1275,36 @@ html.js .js-only[hidden] {
   background: #1d4ed8;
 }
 
-.results-table {
+.results-table,
+.mlr-table {
   width: 100%;
   border-collapse: collapse;
-  margin: 1rem 0;
+  margin: 0;
+  font-size: 0.88rem;
 }
 .results-table th,
-.results-table td {
-  padding: 0.65rem 0.85rem;
+.results-table td,
+.mlr-table th,
+.mlr-table td {
+  padding: 0.55rem 0.7rem;
   border: 1px solid var(--rule);
   text-align: left;
+  vertical-align: top;
 }
-.results-table th {
+.results-table th,
+.mlr-table th.mlr-th-header {
   background: var(--surface);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
+}
+.results-table small,
+.mlr-table small {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.results-table .wvj-digest {
+  white-space: nowrap;
 }
 
 /* Results Explorer */
@@ -1470,7 +1484,7 @@ html.js .js-only[hidden] {
   border-radius: 0.25rem;
 }
 
-.detail-grid:not(.perf-reporting .detail-grid) {
+.detail-grid:not(#perf-reporting):not(#multilang-reporting):not(.perf-reporting .detail-grid) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 1rem;
@@ -1531,7 +1545,7 @@ dialog.run-detail-dialog::backdrop {
 }
 
 .demo-panel,
-.detail-grid > section,
+.detail-grid:not(#perf-reporting):not(#multilang-reporting) > section,
 .detail-cards > section {
   border: 1px solid var(--rule);
   background: var(--raised);
@@ -1630,8 +1644,50 @@ dialog.run-detail-dialog::backdrop {
   color: var(--muted);
 }
 
+#perf-reporting,
+#perf-reporting.detail-grid,
+#multilang-reporting,
+#multilang-reporting.detail-grid,
 .perf-reporting {
-  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+  min-width: 0;
+  width: 100%;
+}
+#perf-reporting[hidden],
+#multilang-reporting[hidden],
+.perf-reporting[hidden] {
+  display: none;
+}
+#perf-reporting > *,
+#multilang-reporting > *,
+.perf-reporting > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.unified-explorer {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  width: 100%;
+}
+.unified-explorer > h2 {
+  margin: 0.5rem 0 0;
+}
+.stage-result {
+  border: 1px solid var(--rule);
+  background: var(--raised);
+  border-radius: 4px;
+  padding: 1.15rem 1.25rem;
+  min-width: 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.stage-result > h3 {
+  margin-top: 0;
 }
 
 .perf-reporting .detail-grid {
@@ -1702,7 +1758,6 @@ dialog.run-detail-dialog::backdrop {
 }
 .wvj-chart-cell .wvj-chart {
   margin: 0;
-  height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -1713,7 +1768,54 @@ dialog.run-detail-dialog::backdrop {
   background: var(--raised);
   border-radius: 4px;
   overflow-x: auto;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
+.wvj-scatter-dot {
+  fill: var(--raised);
+  stroke-width: 2.25;
+}
+.wvj-scatter-num {
+  font-size: 9.5px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  fill: var(--ink);
+  pointer-events: none;
+}
+.wvj-scatter-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0.65rem 0 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.wvj-scatter-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.wvj-scatter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--raised);
+  flex: none;
+}
+.wvj-scatter-badge-0 { color: var(--series-0); }
+.wvj-scatter-badge-1 { color: var(--series-1); }
+.wvj-scatter-badge-2 { color: var(--series-2); }
+.wvj-scatter-badge-3 { color: var(--series-3); }
+.wvj-scatter-badge-4 { color: var(--series-4); }
+.wvj-scatter-badge-5 { color: var(--series-5); }
+.wvj-scatter-badge-6 { color: var(--series-6); }
 .wvj-chart svg {
   display: block;
   max-width: 38rem;
@@ -2701,4 +2803,31 @@ button[type="button"].btn-run-autoresearch {
 .badge-info {
   background: #1976d2;
   color: #fff;
+}
+
+@media print {
+  .wvj-chart-grid {
+    grid-template-columns: 1fr;
+  }
+  .wvj-chart,
+  .decision-panel,
+  .decision-card,
+  .scope-head,
+  .stage-result {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .table-wrap {
+    overflow-x: visible;
+  }
+  .results-table,
+  .mlr-table {
+    font-size: 0.78rem;
+  }
+  .results-table th,
+  .results-table td,
+  .mlr-table th,
+  .mlr-table td {
+    padding: 0.35rem 0.45rem;
+  }
 }

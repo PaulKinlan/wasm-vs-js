@@ -1010,11 +1010,11 @@ function firstUseRowsHtml(jsStats, wasmStats) {
       <caption>First use: one task on a freshly spawned worker, everything counted</caption>
       <thead><tr>
         <th scope="col">Engine</th>
-        <th scope="col">First task, end to end</th>
-        <th scope="col">of which network</th>
-        <th scope="col">Wire bytes</th>
-        <th scope="col">Decoded bytes</th>
-        <th scope="col">Requests</th>
+        <th scope="col" class="num">First task</th>
+        <th scope="col" class="num">Network</th>
+        <th scope="col" class="num">Wire</th>
+        <th scope="col" class="num">Decoded</th>
+        <th scope="col" class="num">Requests</th>
       </tr></thead>
       <tbody>${body}</tbody>
     </table>
@@ -1104,13 +1104,21 @@ function renderPerformanceReport(container, jsStats, wasmStats, catalogSpec = nu
   if (rows.kernel.some((r) => r.summary)) available.push("kernel");
   if (rows.pipeline.some((r) => r.summary)) available.push("pipeline");
 
-  container.innerHTML = scopeLegendHtml(available) +
-    methodNoteHtml(jsStats, wasmStats, catalogSpec) +
-    firstUseRowsHtml(jsStats, wasmStats) +
+  container.innerHTML = `<section class="scope-block" data-scope="delivery">
+    <div class="scope-head">
+      <h3 class="scope-title">Delivery, Cold First Use &amp; Worker Notes</h3>
+      <p class="scope-question">What did loading, compiling, and executing the first worker task cost over the network?</p>
+    </div>
+    ${scopeLegendHtml(available)}
+    ${methodNoteHtml(jsStats, wasmStats, catalogSpec)}
+    ${firstUseRowsHtml(jsStats, wasmStats)}
+    ${
     deliveryTableHtml([
       { label: "JavaScript", entries: jsStats?.firstUse?.entries ?? [] },
       { label: "WebAssembly", entries: wasmStats?.firstUse?.entries ?? [] },
-    ]);
+    ])
+  }
+  </section>`;
   container.hidden = false;
 }
 
@@ -1555,29 +1563,29 @@ async function runComposedStages(
             ? `${(jsStats.warmMedianMs / stats.warmMedianMs).toFixed(2)}×`
             : "—");
         const phaseCols = hasPhases
-          ? `<td class="mlr-th">${fmtPhase(stats.phases?.computeMs)}</td>` +
-            `<td class="mlr-th">${fmtPhase(stats.phases?.domApplyMs)}</td>` +
-            `<td class="mlr-th">${fmtPhase(stats.phases?.layoutMs)}</td>`
+          ? `<td class="num"><span class="wvj-nowrap">${fmtPhase(stats.phases?.computeMs)}</span></td>` +
+            `<td class="num"><span class="wvj-nowrap">${fmtPhase(stats.phases?.domApplyMs)}</span></td>` +
+            `<td class="num"><span class="wvj-nowrap">${fmtPhase(stats.phases?.layoutMs)}</span></td>`
           : "";
         rows.push(
-          `<tr><td class="mlr-th"><strong>${label} (real DOM)</strong></td>` +
-            `<td class="mlr-th">${stats.coldMs.toFixed(2)} ms</td>` +
-            `<td class="mlr-th">${stats.warmMedianMs.toFixed(2)} ms</td>` +
+          `<tr><th scope="row">${label} (real DOM)</th>` +
+            `<td class="num"><span class="wvj-nowrap">${stats.coldMs.toFixed(2)} ms</span></td>` +
+            `<td class="num"><span class="wvj-nowrap">${stats.warmMedianMs.toFixed(2)} ms</span></td>` +
             phaseCols +
-            `<td class="mlr-th">${stats.minMs.toFixed(2)} ms / ${stats.maxMs.toFixed(2)} ms</td>` +
-            `<td class="mlr-th"><strong>${ratio}</strong></td></tr>`,
+            `<td class="num"><span class="wvj-nowrap">${stats.minMs.toFixed(2)}–${stats.maxMs.toFixed(2)} ms</span></td>` +
+            `<td class="num"><strong>${ratio}</strong></td></tr>`,
         );
       }
       if (rows.length > 0) {
         const tableWrap = document.createElement("div");
         tableWrap.className = "table-wrap";
         const t = document.createElement("table");
-        t.className = "mlr-table";
+        t.className = "results-table";
         const phaseHeaders = hasPhases
-          ? "<th class='mlr-th mlr-th-header'>Compute</th><th class='mlr-th mlr-th-header'>DOM Apply</th><th class='mlr-th mlr-th-header'>Layout</th>"
+          ? "<th scope='col' class='num'>Compute</th><th scope='col' class='num'>DOM Apply</th><th scope='col' class='num'>Layout</th>"
           : "";
         t.innerHTML =
-          `<thead><tr><th class='mlr-th mlr-th-header'>Engine</th><th class='mlr-th mlr-th-header'>1st Run (Cold)</th><th class='mlr-th mlr-th-header'>Median (Warm)</th>${phaseHeaders}<th class='mlr-th mlr-th-header'>Min / Max</th><th class='mlr-th mlr-th-header'>Speedup</th></tr></thead><tbody>` +
+          `<thead><tr><th scope='col'>Engine</th><th scope='col' class='num'>Cold 1st</th><th scope='col' class='num'>Median</th>${phaseHeaders}<th scope='col' class='num'>Min–Max</th><th scope='col' class='num'>Speedup</th></tr></thead><tbody>` +
           rows.join("") + "</tbody>";
         tableWrap.appendChild(t);
         domBox.appendChild(tableWrap);
@@ -2811,6 +2819,12 @@ function ensureSiteNavigationAndBreadcrumb(spec, workloadSlug) {
     ensureLink("/benchmarks/track-b/", "Track B", anchor);
     ensureLink("/coverage/", "Coverage", anchor);
     ensureLink("/results/", "Results", anchor);
+    // Remove legacy "data v1" badge on frozen benchmark pages so every page shares one unified nav.
+    masthead.querySelectorAll("strong").forEach((el) => {
+      if (/^data\s+v1$/i.test((el.textContent || "").trim())) {
+        el.remove();
+      }
+    });
   }
 
   const mainEl = document.querySelector("main");

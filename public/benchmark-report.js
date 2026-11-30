@@ -396,7 +396,7 @@ export function amortizationChartSvg(series, {
   const maxY = niceMax(
     Math.max(...usable.map((s) => amortizedTotalMs(s.deliveryMs, s.perMs, n) ?? 0)),
   );
-  const padL = 58, padR = 114, padT = 18, padB = 34;
+  const padL = 58, padR = 128, padT = 18, padB = 34;
   const plotW = 320, plotH = 165;
   const width = padL + plotW + padR;
   const height = padT + plotH + padB;
@@ -491,7 +491,7 @@ export function trajectoryChartSvg(series, { title = "", caption = "" } = {}) {
   const rawMax = Math.max(...allVals);
   const maxY = niceMax(rawMax);
 
-  const padL = 58, padR = 114, padT = 18, padB = 34;
+  const padL = 58, padR = 128, padT = 18, padB = 34;
   const plotW = 320, plotH = 165;
   const width = padL + plotW + padR;
   const height = padT + plotH + padB;
@@ -571,8 +571,8 @@ export function sizeVsSpeedChartSvg(rows, { title = "", caption = "" } = {}) {
   const logMax = Math.max(10, 10 ** Math.ceil(Math.log10(maxBytes)));
   const logSpan = Math.max(1, Math.log10(logMax) - Math.log10(logMin));
 
-  const padL = 58, padR = 96, padT = 18, padB = 34;
-  const plotW = 340, plotH = 165;
+  const padL = 58, padR = 36, padT = 20, padB = 36;
+  const plotW = 396, plotH = 172;
   const width = padL + plotW + padR;
   const height = padT + plotH + padB;
 
@@ -605,29 +605,57 @@ export function sizeVsSpeedChartSvg(rows, { title = "", caption = "" } = {}) {
     );
   }
 
-  const placedLabels = [];
+  // Plot an exact anchor dot at (cx, cy) and place a numbered badge nearby with
+  // a subtle leader line whenever compilers cluster, so true Y/X coordinates
+  // stay exact while numbered badges never collide.
+  const placedBadges = [];
   const points = usable.map((r, idx) => {
     const cxNum = px(r.bytes);
     const cyNum = py(r.valueMs);
-    let lx = cxNum + 8;
-    let ly = cyNum - 4;
-    for (const prev of placedLabels) {
-      if (Math.abs(prev.x - lx) < 76 && Math.abs(prev.y - ly) < 13) {
-        ly = prev.y + 13;
-      }
+    let bx = cxNum;
+    let by = cyNum;
+    let shifted = false;
+    for (let step = 0; step < 8; step++) {
+      const collides = placedBadges.some((p) => {
+        const dx = bx - p.x;
+        const dy = by - p.y;
+        return dx * dx + dy * dy < 17 * 17;
+      });
+      if (!collides) break;
+      shifted = true;
+      bx = Math.min(padL + plotW - 9, bx + 15);
+      by = Math.max(padT + 9, by - 11);
     }
-    ly = Math.max(padT + 10, Math.min(padT + plotH - 4, ly));
-    placedLabels.push({ x: lx, y: ly });
-    const cls = `wvj-series-text-${idx % 7}`;
-    return `<g class="wvj-scatter-point">` +
-      `<circle cx="${cxNum.toFixed(1)}" cy="${cyNum.toFixed(1)}" r="5" class="wvj-crossing"><title>${esc(r.label)}: ${
-        fmtBytes(r.bytes)
-      }, ${fmtMs(r.valueMs)}</title></circle>` +
-      `<text class="wvj-series-label ${cls}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${
-        esc(r.label)
-      }</text>` +
+    placedBadges.push({ x: bx, y: by });
+    const seriesIdx = idx % 7;
+    const leader = shifted
+      ? `<line class="wvj-grid" x1="${cxNum.toFixed(1)}" y1="${cyNum.toFixed(1)}" x2="${
+        bx.toFixed(1)
+      }" y2="${by.toFixed(1)}"/><circle cx="${cxNum.toFixed(1)}" cy="${
+        cyNum.toFixed(1)
+      }" r="3" class="wvj-scatter-dot wvj-series-${seriesIdx}"/>`
+      : "";
+    return `<g class="wvj-scatter-point">${leader}` +
+      `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="8" class="wvj-scatter-dot wvj-series-${seriesIdx}"><title>${
+        idx + 1
+      }. ${esc(r.label)}: ${fmtBytes(r.bytes)}, ${fmtMs(r.valueMs)}</title></circle>` +
+      `<text class="wvj-scatter-num" x="${bx.toFixed(1)}" y="${
+        (by + 0.5).toFixed(1)
+      }" text-anchor="middle" dominant-baseline="middle">${idx + 1}</text>` +
       `</g>`;
   }).join("");
+
+  const legendHtml = `<div class="wvj-scatter-legend" role="list" aria-label="Engine size and speed legend">${
+    usable.map((r, idx) =>
+      `<span class="wvj-scatter-legend-item" role="listitem">` +
+      `<span class="wvj-scatter-badge wvj-scatter-badge-${idx % 7}" aria-hidden="true">${
+        idx + 1
+      }</span>` +
+      `<span><strong>${esc(r.label)}</strong> (${fmtBytes(r.bytes)} · ${
+        fmtMs(r.valueMs)
+      })</span></span>`
+    ).join("")
+  }</div>`;
 
   return `<figure class="wvj-chart wvj-chart-wide">` +
     (title ? `<figcaption class="wvj-chart-title">${esc(title)}</figcaption>` : "") +
@@ -639,6 +667,7 @@ export function sizeVsSpeedChartSvg(rows, { title = "", caption = "" } = {}) {
       height - 6
     }" text-anchor="middle">binary payload footprint (log bytes)</text>` +
     `</svg>` +
+    legendHtml +
     (caption ? `<p class="wvj-chart-caption">${esc(caption)}</p>` : "") +
     `</figure>`;
 }
@@ -745,7 +774,7 @@ export function scopeTableHtml({ scopeId, rows, baselineLabel = "JavaScript", it
       ? `<br><small class="muted">reassociated ≤ ${esc(String(r.declaredTolerance))}</small>`
       : "";
     const outCell = r.outputDigest
-      ? `<code${outTitle}>${esc(outLabel)}</code>${tolNote}`
+      ? `<code class="wvj-digest"${outTitle}>${esc(outLabel)}</code>${tolNote}`
       : (tolNote ? `<span class="muted">within tol</span>${tolNote}` : "—");
     const binCell = r.bytes
       ? (r.binaryUrl
@@ -753,22 +782,24 @@ export function scopeTableHtml({ scopeId, rows, baselineLabel = "JavaScript", it
           esc(r.binaryUrl.startsWith("/") ? r.binaryUrl : "/" + r.binaryUrl)
         }" target="_blank" rel="noopener">${fmtBytes(r.bytes)}</a>`
         : fmtBytes(r.bytes))
+      : "";
+    const spreadCell = s
+      ? `<span class="wvj-nowrap">${fmtMs(s.minMs)}–${fmtMs(s.maxMs)}</span><br><small class="muted">p90 ${
+        fmtMs(s.p90Ms)
+      } · MAD ${fmtMs(s.madMs)}</small>`
       : "—";
+    const srcParts = [binCell, src].filter(Boolean).join(" · ");
     return `<tr${r === baseline ? ' class="is-baseline"' : ""}>
       <th scope="row">${esc(r.label)}${
       r.note ? `<br><small class="muted">${esc(r.note)}</small>` : ""
     }</th>
-      <td>${src}${
+      <td class="num">${ciCell(s)}</td>
+      <td class="num">${ratioCell}</td>
+      <td class="num">${spreadCell}</td>
+      <td>${srcParts || "—"}${
       r.toolchain ? `<div><small><code>${esc(r.toolchain)}</code></small></div>` : ""
     }</td>
       <td>${outCell}</td>
-      <td class="num">${ciCell(s)}</td>
-      <td class="num">${s ? fmtMs(s.minMs) : "—"}</td>
-      <td class="num">${s ? fmtMs(s.p90Ms) : "—"}</td>
-      <td class="num">${s ? fmtMs(s.maxMs) : "—"}</td>
-      <td class="num">${s ? fmtMs(s.madMs) : "—"}</td>
-      <td class="num">${binCell}</td>
-      <td class="num">${ratioCell}</td>
     </tr>`;
   }).join("");
 
@@ -788,15 +819,11 @@ export function scopeTableHtml({ scopeId, rows, baselineLabel = "JavaScript", it
   }</caption>
         <thead><tr>
           <th scope="col">Engine</th>
-          <th scope="col">Source &amp; toolchain</th>
+          <th scope="col" class="num">Median (95% CI)</th>
+          <th scope="col" class="num">vs ${esc(baseline.label)}</th>
+          <th scope="col" class="num">Range (p90 / MAD)</th>
+          <th scope="col">Binary &amp; source</th>
           <th scope="col">Output</th>
-          <th scope="col">Median</th>
-          <th scope="col">Min</th>
-          <th scope="col">p90</th>
-          <th scope="col">Max</th>
-          <th scope="col">MAD</th>
-          <th scope="col">Binary</th>
-          <th scope="col">vs ${esc(baseline.label)}</th>
         </tr></thead>
         <tbody>${body}</tbody>
       </table>
@@ -899,7 +926,7 @@ export function trackBComparisonHtml({ trackARows = [], trackBRows = [], iterati
       ? `<br><small class="muted">reassociated <= ${esc(String(r.declaredTolerance))}</small>`
       : "";
     const outCell = r.outputDigest
-      ? `<code title="Verified output digest: ${esc(r.outputDigest)}">${esc(outLabel)}</code>${tolNote}`
+      ? `<code class="wvj-digest" title="Verified output digest: ${esc(r.outputDigest)}">${esc(outLabel)}</code>${tolNote}`
       : "—";
     const binCell = r.bytes
       ? (r.binaryUrl
@@ -907,27 +934,25 @@ export function trackBComparisonHtml({ trackARows = [], trackBRows = [], iterati
           esc(r.binaryUrl.startsWith("/") ? r.binaryUrl : "/" + r.binaryUrl)
         }" target="_blank" rel="noopener">${fmtBytes(r.bytes)}</a>`
         : fmtBytes(r.bytes))
-      : "—";
+      : "";
     const eqBadge = r.equivalence === "reassociated" ? "reassociated" : "bit-identical";
+    const tbSrcLine = [binCell, trackBSrc].filter(Boolean).join(" · ");
+    const baseName = r.baselineLabel ?? baseRow?.label ?? r.baseline ?? "Track A";
     return `<tr class="track-b-row">
       <th scope="row">
         ${esc(r.label)}
         <div><small class="muted">Track B (${esc(eqBadge)})</small></div>
         ${r.optimizationLog ? `<div><small class="muted">${esc(r.optimizationLog)}</small></div>` : ""}
       </th>
+      <td class="num">${baseRow?.summary ? fmtMs(baseRow.summary.p50Ms) : "—"}<br><small class="muted">${esc(baseName)}</small></td>
+      <td class="num">${ciCell(r.summary)}</td>
+      <td class="num">${ratioCell}</td>
       <td>
-        ${trackBSrc ? `<div>${trackBSrc}</div>` : ""}
+        ${tbSrcLine ? `<div><small><strong>Track B:</strong> ${tbSrcLine}</small></div>` : ""}
+        ${baseSrc ? `<div><small><strong>Track A:</strong> ${baseSrc}</small></div>` : ""}
         ${r.toolchain ? `<div><small><code>${esc(r.toolchain)}</code></small></div>` : ""}
       </td>
-      <td>
-        <strong>${esc(r.baselineLabel ?? baseRow?.label ?? r.baseline ?? "Track A")}</strong>
-        ${baseSrc ? `<div>${baseSrc}</div>` : ""}
-      </td>
       <td>${outCell}</td>
-      <td class="num">${baseRow?.summary ? fmtMs(baseRow.summary.p50Ms) : "—"}</td>
-      <td class="num">${ciCell(r.summary)}</td>
-      <td class="num">${binCell}</td>
-      <td class="num">${ratioCell}</td>
     </tr>`;
   }).join("");
 
@@ -951,13 +976,11 @@ export function trackBComparisonHtml({ trackARows = [], trackBRows = [], iterati
   }</caption>
         <thead><tr>
           <th scope="col">Track B Variant</th>
-          <th scope="col">Track B Source &amp; Toolchain</th>
-          <th scope="col">Track A Baseline Source</th>
+          <th scope="col" class="num">Track A Median</th>
+          <th scope="col" class="num">Track B Median</th>
+          <th scope="col" class="num">Gain vs Track A</th>
+          <th scope="col">Track B vs Track A Source</th>
           <th scope="col">Output</th>
-          <th scope="col">Track A Median</th>
-          <th scope="col">Track B Median</th>
-          <th scope="col">Binary</th>
-          <th scope="col">Gain vs Track A</th>
         </tr></thead>
         <tbody>${body}</tbody>
       </table>
@@ -997,8 +1020,8 @@ export function deliveryTableHtml(rows) {
       <caption>Delivery: every resource fetched inside the measured window</caption>
       <thead><tr>
         <th scope="col">Engine</th><th scope="col">Resource</th>
-        <th scope="col">Delivery</th><th scope="col">Wire bytes</th>
-        <th scope="col">Decoded</th><th scope="col">Fetch</th>
+        <th scope="col">Via</th><th scope="col" class="num">Wire</th>
+        <th scope="col" class="num">Decoded</th><th scope="col" class="num">Fetch</th>
       </tr></thead>
       <tbody>${body}</tbody>
     </table>

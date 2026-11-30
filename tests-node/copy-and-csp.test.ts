@@ -398,4 +398,57 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(pg).toContain("function getFastestTrackBWasm");
     expect(pg).toContain("Workload Execution: JS vs Fastest Track A vs Fastest Track B");
   });
+
+  it("keeps #perf-reporting single-column across all benchmark detail pages, renders collision-free scatter legends, and keeps tables compact", async () => {
+    const css = readFileSync(join(REPO_ROOT, "public/styles.css"), "utf8");
+    expect(css).toContain(
+      ".detail-grid:not(#perf-reporting):not(#multilang-reporting):not(.perf-reporting .detail-grid)",
+    );
+    expect(css).toMatch(/#perf-reporting,\s*#perf-reporting\.detail-grid[\s\S]*?flex-direction:\s*column/s);
+    expect(css).toContain("@media print");
+
+    const { sizeVsSpeedChartSvg, scopeTableHtml } = await import("/benchmark-report.js");
+    const { summarize } = await import("/measurement-model.js");
+    const scatterHtml = sizeVsSpeedChartSvg(
+      [
+        { label: "JavaScript", bytes: 8200, valueMs: 4.74, kind: "js" },
+        { label: "Raw WAT", bytes: 5100, valueMs: 0.14, kind: "wasm" },
+        { label: "C / Wasm", bytes: 5200, valueMs: 0.14, kind: "wasm" },
+        { label: "C++ / Wasm", bytes: 5300, valueMs: 0.15, kind: "wasm" },
+        { label: "AssemblyScript", bytes: 5400, valueMs: 0.20, kind: "wasm" },
+      ],
+      { title: "Payload footprint vs warm execution speed" },
+    );
+    expect(scatterHtml).toContain("wvj-scatter-dot");
+    expect(scatterHtml).toContain("wvj-scatter-num");
+    expect(scatterHtml).toContain("wvj-scatter-legend");
+    expect(scatterHtml).toContain("Raw WAT");
+    expect(scatterHtml).toContain("AssemblyScript");
+
+    const tableHtml = scopeTableHtml({
+      scopeId: "kernel",
+      rows: [
+        {
+          label: "JavaScript",
+          summary: summarize([4.7, 4.74, 4.8], { scope: "kernel", label: "JavaScript" }),
+          source: "/benchmarks/v1/text-gc-document-edit/workload.js",
+          outputDigest: "0x6acfb345",
+          bytes: 8200,
+        },
+        {
+          label: "Raw WAT",
+          summary: summarize([0.14, 0.14, 0.15], { scope: "kernel", label: "Raw WAT" }),
+          source: "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_edit_trace.wat",
+          outputDigest: "0x6acfb345",
+          bytes: 5100,
+        },
+      ],
+      baselineLabel: "JavaScript",
+      iterations: 3,
+    });
+    const thCount = (tableHtml.match(/<th scope="col"/g) ?? []).length;
+    expect(thCount).toBe(6);
+    expect(tableHtml).toContain("vs JavaScript");
+    expect(tableHtml).toContain('class="wvj-digest"');
+  });
 });

@@ -658,7 +658,7 @@ export function renderWarmWorkerScopeHtml(
   const outDigestShort = probeResult.oracleDigest.length > 18
     ? `${probeResult.oracleDigest.slice(0, 16)}…`
     : probeResult.oracleDigest;
-  const outCellHtml = `<code title="Verified pre-timing oracle digest: ${
+  const outCellHtml = `<code class="wvj-digest" title="Verified pre-timing oracle digest: ${
     esc(probeResult.oracleDigest)
   }">${esc(outDigestShort)}</code>`;
 
@@ -668,7 +668,7 @@ export function renderWarmWorkerScopeHtml(
         esc(probeResult.wasmBinaryUrl)
       }" target="_blank" rel="noopener">${fmtBytes(probeResult.wasmBytes)}</a>`
       : fmtBytes(probeResult.wasmBytes))
-    : "—";
+    : "";
 
   const wasmRatioCellHtml = roundTripRatio && roundTripRatio.status === "ok"
     ? `<strong>${fmtRatio(roundTripRatio)}</strong>${
@@ -686,48 +686,47 @@ export function renderWarmWorkerScopeHtml(
       fmtMs(probeResult.wasmInitMs)
     }`;
 
+  const fmtBreakdown = (inner, ipc, rt) => {
+    const line1 = inner ? `${fmtMs(inner.p50Ms)} compute` : "—";
+    const extras = [
+      ipc !== null ? `IPC ${fmtMs(ipc)}` : null,
+      rt ? `min–max ${fmtMs(rt.minMs)}–${fmtMs(rt.maxMs)}` : null,
+      rt ? `p90 ${fmtMs(rt.p90Ms)}` : null,
+    ].filter(Boolean).join(" · ");
+    return `<span class="wvj-nowrap">${line1}</span>${
+      extras ? `<br><small class="muted">${extras}</small>` : ""
+    }`;
+  };
+
+  const jsSrcCell = sourceLifecycleCellHtml(
+    probeResult.jsSource,
+    probeResult.jsGitHubUrl,
+    jsLifecycleNote,
+    "V8 JIT (warm module in reused worker)",
+  );
+  const wasmSrcCell = (wasmBinCellHtml ? `${wasmBinCellHtml} · ` : "") + sourceLifecycleCellHtml(
+    probeResult.wasmSource,
+    probeResult.wasmGitHubUrl,
+    wasmLifecycleNote,
+    `${probeResult.wasmToolchain} (cached instance)`,
+  );
+
   const rowsHtml = `
     <tr class="is-baseline">
       <th scope="row">${esc(probeResult.jsLabel)}</th>
-      <td>${
-    sourceLifecycleCellHtml(
-      probeResult.jsSource,
-      probeResult.jsGitHubUrl,
-      jsLifecycleNote,
-      "V8 JIT (warm module in reused worker)",
-    )
-  }</td>
-      <td>${outCellHtml}</td>
       <td class="num">${medianWithCiHtml(jsRoundTrip)}</td>
-      <td class="num">${jsInnerCompute ? fmtMs(jsInnerCompute.p50Ms) : "—"}</td>
-      <td class="num">${jsIpcDeltaMs !== null ? fmtMs(jsIpcDeltaMs) : "—"}</td>
-      <td class="num">${jsRoundTrip ? fmtMs(jsRoundTrip.minMs) : "—"}</td>
-      <td class="num">${jsRoundTrip ? fmtMs(jsRoundTrip.p90Ms) : "—"}</td>
-      <td class="num">${jsRoundTrip ? fmtMs(jsRoundTrip.maxMs) : "—"}</td>
-      <td class="num">${jsRoundTrip ? fmtMs(jsRoundTrip.madMs) : "—"}</td>
-      <td class="num">—</td>
       <td class="num">1.00× <small class="muted">(baseline)</small></td>
+      <td class="num">${fmtBreakdown(jsInnerCompute, jsIpcDeltaMs, jsRoundTrip)}</td>
+      <td>${jsSrcCell}</td>
+      <td>${outCellHtml}</td>
     </tr>
     <tr>
       <th scope="row">${esc(probeResult.wasmLabel)}</th>
-      <td>${
-    sourceLifecycleCellHtml(
-      probeResult.wasmSource,
-      probeResult.wasmGitHubUrl,
-      wasmLifecycleNote,
-      `${probeResult.wasmToolchain} (cached instance)`,
-    )
-  }</td>
-      <td>${outCellHtml}</td>
       <td class="num">${medianWithCiHtml(wasmRoundTrip)}</td>
-      <td class="num">${wasmInnerCompute ? fmtMs(wasmInnerCompute.p50Ms) : "—"}</td>
-      <td class="num">${wasmIpcDeltaMs !== null ? fmtMs(wasmIpcDeltaMs) : "—"}</td>
-      <td class="num">${wasmRoundTrip ? fmtMs(wasmRoundTrip.minMs) : "—"}</td>
-      <td class="num">${wasmRoundTrip ? fmtMs(wasmRoundTrip.p90Ms) : "—"}</td>
-      <td class="num">${wasmRoundTrip ? fmtMs(wasmRoundTrip.maxMs) : "—"}</td>
-      <td class="num">${wasmRoundTrip ? fmtMs(wasmRoundTrip.madMs) : "—"}</td>
-      <td class="num">${wasmBinCellHtml}</td>
       <td class="num">${wasmRatioCellHtml}</td>
+      <td class="num">${fmtBreakdown(wasmInnerCompute, wasmIpcDeltaMs, wasmRoundTrip)}</td>
+      <td>${wasmSrcCell}</td>
+      <td>${outCellHtml}</td>
     </tr>
   `;
 
@@ -744,24 +743,18 @@ export function renderWarmWorkerScopeHtml(
     ${reducedHtml}
     <div class="table-wrap">
       <table class="results-table">
-        <caption>${esc(meta.label)} — ${
+        <caption>${esc(meta.label)}: ${
     esc(meta.unit)
   } · ${probeResult.timedRuns} timed samples per engine · ${probeResult.wasmInstantiateCount} WebAssembly.Instance (${
     esc(probeResult.kernelLabel)
   })</caption>
         <thead><tr>
           <th scope="col">Engine</th>
-          <th scope="col">Source &amp; worker lifecycle</th>
+          <th scope="col" class="num">Round-trip median</th>
+          <th scope="col" class="num">vs JS (warm)</th>
+          <th scope="col" class="num">Compute / IPC / range</th>
+          <th scope="col">Binary &amp; worker lifecycle</th>
           <th scope="col">Output</th>
-          <th scope="col">Round-trip median</th>
-          <th scope="col">In-worker compute</th>
-          <th scope="col">IPC dispatch delta</th>
-          <th scope="col">Min</th>
-          <th scope="col">p90</th>
-          <th scope="col">Max</th>
-          <th scope="col">MAD</th>
-          <th scope="col">Binary</th>
-          <th scope="col">vs ${esc(probeResult.jsLabel)}</th>
         </tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
