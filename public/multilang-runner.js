@@ -9427,7 +9427,29 @@ function renderTables(
       : "";
     const size = [binSizeHtml, srcSizeHtml].filter(Boolean).join(" · ") || "—";
     const engineCfg = manifest.engines?.find((e) => e.key === r.key);
-    const toolchain = TOOLCHAIN_COMMANDS[engineCfg?.lang ?? r.key] ?? engineCfg?.toolchain ?? "—";
+    const isTrackB = isTrackBEngine(r) || isTrackBEngine(engineCfg);
+    const hasSimd = Array.isArray(engineCfg?.targetFeatures) &&
+      engineCfg.targetFeatures.includes("simd128") || String(r.key || "").includes("simd");
+    const baseLang = engineCfg?.lang ?? String(r.key || "").split("-")[0];
+    const toolchain = isTrackB
+      ? (baseLang === "c"
+        ? (hasSimd
+          ? "clang --target=wasm32 -O3 -msimd128 -nostdlib"
+          : "clang --target=wasm32 -O3 -nostdlib (Track B)")
+        : baseLang === "cpp"
+        ? (hasSimd
+          ? "clang++ --target=wasm32 -O3 -msimd128 -nostdlib"
+          : "clang++ --target=wasm32 -O3 -nostdlib (Track B)")
+        : baseLang === "rs"
+        ? (hasSimd
+          ? "rustc --target wasm32-unknown-unknown -O -C target-feature=+simd128"
+          : "rustc --target wasm32-unknown-unknown -O (Track B)")
+        : baseLang === "js"
+        ? "V8 JIT (Track B optimized JS)"
+        : baseLang === "wat" && hasSimd
+        ? "Handwritten WAT (v128 SIMD128)"
+        : TOOLCHAIN_COMMANDS[baseLang] ?? engineCfg?.toolchain ?? "—")
+      : (TOOLCHAIN_COMMANDS[engineCfg?.lang ?? r.key] ?? engineCfg?.toolchain ?? "—");
     let sourceHtml = "";
     const resolvedSrc = r.source || resolveEngineSource(manifest, engineCfg, primaryKernel);
     if (resolvedSrc) {
@@ -9446,6 +9468,32 @@ function renderTables(
     } else if (r.key === "js") {
       sourceHtml = `<span class="muted">JS baseline</span>`;
     }
+    const baseKey = isTrackB ? (engineCfg?.baseline || r.baseline || null) : null;
+    const baseCfg = baseKey ? manifest.engines?.find((e) => e.key === baseKey) : null;
+    const baseRawSrc = baseCfg ? resolveEngineSource(manifest, baseCfg, primaryKernel) : "";
+    let baselineSourceHtml = "";
+    if (isTrackB && baseKey) {
+      if (baseRawSrc) {
+        const bHref = baseRawSrc.startsWith("/") ? baseRawSrc : `/${baseRawSrc}`;
+        const bName = bHref.split("/").pop();
+        const bGh = sourceToGitHubUrl(bHref);
+        baselineSourceHtml = `<div><small class="muted">Track A baseline (<code>${
+          esc(baseKey)
+        }</code>): <a class="commit-link" href="${
+          esc(bHref)
+        }" target="_blank" rel="noopener">${esc(bName)}</a>${
+          bGh
+            ? ` · <a class="commit-link" href="${
+              esc(bGh)
+            }" target="_blank" rel="noopener">GitHub</a>`
+            : ""
+        }</small></div>`;
+      } else {
+        baselineSourceHtml = `<div><small class="muted">Track A baseline: <code>${
+          esc(baseKey)
+        }</code></small></div>`;
+      }
+    }
     const digestDisplay = r.outputDigest
       ? (r.outputDigest.length > 18 ? `${r.outputDigest.slice(0, 16)}…` : r.outputDigest)
       : "";
@@ -9456,8 +9504,6 @@ function renderTables(
           : ""
       }`
       : "—";
-    const isTrackB = isTrackBEngine(r) || isTrackBEngine(engineCfg);
-    const baseKey = isTrackB ? (engineCfg?.baseline || r.baseline || null) : null;
     const baseRow = baseKey ? allResults.find((x) => x.key === baseKey) : null;
     const ownBaselineRatio = isTrackB && baseRow && baseRow.medianMs > 0 && r.medianMs > 0
       ? (baseRow.medianMs / r.medianMs).toFixed(2)
@@ -9468,7 +9514,7 @@ function renderTables(
       ? `<strong>${ownBaselineRatio}× vs <code>${esc(baseKey)}</code></strong>`
       : `<strong>${ratio}×</strong>`;
     const trackBadge = isTrackB
-      ? `<div><span class="badge" title="${esc(r.optimizationLog ?? "Track B")}">Track B (vs ${
+      ? `<div><span class="badge" title="${esc(r.optimizationLog ?? "Track B")}">Track B (vs Track A ${
         esc(baseKey ?? "baseline")
       })</span></div>`
       : "";
@@ -9476,7 +9522,8 @@ function renderTables(
     <tr${isTrackB ? ' class="track-b-row"' : ""}>
       <td><strong>${r.label}</strong>${trackBadge}</td>
       <td>
-        ${sourceHtml ? `<div>${sourceHtml}</div>` : ""}
+        ${sourceHtml ? `<div>${isTrackB ? "<strong>Track B:</strong> " : ""}${sourceHtml}</div>` : ""}
+        ${baselineSourceHtml}
         <div><small><code>${toolchain}</code></small></div>
         ${
       r.optimizationLog ? `<div><small class="muted">${esc(r.optimizationLog)}</small></div>` : ""
@@ -9576,8 +9623,8 @@ function renderTables(
     const rows = g2Results.map(renderRow).join("");
     g2Html = `
       <section class="benchmark-group-section" aria-labelledby="g2-heading">
-        <h3 id="g2-heading" class="group-title">Group 2: Multi-Language Comparison (Track A — Controlled Compilers)</h3>
-        <p class="notice">Controlled algorithmic parity across compilers (C, C++, Rust, AssemblyScript, Dart/WasmGC) without target-specific hardware intrinsics.</p>
+        <h3 id="g2-heading" class="group-title">Group 2: Multi-Language Comparison (Track A: Controlled Baselines)</h3>
+        <p class="notice"><strong>Track A (Controlled Baseline):</strong> same algorithm, inputs, and standard compiler settings across JS, WAT, C, C++, Rust, AssemblyScript, and Dart/WasmGC without target-specific SIMD or layout shortcuts. See <a class="commit-link" href="/benchmarks/track-b/">Track A vs Track B</a>.</p>
         ${chartHtml}
         <div class="table-wrap">
           <table class="results-table">
@@ -9617,11 +9664,12 @@ function renderTables(
         : "";
       const rows = g3Results.map(renderRow).join("");
       trackBTableHtml = `
-        <h4>Hand-Tuned Track B Variants (${g3Results.length} in manifest — measured live in this browser)</h4>
+        <h4>Track B Target-Specific Optimizations (${g3Results.length} in manifest, measured live in this browser)</h4>
+        <p class="notice"><strong>Track B vs Track A:</strong> Track B keeps the Track A baseline untouched and allows target-specific tuning (Wasm SIMD128 intrinsics, loop tiling, or flat JS typed arrays) while passing the same output oracle. Both tracks run automatically in one pass; each row below links to both the Track B source and its Track A baseline and reports speedup over that baseline. <a class="commit-link" href="/benchmarks/track-b/">Browse all Track B variants →</a></p>
         ${chartHtml}
         <div class="table-wrap">
           <table class="results-table">
-            <thead><tr><th>Implementation</th><th>Source &amp; Toolchain</th><th>Output Digest</th><th>Binary Size</th><th>1st Run (Cold)</th><th>Median (${iterations}× Warm)</th><th>Fastest (Min)</th><th>Slowest (Max)</th><th>Gain vs Own Baseline</th><th></th></tr></thead>
+            <thead><tr><th>Implementation</th><th>Track B &amp; Track A Sources / Toolchain</th><th>Output Digest</th><th>Binary Size</th><th>1st Run (Cold)</th><th>Median (${iterations}× Warm)</th><th>Fastest (Min)</th><th>Slowest (Max)</th><th>Gain vs Own Track A</th><th></th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>

@@ -3,8 +3,10 @@
 // Node-native generator for public/data/track-b.v1.json.
 // Scans every public/benchmarks/multilang-wasm/*.manifest.json, validates every
 // Track B variant's required fields (baseline, equivalence, optimizationLog,
-// and numeric deviation bounds for reassociated variants), and writes the
-// deterministic registry JSON consumed by /benchmarks/track-b/.
+// and numeric deviation bounds for reassociated variants), resolves direct local
+// and GitHub source links for BOTH the Track A baseline and the Track B
+// implementation, and writes the deterministic registry JSON consumed by
+// /benchmarks/track-b/.
 //
 // Usage:
 //   node scripts/build-track-b-registry.mjs
@@ -19,6 +21,7 @@ const MANIFEST_DIR = path.join(ROOT, "public/benchmarks/multilang-wasm");
 const COVERAGE = path.join(ROOT, "public/data/coverage.v1.json");
 const BENCHMARKS = path.join(ROOT, "catalog/benchmarks.json");
 const OUT = path.join(ROOT, "public/data/track-b.v1.json");
+const GITHUB_BLOB_BASE = "https://github.com/PaulKinlan/wasm-vs-js/blob/main";
 
 export const EQUIVALENCE_CLASSES = ["bit-identical", "reassociated"];
 const REASSOCIATED_REQUIRED = ["maxUlpDeviation", "maxRelativeDeviation", "declaredTolerance"];
@@ -34,6 +37,23 @@ function decodeEntities(text) {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&");
+}
+
+function resolveSourceLinks(rawSource) {
+  if (!rawSource || typeof rawSource !== "string" || rawSource.trim() === "") {
+    return { source: null, githubUrl: null };
+  }
+  const clean = rawSource.trim().replace(/^\//, "");
+  const normalized = clean.startsWith("multilang-wasm/") ? `benchmarks/${clean}` : clean;
+  const localUrl = `/${normalized.replace(/^public\//, "")}`;
+  let repoRel = normalized;
+  if (!fs.existsSync(path.join(ROOT, repoRel)) && fs.existsSync(path.join(ROOT, "public", repoRel))) {
+    repoRel = `public/${repoRel}`;
+  }
+  return {
+    source: localUrl,
+    githubUrl: `${GITHUB_BLOB_BASE}/${repoRel}`,
+  };
 }
 
 function coverageByManifest() {
@@ -62,7 +82,7 @@ function manifestFiles() {
     .sort();
 }
 
-function toVariant(manifestName, engine) {
+function toVariant(manifestName, engine, baselineMap) {
   const key = engine.key ?? "(unnamed)";
   const where = `${manifestName} engine "${key}"`;
   const missing = ["baseline", "equivalence", "optimizationLog"].filter((field) => {
@@ -85,10 +105,19 @@ function toVariant(manifestName, engine) {
       );
     }
   }
+  const ownLinks = resolveSourceLinks(engine.source);
+  const baseInfo = baselineMap.get(engine.baseline) ?? null;
   return {
     key,
+    label: engine.label ?? key,
     baseline: engine.baseline,
+    baselineLabel: baseInfo?.label ?? engine.baseline,
     equivalence: engine.equivalence,
+    targetFeatures: Array.isArray(engine.targetFeatures) ? [...engine.targetFeatures] : [],
+    source: ownLinks.source,
+    githubUrl: ownLinks.githubUrl,
+    baselineSource: baseInfo?.source ?? null,
+    baselineGithubUrl: baseInfo?.githubUrl ?? null,
     optimizationLog: engine.optimizationLog,
     maxUlpDeviation: engine.maxUlpDeviation ?? null,
     maxRelativeDeviation: engine.maxRelativeDeviation ?? null,
@@ -104,13 +133,28 @@ export function buildRegistry() {
     const manifest = readJson(path.join(MANIFEST_DIR, name));
     const engines = manifest.engines ?? [];
     const baselineEngines = [];
-    const variants = [];
+    const baselineSources = {};
+    const baselineMap = new Map();
+    const rawVariants = [];
 
     for (const engine of engines) {
       if (!engine.key) continue;
-      if ((engine.track ?? "A") === "B") variants.push(toVariant(name, engine));
-      else baselineEngines.push(engine.key);
+      if ((engine.track ?? "A") === "B") {
+        rawVariants.push(engine);
+      } else {
+        baselineEngines.push(engine.key);
+        const links = resolveSourceLinks(engine.source);
+        const info = {
+          label: engine.label ?? engine.key,
+          source: links.source,
+          githubUrl: links.githubUrl,
+        };
+        baselineSources[engine.key] = info;
+        baselineMap.set(engine.key, info);
+      }
     }
+
+    const variants = rawVariants.map((engine) => toVariant(name, engine, baselineMap));
 
     for (const variant of variants) {
       if (!baselineEngines.includes(variant.baseline)) {
@@ -128,6 +172,7 @@ export function buildRegistry() {
       route: page?.route ?? null,
       title: page?.title ? decodeEntities(page.title) : null,
       baselineEngines,
+      baselineSources,
       variants,
     });
   }

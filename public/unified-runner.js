@@ -31,6 +31,7 @@ import {
   sizeVsSpeedChartSvg,
   sourceToGitHubUrl,
   toCsv,
+  trackBComparisonHtml,
   trajectoryChartSvg,
 } from "./benchmark-report.js";
 import { resolveEngineSource } from "./multilang-runner.js";
@@ -1700,7 +1701,7 @@ async function loadBenchmarkCatalogSpec(workloadSlug) {
 
 const ENGINE_TOOLCHAINS = {
   js: "V8 JIT (in-browser)",
-  wat: "Handwritten WAT → wasm",
+  wat: "Handwritten WAT -> wasm",
   as: "asc -O3 --bindings none --noAssert",
   asc: "asc -O3 --bindings none --noAssert",
   c: "clang --target=wasm32 -O3 -nostdlib",
@@ -1710,6 +1711,36 @@ const ENGINE_TOOLCHAINS = {
   kt: "kotlinc-wasm",
   wasm: "wasm32 linear memory",
 };
+
+function resolveEngineToolchain(key, engineCfg = null) {
+  if (ENGINE_TOOLCHAINS[key]) return ENGINE_TOOLCHAINS[key];
+  const lang = engineCfg?.lang ?? String(key || "").split("-")[0];
+  const features = Array.isArray(engineCfg?.targetFeatures) ? engineCfg.targetFeatures : [];
+  const hasSimd = features.includes("simd128") || String(key || "").includes("simd");
+  if (lang === "js") return "V8 JIT (Track B optimized JS)";
+  if (lang === "wat") return hasSimd ? "Handwritten WAT (v128 SIMD128)" : ENGINE_TOOLCHAINS.wat;
+  if (lang === "c") {
+    return hasSimd
+      ? "clang --target=wasm32 -O3 -msimd128 -nostdlib"
+      : "clang --target=wasm32 -O3 -nostdlib (Track B)";
+  }
+  if (lang === "cpp") {
+    return hasSimd
+      ? "clang++ --target=wasm32 -O3 -msimd128 -nostdlib"
+      : "clang++ --target=wasm32 -O3 -nostdlib (Track B)";
+  }
+  if (lang === "rs") {
+    return hasSimd
+      ? "rustc --target wasm32-unknown-unknown -O -C target-feature=+simd128"
+      : "rustc --target wasm32-unknown-unknown -O (Track B)";
+  }
+  if (lang === "asc" || lang === "as") {
+    return hasSimd
+      ? "asc -O3 --enable simd --bindings none --noAssert"
+      : "asc -O3 --bindings none --noAssert (Track B)";
+  }
+  return ENGINE_TOOLCHAINS[lang] ?? "—";
+}
 
 /**
  * Describe how JS and Wasm execute inside the worker task pipeline for a given test.
@@ -1795,11 +1826,18 @@ export function buildExplorerRows({
       ? (resolvedSource.startsWith("/") ? resolvedSource : `/${resolvedSource}`)
       : null;
     const isJsEngine = engineCfg?.kind === "js" || r.key === "js" || r.key.startsWith("js-");
+    const track = r.track ?? engineCfg?.track ?? "A";
+    const baselineKey = track === "B" ? (r.baseline ?? engineCfg?.baseline ?? null) : null;
+    const baseCfg = baselineKey ? manifest?.engines?.find((e) => e.key === baselineKey) : null;
+    const baseRawSrc = baseCfg ? resolveEngineSource(manifest, baseCfg, primaryKernel) : "";
+    const baseHref = baseRawSrc
+      ? (baseRawSrc.startsWith("/") ? baseRawSrc : `/${baseRawSrc}`)
+      : null;
     byScope.kernel.push({
       key: r.key,
       label: r.label,
       kind: isJsEngine ? "js" : "wasm",
-      toolchain: ENGINE_TOOLCHAINS[r.key] ?? "—",
+      toolchain: resolveEngineToolchain(r.key, engineCfg),
       source: srcHref,
       githubSourceUrl: r.githubSourceUrl ?? (srcHref ? sourceToGitHubUrl(srcHref) : null),
       outputDigest: r.outputDigest ?? null,
@@ -1810,7 +1848,12 @@ export function buildExplorerRows({
       fetchMs: r.fetchMs ?? 0,
       initMs: r.initMs ?? 0,
       coldMs: r.coldMs ?? null,
-      track: r.track ?? engineCfg?.track ?? "A",
+      track,
+      baseline: baselineKey,
+      baselineLabel: baseCfg?.label ?? baselineKey,
+      baselineSource: baseHref,
+      baselineGitHubUrl: baseHref ? sourceToGitHubUrl(baseHref) : null,
+      optimizationLog: r.optimizationLog ?? engineCfg?.optimizationLog ?? null,
       samples: r.samples ?? [],
       summary: summarize(r.samples ?? [], { scope: "kernel", label: r.label }),
     });
@@ -1977,16 +2020,20 @@ export function explorerCsvRecords(byScope) {
     const present = rows.filter((r) => r.summary);
     if (present.length === 0) continue;
     const baseline = present.find((r) => r.key === "js") ?? present[0];
+    const byKey = new Map(present.map((r) => [r.key, r]));
     for (const r of rows) {
+      const ownBaseline = r.track === "B" && r.baseline ? byKey.get(r.baseline) : baseline;
       out.push({
-        scope,
+        scope: r.track === "B" ? "track-b" : scope,
         label: r.label,
         toolchain: r.toolchain,
         bytes: r.bytes,
         summary: r.summary,
         outputDigest: r.outputDigest ?? null,
         source: r.source ?? null,
-        ratio: r === baseline || !r.summary ? null : ratio(baseline.summary, r.summary),
+        ratio: !ownBaseline || r === ownBaseline || !r.summary
+          ? null
+          : ratio(ownBaseline.summary, r.summary),
       });
     }
   }
@@ -2327,14 +2374,25 @@ function renderUnifiedExplorer({
       workloadSlug,
     })
     : "";
-  const renderedScopeBlocks = available.map((scopeId) =>
-    scopeTableHtml({
-      scopeId,
-      rows: byScope[scopeId],
-      baselineLabel: (byScope[scopeId].find((r) => r.key === "js")?.label) ?? "JavaScript",
+  const trackBKernelRows = (byScope.kernel ?? []).filter((r) => r.track === "B" && r.summary);
+  const trackBHtml = trackBKernelRows.length > 0
+    ? trackBComparisonHtml({
+      trackARows: trackAKernelRows,
+      trackBRows: trackBKernelRows,
       iterations,
-    }) + (scopeId === "pipeline" ? warmScopeHtml : "")
-  );
+    })
+    : "";
+  const renderedScopeBlocks = available.map((scopeId) => {
+    const scopeRows = scopeId === "kernel"
+      ? (byScope.kernel ?? []).filter((r) => (r.track ?? "A") !== "B")
+      : byScope[scopeId];
+    return scopeTableHtml({
+      scopeId,
+      rows: scopeRows,
+      baselineLabel: (scopeRows.find((r) => r.key === "js")?.label) ?? "JavaScript",
+      iterations,
+    }) + (scopeId === "kernel" ? trackBHtml : "") + (scopeId === "pipeline" ? warmScopeHtml : "");
+  });
   if (warmScopeHtml && !available.includes("pipeline")) {
     renderedScopeBlocks.push(warmScopeHtml);
   }

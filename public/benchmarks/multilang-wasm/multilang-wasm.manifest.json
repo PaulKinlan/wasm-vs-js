@@ -30,7 +30,7 @@
       "kind": "linear",
       "lang": "asc",
       "offset": 1024,
-      "source": ""
+      "source": "benchmarks/multilang-wasm/fft_kernel.ts"
     },
     {
       "key": "c",
@@ -38,7 +38,7 @@
       "kind": "linear",
       "lang": "c",
       "offset": 1024,
-      "source": ""
+      "source": "benchmarks/multilang-wasm/fft_kernel.c"
     },
     {
       "key": "c-simd",
@@ -65,7 +65,7 @@
       "kind": "linear",
       "lang": "cpp",
       "offset": 1024,
-      "source": ""
+      "source": "benchmarks/multilang-wasm/fft_kernel.cpp"
     },
     {
       "key": "rs",
@@ -73,7 +73,7 @@
       "kind": "linear",
       "lang": "rs",
       "offset": 1024,
-      "source": ""
+      "source": "benchmarks/multilang-wasm/fft_kernel.rs"
     },
     {
       "key": "rs-simd",

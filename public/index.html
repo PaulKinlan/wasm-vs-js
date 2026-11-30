@@ -103,10 +103,13 @@
             standalone V8 CLI on Apple M4 Pro) to browse all 45 kernel ratios right away.
           </p>
           <p class="muted">
-            Here, "cold" means the first iteration in this tab (worker load, Wasm compile and
-            instantiate, input setup, and first execution). Pick 1 iteration to inspect cold startup
-            on its own, or open any <a href="/methodology/">methodology notes</a> for how each timer
-            boundary works.
+            <strong>Track A vs Track B:</strong> Clicking Run executes both tracks automatically in
+            one pass. <strong>Track A</strong> compares the exact same algorithm across languages
+            (JS, WAT, C, C++, Rust, AssemblyScript, Dart); <strong>Track B</strong> adds
+            target-specific optimizations (like SIMD128 or flat typed arrays) and compares each
+            variant directly against its own Track A baseline with source links to both.
+            <a href="/benchmarks/track-b/">Inspect all 68 Track B implementations</a> or read the
+            <a href="/methodology/">methodology notes</a>.
           </p>
         </div>
 

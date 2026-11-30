@@ -764,7 +764,7 @@ export function scopeTableHtml({ scopeId, rows, baselineLabel = "JavaScript", it
 
   return `<div class="scope-block" data-scope="${scopeId}">
     <div class="scope-head">
-      <h3 class="scope-title">${esc(scope.label)}</h3>
+      <h3 class="scope-title">${esc(scope.label)}${scopeId === "kernel" ? " (Track A Baselines)" : ""}</h3>
       <p class="scope-question">${esc(scope.question)}</p>
       <dl class="scope-bounds">
         <div><dt>Counts</dt><dd>${esc(scope.includes)}</dd></div>
@@ -787,6 +787,167 @@ export function scopeTableHtml({ scopeId, rows, baselineLabel = "JavaScript", it
           <th scope="col">MAD</th>
           <th scope="col">Binary</th>
           <th scope="col">vs ${esc(baseline.label)}</th>
+        </tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+  </div>`;
+}
+
+function renderSourcePair(sourceUrl, githubUrl) {
+  if (!sourceUrl && !githubUrl) return "";
+  const localHref = sourceUrl
+    ? (sourceUrl.startsWith("/") ? sourceUrl : `/${sourceUrl}`)
+    : "";
+  const ghHref = githubUrl || (localHref ? sourceToGitHubUrl(localHref) : "");
+  const parts = [];
+  if (localHref) {
+    const name = localHref.split("/").pop() ?? localHref;
+    parts.push(
+      `<a class="commit-link" href="${esc(localHref)}" target="_blank" rel="noopener">${
+        esc(name)
+      }</a>`,
+    );
+  }
+  if (ghHref) {
+    parts.push(
+      `<a class="commit-link" href="${esc(ghHref)}" target="_blank" rel="noopener">GitHub</a>`,
+    );
+  }
+  return parts.join(" · ");
+}
+
+/**
+ * Dedicated Track B section comparing each target-specific optimization
+ * directly against its own Track A baseline, with links to both source files
+ * and a paired Track A vs Track B bar chart.
+ */
+export function trackBComparisonHtml({ trackARows = [], trackBRows = [], iterations = 0 }) {
+  const presentB = trackBRows.filter((r) => r.summary);
+  if (presentB.length === 0) return "";
+  const byKey = new Map(trackARows.map((r) => [r.key, r]));
+
+  const chartGroups = [];
+  for (const r of presentB) {
+    const baseRow = r.baseline ? byKey.get(r.baseline) : null;
+    if (!baseRow?.summary) continue;
+    const rr = ratio(baseRow.summary, r.summary);
+    const subtitle = rr.status === "ok"
+      ? `${fmtRatio(rr)} vs ${baseRow.label}`
+      : `vs ${baseRow.label}`;
+    chartGroups.push({
+      title: r.label,
+      subtitle,
+      bars: [
+        {
+          tag: "Track A",
+          label: `${baseRow.label} (Track A baseline)`,
+          valueMs: baseRow.summary.p50Ms,
+          kind: "js",
+        },
+        {
+          tag: "Track B",
+          label: `${r.label} (Track B optimized)`,
+          valueMs: r.summary.p50Ms,
+          kind: "wasm",
+        },
+      ],
+    });
+  }
+
+  const chartHtml = chartGroups.length > 0
+    ? `<div class="wvj-chart-grid"><div class="wvj-chart-cell">${
+      groupedBarChartSvg(chartGroups, {
+        title: "Track A Baseline vs Track B Optimized (Same Language)",
+        caption:
+          "Each pair compares a Track B optimization directly against its own Track A baseline measured in this tab.",
+        legend: [
+          { label: "Track A (controlled baseline)", kind: "js" },
+          { label: "Track B (target-specific optimization)", kind: "wasm" },
+        ],
+      })
+    }</div></div>`
+    : "";
+
+  const body = presentB.map((r) => {
+    const baseRow = r.baseline ? byKey.get(r.baseline) : null;
+    const rr = baseRow?.summary ? ratio(baseRow.summary, r.summary) : null;
+    const ratioCell = rr && rr.status === "ok"
+      ? `<strong>${fmtRatio(rr)}</strong><br><small class="muted">vs ${
+        esc(baseRow.label)
+      }</small>`
+      : "—";
+    const trackBSrc = renderSourcePair(r.source, r.githubSourceUrl);
+    const baseSrc = renderSourcePair(
+      r.baselineSource ?? baseRow?.source,
+      r.baselineGitHubUrl ?? baseRow?.githubSourceUrl,
+    );
+    const outLabel = r.outputDigest
+      ? (r.outputDigest.length > 18 ? `${r.outputDigest.slice(0, 16)}…` : r.outputDigest)
+      : "";
+    const tolNote = r.equivalence === "reassociated" && r.declaredTolerance != null
+      ? `<br><small class="muted">reassociated <= ${esc(String(r.declaredTolerance))}</small>`
+      : "";
+    const outCell = r.outputDigest
+      ? `<code title="Verified output digest: ${esc(r.outputDigest)}">${esc(outLabel)}</code>${tolNote}`
+      : "—";
+    const binCell = r.bytes
+      ? (r.binaryUrl
+        ? `<a class="commit-link" href="${
+          esc(r.binaryUrl.startsWith("/") ? r.binaryUrl : "/" + r.binaryUrl)
+        }" target="_blank" rel="noopener">${fmtBytes(r.bytes)}</a>`
+        : fmtBytes(r.bytes))
+      : "—";
+    const eqBadge = r.equivalence === "reassociated" ? "reassociated" : "bit-identical";
+    return `<tr class="track-b-row">
+      <th scope="row">
+        ${esc(r.label)}
+        <div><small class="muted">Track B (${esc(eqBadge)})</small></div>
+        ${r.optimizationLog ? `<div><small class="muted">${esc(r.optimizationLog)}</small></div>` : ""}
+      </th>
+      <td>
+        ${trackBSrc ? `<div>${trackBSrc}</div>` : ""}
+        ${r.toolchain ? `<div><small><code>${esc(r.toolchain)}</code></small></div>` : ""}
+      </td>
+      <td>
+        <strong>${esc(r.baselineLabel ?? baseRow?.label ?? r.baseline ?? "Track A")}</strong>
+        ${baseSrc ? `<div>${baseSrc}</div>` : ""}
+      </td>
+      <td>${outCell}</td>
+      <td class="num">${baseRow?.summary ? fmtMs(baseRow.summary.p50Ms) : "—"}</td>
+      <td class="num">${ciCell(r.summary)}</td>
+      <td class="num">${binCell}</td>
+      <td class="num">${ratioCell}</td>
+    </tr>`;
+  }).join("");
+
+  return `<div class="scope-block" data-scope="track-b">
+    <div class="scope-head">
+      <h3 class="scope-title">Track B Optimizations (vs Own Track A Baseline)</h3>
+      <p class="scope-question">How much faster does each target get once target-specific optimizations (like Wasm SIMD128, register blocking, or flat JS layouts) are allowed?</p>
+      <p class="notice">
+        <strong>Track A vs Track B:</strong>
+        Track A holds the algorithm constant across languages for fair JS vs Wasm comparisons.
+        Track B keeps Track A untouched, optimizes one target at a time while passing the same
+        output oracle, and runs automatically in the same pass. Inspect both source files side by
+        side below, or view all 68 variants on <a class="commit-link" href="/benchmarks/track-b/">the Track B index</a>.
+      </p>
+    </div>
+    ${chartHtml}
+    <div class="table-wrap">
+      <table class="results-table">
+        <caption>Track B variants compared against their own Track A baselines${
+    iterations ? ` · ${iterations} timed samples per engine` : ""
+  }</caption>
+        <thead><tr>
+          <th scope="col">Track B Variant</th>
+          <th scope="col">Track B Source &amp; Toolchain</th>
+          <th scope="col">Track A Baseline Source</th>
+          <th scope="col">Output</th>
+          <th scope="col">Track A Median</th>
+          <th scope="col">Track B Median</th>
+          <th scope="col">Binary</th>
+          <th scope="col">Gain vs Track A</th>
         </tr></thead>
         <tbody>${body}</tbody>
       </table>

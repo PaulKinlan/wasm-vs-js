@@ -20,6 +20,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v1/archive-zip-workspace/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/archive-zip-workspace/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace-v1/zip_build.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace-v1/zip_build.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -36,11 +68,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fft/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C fused radix-8/4 + SIMD128 (f32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.c",
           "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 and fuses stages (1,2,4) into an 8-element SIMD128 pass plus stage pairs ((8,16), (32,64), (128,256)) into contiguous 4-wide f32x4 radix-4 passes (-msimd128 -ffp-contract=off), collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.07x over the C Track A baseline (0.00345 ms -> 0.00049 ms, 512 floats, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -48,8 +126,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust fused radix-8/4 + SIMD128 (f32x4)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs",
           "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 and fuses stages (1,2,4) plus radix-4 stage pairs ((8,16), (32,64), (128,256)) using core::arch::wasm32 f32x4 SIMD128 intrinsics, collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.41x over the Rust Track A baseline (0.00377 ms -> 0.00051 ms, 512 floats, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -71,11 +158,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/demo-assets/audio/benchmarks/audio-fir/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fir/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C 32-wide + SIMD128 (f32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-fir/fir.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.c",
           "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop and __restrict pointers (-msimd128 -ffp-contract=off). Accumulates every output sample in strict ascending input-sample order i = (n - taps_len + 1) + k (0 ULP deviation, bit-identical hash 0x8a9a963f). Measured 6.93x over the C Track A baseline (7.6811 ms -> 1.1079 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -83,8 +216,17 @@
         },
         {
           "key": "cpp-simd",
+          "label": "C++ 32-wide + SIMD128 (f32x4)",
           "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-fir/fir.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.cpp",
           "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop and __restrict pointers (-msimd128 -ffp-contract=off). Accumulates every output sample in strict ascending input-sample order i = (n - taps_len + 1) + k (0 ULP deviation, bit-identical hash 0x8a9a963f). Measured 6.95x over the C++ Track A baseline (7.6813 ms -> 1.1047 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -92,8 +234,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust 32-wide + SIMD128 (f32x4)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-fir/fir.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.rs",
           "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop using core::arch::wasm32 SIMD128 intrinsics. Accumulates every output sample in strict ascending input-sample order i = (n - taps_len + 1) + k (0 ULP deviation, bit-identical hash 0x8a9a963f). Measured 6.93x over the Rust Track A baseline (7.7756 ms -> 1.1214 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -101,8 +252,15 @@
         },
         {
           "key": "js-opt",
+          "label": "JavaScript 8x register-blocked (Track B)",
           "baseline": "js",
+          "baselineLabel": "JavaScript",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_opt.js",
+          "baselineSource": "/demo-assets/audio/benchmarks/audio-fir/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fir/workload.js",
           "optimizationLog": "Reverses the 256-tap vector once into a pre-allocated Float32Array workspace and accumulates 8 adjacent outputs (acc0..acc7) in scalar registers over a sliding 8-sample window. Iterates k = 0..255 in strict ascending input-sample order i = (n - 255) + k with Math.fround per multiply and add (0 ULP deviation, Object.is bit-identical). Measured 1.78x over the JS Track A baseline (22.2990 ms -> 12.5525 ms, 131,072 samples x 256 taps, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -124,11 +282,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/demo-assets/audio/benchmarks/audio-stft/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-stft/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SoA fused radix-8/4 + SIMD128 (f32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-stft/stft.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.c",
           "optimizationLog": "Precomputes bit-reversed 8-sample bases, pre-permutes the window vector into SIMD quads, and deinterleaves twiddles into SoA layout once per stft() call; runs a 4-pass split-SoA SIMD128 FFT fusing windowing+bitrev+stages 1..3, hoisted s=8 radix-4, intermediate radix-4 pairs, and final radix-8 interleaved spectrogram store (-msimd128 -ffp-contract=off; 0 ULP deviation, bit-identical hash 0x419ce79d). Measured 5.76x over the C Track A baseline (2.2920 ms -> 0.3976 ms, 96,000 samples / 1,024-frame / 256-hop, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -136,8 +340,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SoA fused radix-8/4 + SIMD128 (f32x4)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-stft/stft.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.rs",
           "optimizationLog": "Precomputes bit-reversed 8-sample bases, pre-permutes the window vector into SIMD quads, and deinterleaves twiddles into SoA layout once per stft() call; runs a 4-pass split-SoA SIMD128 FFT using core::arch::wasm32 intrinsics fusing windowing+bitrev+stages 1..3, hoisted s=8 radix-4, intermediate radix-4 pairs, and final radix-8 interleaved spectrogram store (0 ULP deviation, bit-identical hash 0x419ce79d). Measured 8.63x over the Rust Track A baseline (3.3817 ms -> 0.3920 ms, 96,000 samples / 1,024-frame / 256-hop, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -158,11 +371,52 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/audio-webaudio-effects/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/audio-webaudio-effects/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects-v1/audio_dsp.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects-v1/audio_dsp.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C stereo pipelined + SIMD128 (f32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
           "optimizationLog": "Packs Left and Right channels into 2 lanes of f32x4 for branchless SIMD biquad, envelope follower, and soft-knee compressor, decouples the 16-tap FIR convolution into a fully unrolled 4-wide stereo SIMD128 loop over an L1-hot rolling block buffer writing directly interleaved to OUTPUT_OFFSET with -0.0f normalization via +0.0f, and streams 4-frame sub-blocks with register-direct FNV-1a so NEON FP DSP overlaps out-of-order behind FNV-1a latency (-msimd128 -ffp-contract=off; 0 byte diffs, exact oracle FNV 0xc4a95b57). Measured 2.59x over the C Track A baseline (1.0165 ms -> 0.3932 ms, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -170,8 +424,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust stereo pipelined + SIMD128 (f32x4)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
           "optimizationLog": "Packs Left and Right channels into 2 lanes of f32x4 using core::arch::wasm32 intrinsics for branchless SIMD biquad, envelope follower, and soft-knee compressor, runs a fully unrolled 4-wide stereo SIMD128 16-tap FIR over an L1-hot rolling block buffer writing directly interleaved to OUTPUT_OFFSET with -0.0f normalization via +0.0f, and streams 4-frame sub-blocks with register-direct FNV-1a to overlap NEON FP behind FNV-1a latency (0 byte diffs, exact oracle FNV 0xc4a95b57). Measured 3.10x over the Rust Track A baseline (1.2283 ms -> 0.3967 ms, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -192,6 +455,38 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/cad-mesh-repair/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/cad-mesh-repair/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -207,6 +502,38 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/cad-parametric-bracket/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/cad-parametric-bracket/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_c.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_c.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_cpp.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_cpp.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -220,6 +547,28 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/compression-zstd-roundtrip/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/compression-zstd-roundtrip/engine.js"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.rs"
+        }
+      },
       "variants": []
     },
     {
@@ -236,11 +585,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/crypto-authenticated-stream/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/crypto-authenticated-stream/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 4-block ChaCha20 + 4-way Poly1305",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.c",
           "optimizationLog": "4-block parallel i32x4 SIMD128 ChaCha20 (256B/iter) with byte-shuffle rotl16/rotl8 and direct 4x4 transpose-XOR (no intermediate stack buffers), register-kept scalar ChaCha20 for single-block Poly1305 key derivation and short tails, and 4-way interleaved SIMD128 Poly1305 (H' = H*r^4 + M) emitting 100 native u64x2_extmul_u32x4 instructions (0 emulated i64x2.mul) with pure SIMD carry propagation and a single final fold. Bit-identical across all 16 frame sizes (0..1024B), tampered-tag rejection, and runner digest (0x4c255808). Measured in Node 25 (arm64 macOS): 1.54x on the 7-frame runner (0.00975 ms -> 0.00633 ms, including JS copies) and 2.14x on 1 KiB seal+open (0.00356 ms -> 0.00166 ms) over C Track A.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -248,8 +643,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 4-block ChaCha20 + 4-way Poly1305",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.rs",
           "optimizationLog": "4-block parallel u32x4 SIMD128 ChaCha20 (256B/iter) with u8x16_shuffle rotl16/rotl8 and direct 4x4 transpose-XOR, fast scalar ChaCha20 for Poly1305 key derivation and short tails, and 4-way interleaved SIMD128 Poly1305 packing pairs into high lanes so core::arch::wasm32::u64x2_extmul_high_u32x4 emits 100 native extmul instructions (0 emulated i64x2.mul) with pure SIMD carry propagation. Bit-identical across all 16 frame sizes (0..1024B), tampered-tag rejection, and runner digest (0x4c255808). Measured in Node 25 (arm64 macOS): 1.50x on the 7-frame runner (0.00960 ms -> 0.00639 ms, including JS copies) and 2.16x on 1 KiB seal+open (0.00346 ms -> 0.00160 ms) over Rust Track A.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -271,11 +675,55 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/crypto-file-integrity/sha256.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/crypto-file-integrity/sha256.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-opt",
+          "label": "C unrolled 64-round + zero-copy",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.c",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.c",
           "optimizationLog": "Eliminates per-block byte copying in sha256_update by compressing full 64-byte blocks directly from the input buffer, fully unrolls all 64 FIPS 180-4 rounds with static register rotation (zero h=g;g=f moves), inline immediate K[0..63] constants, a 16-word circular register schedule w0..w15 (zero w[64] stack array), unaligned bswap32 loads, and reduced-op Ch/Maj expressions. Bit-identical SHA-256 digest across 1 MiB fixture and all edge lengths (0..1000B). Measured 1.58x over C Track A in Node 25 (3.2753 ms -> 2.0769 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -283,8 +731,15 @@
         },
         {
           "key": "rs-opt",
+          "label": "Rust unrolled 64-round + zero-copy",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
           "optimizationLog": "Compresses full 64-byte blocks zero-copy directly from input in sha256_update with h0..h7 kept in local registers across each 64 KiB chunk, fully unrolls all 64 FIPS 180-4 rounds via static-rotation macros with a 16-word circular register window w0..w15, inline immediate K[0..63] constants, unaligned u32::from_be loads, and reduced-op Ch/Maj expressions. Bit-identical SHA-256 digest across 1 MiB fixture and all edge lengths (0..1000B). Measured 1.43x over Rust Track A in Node 25 (2.9717 ms -> 2.0830 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -306,11 +761,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/database-olap-chart/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/database-olap-chart/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 scan + packed u64 sort",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/database-olap-chart/olap.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.c",
           "optimizationLog": "Explicit wasm_simd128 i8x16.swizzle + u32x4.ge 4-row columnar predicate scan with fast zero-mask skip and 4-row vectorized emit; packs (sort_key ^ desc_xor, row_id) into contiguous u64 merge keys eliminating indirect key gathers; 4-block-interleaved branchless i64.select ping-pong bottom-up merge sort preserving exact sortComparisons = 207,481. Bit-identical (0x56304683 and all 9 telemetry counters). Measured 4.02x over C Track A baseline in Node 25 (1.2836 ms -> 0.3190 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -318,8 +819,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 scan + packed u64 sort",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/database-olap-chart/olap.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.rs",
           "optimizationLog": "Explicit core::arch::wasm32 i8x16.swizzle + u32x4.ge 4-row columnar predicate scan with bounds-check-free raw pointers; packs (sort_key ^ desc_xor, row_id) into contiguous u64 merge keys; 4-block-interleaved branchless i64.select ping-pong bottom-up merge sort preserving exact sortComparisons = 207,481 (64 KiB stack fitting 1,376,256 B initial memory). Bit-identical (0x56304683 and all 9 telemetry counters). Measured 3.59x over Rust Track A baseline in Node 25 (1.1635 ms -> 0.3245 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -340,6 +850,38 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/document-pdf-viewer/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/document-pdf-viewer/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_parse.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_parse.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -355,6 +897,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/dom-dependent-form-validation/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-dependent-form-validation/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -370,11 +944,50 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/dom-grid-movement/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-grid-movement/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.ts"
+        }
+      },
       "variants": [
         {
           "key": "js-opt",
+          "label": "JavaScript Flat Coordinates (Optimized)",
           "baseline": "js",
+          "baselineLabel": "JavaScript",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/dom-grid-movement/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-grid-movement/engine.js",
+          "baselineSource": "/benchmarks/dom-grid-movement/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-grid-movement/engine.js",
           "optimizationLog": "Replaces array of entity coordinate objects with flat Int32Array coordinates, eliminating object allocation and pointer dereferences.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -395,6 +1008,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/dom-keyed-list-mutation/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-keyed-list-mutation/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -410,6 +1055,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/dom-nested-tree-mutation/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-nested-tree-mutation/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -425,6 +1102,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/dom-table-sort-filter-pagination/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-table-sort-filter-pagination/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -440,6 +1149,38 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/dom-todomvc-journey/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/dom-todomvc-journey/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -455,6 +1196,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/vdom-diff-patch-demo/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/vdom-diff-patch-demo/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_diff_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_diff_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -470,6 +1243,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/dom-virtualized-grid/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/dom-virtualized-grid/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -485,6 +1290,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v2/game-family/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/game-family/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -500,6 +1337,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v2/game-family/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/game-family/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -516,6 +1385,43 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v2/game-family/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/game-family/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -531,11 +1437,52 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v1/game-ecs-frame-update/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/game-ecs-frame-update/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 + sparse bitset broadphase",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c",
           "optimizationLog": "Hoists per-frame control velocity updates (step-by-257, zero per-entity modulo), fuses 4-entity i32x4 SIMD128 kinematics with unsigned >65535 bounce detection and grid cell hashing, replaces the 16,384-cell full grid clear and empty-cell scan with a 2 KiB row-oriented 128-bit occupied bitset (2 u64 words/row, SIMD128 128-cell skip, register bitmask pruning of all 4 forward neighbors before touching compact i16 heads[], and immediate in-order heads[cell]=-1 reset), and vectorizes animation updates 16 entities/iter in i8x16 SIMD128. Bit-identical digests, counters (901ffd22:63e7c852:79718:9:307200:2392:924104), and all 6,272 result words (0xa2a5d89e). Measured 5.30x over C Track A in Node 25 (8.2952 ms -> 1.5648 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -543,8 +1490,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 + sparse bitset broadphase",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
           "optimizationLog": "Hoists step-by-257 control velocity updates, fuses core::arch::wasm32 i32x4 kinematics + unsigned >65535 bounce check + grid insertion, replaces the 16,384-cell grid scan/clear with a 2 KiB row-oriented 128-bit occupied bitset (v128_any_true row skip, register bitmask pruning of forward neighbors before reading compact .bss i16 HEADS/NEXT, and immediate in-order HEADS[cell]=-1 reset), and vectorizes animation updates 16 entities/iter in i8x16 SIMD128. Bit-identical digests, counters (901ffd22:63e7c852:79718:9:307200:2392:924104), and all 6,272 result words (0xa2a5d89e). Measured 18.25x over Rust Track A in Node 25 (29.8701 ms -> 1.6365 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -566,11 +1522,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base-v1/graphics-cpu-path-tracer/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base-v1/graphics-cpu-path-tracer/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/render.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/render.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 4-ray packet (f32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.c",
           "optimizationLog": "4-ray packet tracer in SoA f32x4 SIMD128 (-ffp-contract=off): precomputes per-ray reciprocal directions once per bounce, unrolls the static 13-node Cornell-box BVH into branch-guided f32x4 slab tests (reusing Node 0's identical AABB hit mask for Node 1) with single bitmask+popcount accounting, vectorizes sphere intersection (f32x4_sqrt), xorshift32 RNG (i32x4), hemisphere sampling, and Reinhard tone mapping while reducing sample radiance in strict ascending sample order. Bit-identical framebuffer digest (0x509d4baf) and all 9 ABI counters. Measured 2.61x over C Track A in Node 25 (0.1429 ms -> 0.0548 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -578,8 +1580,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 4-ray packet (f32x4)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.rs",
           "optimizationLog": "Replaces Track A's software 8-iteration Newton f64 sqrt with native Wasm SIMD128 f32x4_sqrt and traces 4 rays simultaneously in core::arch::wasm32 f32x4 SoA across the unrolled 13-node BVH, sphere intersection, u32x4 xorshift32 RNG, Russian roulette, and Reinhard tone mapping with strict ascending sample accumulation. Bit-identical framebuffer digest (0x509d4baf) and all 9 ABI counters. Measured 7.00x over Rust Track A in Node 25 (0.3943 ms -> 0.0563 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -598,11 +1609,42 @@
         "c",
         "cpp"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/graphics-gltf-viewer/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/base/graphics-gltf-viewer/viewer.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/viewer.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 (f64x2/i32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.c",
+          "baselineSource": "/benchmarks/base/graphics-gltf-viewer/viewer.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/viewer.c",
           "optimizationLog": "Precomputes frame-invariant per-vertex shaded RGBA colors and SoA positions once, replaces per-frame 36 KiB scratch clearing + copy with single upfront bulk memory.fill plus dirty-bbox SIMD128 depthbuf reset, fuses backface culling and rasterization into a single triangle pass over cache-localized 16-byte ScreenVtx structs, vectorizes vertex rotation/projection with exact IEEE-754 f64x2 (0 ULP, |x*co-z*si| < 2^46 << 2^53), and steps 32-bit incremental edge functions with branchless sign-bit tests ((e0&e1&e2)<0) and i32x4 SIMD128 spans. Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 3.39x over C Track A in Node 25 (12.219 ms -> 3.609 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -610,8 +1652,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 (f64x2/i32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.rs",
+          "baselineSource": "/benchmarks/base/graphics-gltf-viewer/viewer.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/viewer.c",
           "optimizationLog": "Rust no_std cdylib using core::arch::wasm32 f64x2 exact vertex rotation/projection, precomputed per-vertex RGBA shading, upfront bulk memory.fill + dirty-bbox SIMD128 depthbuf resets, fused single-pass triangle culling + incremental 32-bit edge stepping with branchless sign-bit tests and i32x4 SIMD spans. Attached to Track A C baseline (no Track A Rust engine in this manifest). Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 3.49x over C Track A in Node 25 (12.219 ms -> 3.506 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -633,11 +1684,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/image-demo-js-engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/image-demo-js-engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/image-editing/image-editing.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/image-editing/image-editing.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 (u8x16/u16x8)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/image-editing/image_kernels.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.c",
           "optimizationLog": "Eliminates per-byte volatile barriers with __restrict linear pointers, keeps flood_fill counters in registers using exact algebraic identities, replaces per-pixel div/mod with power-of-2 bitmask / packed-x stack entries and u8x16 saturating-sub 4-channel threshold tests (v128_load32_zero + u8x16_sub_sat), and vectorizes luma_gaussian_pipeline across 16-pixel u16x8 RGB-to-luma, 8-pixel aligned u16x8 horizontal [1,2,1] with boundary shuffles, and 8-pixel vertical [1,2,1] + RGBA alpha-splicing i8x16_shuffle. Bit-identical output digests (0x6cc3bbf1, 0x39c67cac) and all 9 ABI counters. Measured in Node 25 (arm64 macOS): flood_fill 3.93x (0.02339 ms -> 0.00595 ms), luma_gaussian_pipeline 5.39x (0.00291 ms -> 0.00054 ms) over C Track A.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -645,8 +1742,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 (u8x16/u16x8)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/image-editing/image_kernels.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.rs",
           "optimizationLog": "Replaces per-byte read_volatile/write_volatile with non-volatile raw pointer access via black_box(0) base, eliminates flood_fill div/mod and uses core::arch::wasm32 u8x16_sub_sat 4-channel threshold tests + interior fast-path pushes, and vectorizes luma_gaussian_pipeline with 16-pixel u16x8 luma, 8-pixel u16x8_load_extend_u8x8 horizontal [1,2,1], and 8-pixel vertical [1,2,1] + RGBA u8x16_shuffle alpha splicing. Bit-identical output digests (0x6cc3bbf1, 0x39c67cac) and all 9 ABI counters. Measured in Node 25 (arm64 macOS): flood_fill 1.80x (0.01078 ms -> 0.00598 ms), luma_gaussian_pipeline 5.05x (0.00283 ms -> 0.00056 ms) over Rust Track A.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -665,6 +1771,28 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/media-image-decode-batch/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/media-image-decode-batch/engine.js"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.rs"
+        }
+      },
       "variants": []
     },
     {
@@ -678,11 +1806,42 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/media-photo-thumbnail/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/media-photo-thumbnail/engine.js"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.rs"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 (Track B)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
+          "baselineSource": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
           "optimizationLog": "Compiled with -msimd128 -funroll-loops using explicit wasm_simd128 intrinsics for 4x4 v128 EXIF-6 rotation transpose, 4-channel horizontal Q12 Lanczos-3, 16-byte vertical Lanczos-3 via i32x4.extmul_i16x8, and 16-byte i16x8 3x3 unsharp mask with saturating u8x16 narrowing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1) to scalar C, C++, Rust, and JS. Measured 2.38x kernel-only speedup over Track A C (1.880 ms -> 0.791 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -704,11 +1863,55 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v2/ml-dense-mlp/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-dense-mlp/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/v2/ml-dense-mlp/ml-dense-mlp.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-dense-mlp/ml-dense-mlp.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart"
+        }
+      },
       "variants": [
         {
           "key": "js-opt",
+          "label": "JavaScript row-streaming + scratch (Track B)",
           "baseline": "js",
+          "baselineLabel": "JavaScript",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_opt.js",
+          "baselineSource": "/benchmarks/v2/ml-dense-mlp/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-dense-mlp/workload.js",
           "optimizationLog": "Interchanges linear layers from column-strided (bi, o, i) to row-streaming (bi, i, o) with hoisted row offsets and 4-way column unrolling, reuses pre-allocated ping-pong Float32Array activations, and replaces per-element DataView pow2 scaling in frozen GELU with a 2,047-entry IEEE-754 exponent-bit table and unrolled Horner polynomial. Preserves ascending i = 0..W-1 Math.fround accumulation and +0 normalization (0 ULP deviation, Object.is bit-identical on both 16x128x4 and 32x512x8). Measured 2.43x over the JS Track A adapter baseline (3.3908 ms -> 1.3927 ms) and 2.78x over mlpControlled (2.5533 ms -> 0.9179 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -716,8 +1919,17 @@
         },
         {
           "key": "c-simd",
+          "label": "C SIMD128 4×16 blocked + f64x2 GELU",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.c",
           "optimizationLog": "4×16 register-blocked f32x4 GEMM in strict ascending i = 0..W-1 order with 4× i-unrolling via v128 loads and lane-splat shuffles, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter with exact Horner exp/tanh polynomial and bit-shifted 2^k, zero static data segments via v128.const immediates). Bit-identical (0 ULP, 0x02f12fdb) on 16×128×4 and non-multiple edge shapes. Measured 8.11x over C Track A baseline in Node 25 (0.5050 ms -> 0.0623 ms kernel; 7.11x with buffer copies, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -725,8 +1937,17 @@
         },
         {
           "key": "cpp-simd",
+          "label": "C++ SIMD128 4×16 blocked + f64x2 GELU",
           "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.cpp",
           "optimizationLog": "4×16 register-blocked f32x4 GEMM in strict ascending i = 0..W-1 order with 4× i-unrolling via v128 loads and lane-splat shuffles, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter, zero static data segments). Bit-identical (0 ULP, 0x02f12fdb). Measured 8.33x over C++ Track A baseline in Node 25 (0.5236 ms -> 0.0629 ms kernel; 7.37x with buffer copies, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -734,8 +1955,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 4×16 blocked + f64x2 GELU",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.rs",
           "optimizationLog": "Explicit core::arch::wasm32 4×16 register-blocked f32x4 GEMM in strict ascending i = 0..W-1 order with 4× i-unrolling and bounds-check-free raw pointers, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter, zero static data segments). Bit-identical (0 ULP, 0x02f12fdb). Measured 8.15x over Rust Track A baseline in Node 25 (0.5273 ms -> 0.0647 ms kernel; 7.90x with buffer copies, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -757,11 +1987,55 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v2/ml-gemm/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-gemm/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/v2/ml-gemm/ml-gemm.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-gemm/ml-gemm.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-ikj",
+          "label": "C i/k/j",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.c",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.c",
           "optimizationLog": "Loop interchange i/j/k -> i/k/j with __restrict pointers. Streams B[t][0..n] sequentially across each row instead of striding 512 B down columns, while accumulating each cell in ascending t = 0..k-1 order (-ffp-contract=off). Bit-identical to the strict-f32 oracle. Measured 1.21x over the C Track A baseline (0.8971 ms -> 0.7419 ms, 128^3, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -769,8 +2043,15 @@
         },
         {
           "key": "c-tiled",
+          "label": "C tiled 32x32",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_tiled.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_tiled.c",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.c",
           "optimizationLog": "32x32 i/j panel cache blocking with the inner k reduction left intact so each cell accumulates in ascending t = 0..k-1 order. Bit-identical to the strict-f32 oracle. Measured 0.97x (0.8971 ms -> 0.9250 ms) at 128^3 because the 64 KiB B matrix already fits in 128 KiB L1d while the inner loop still strides B down columns.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -778,8 +2059,17 @@
         },
         {
           "key": "c-ikj-simd",
+          "label": "C i/k/j + SIMD128",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.c",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.c",
           "optimizationLog": "Loop interchange i/k/j combined with -msimd128 (-ffp-contract=off). On the baseline i/j/k loop, -msimd128 yields 0.96x because LLVM cannot vectorize the inner t reduction without reassociating floating-point additions. Interchanging to i/k/j makes the inner j loop independent across columns, unlocking 4-wide f32x4 vectorization while every lane still accumulates in strict ascending t = 0..k-1 order (0 ULP deviation, bit-identical). Measured 4.43x over the C Track A baseline (0.8971 ms -> 0.2025 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -787,8 +2077,17 @@
         },
         {
           "key": "c-simd-dot",
+          "label": "C SIMD128 dot-product (reassociated)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "reassociated",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_simd_dot.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_simd_dot.c",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.c",
           "optimizationLog": "Explicit wasm_v128 (f32x4) 4-lane accumulation along the inner k reduction in i/j/k order, horizontally reduced via (lane0 + lane1) + (lane2 + lane3). Because each output cell sums 4 partial chains instead of a single left-to-right scalar chain, floating-point rounding differs from the strict-order oracle (max 31488 ULP / 0.002152 relative deviation on full-mantissa LCG inputs, within declared 0.005 tolerance). Measured 1.79x over the C Track A baseline (0.8971 ms -> 0.5021 ms) — slower than c-ikj-simd (4.43x) because gathering strided B elements into a vector register costs 4 scalar loads per step.",
           "maxUlpDeviation": 31488,
           "maxRelativeDeviation": 0.002152,
@@ -796,8 +2095,15 @@
         },
         {
           "key": "cpp-ikj",
+          "label": "C++ i/k/j",
           "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
           "optimizationLog": "Loop interchange i/j/k -> i/k/j with __restrict pointers. Streams B[t][0..n] contiguously along rows while preserving ascending t = 0..k-1 f32 accumulation per output element (-ffp-contract=off). Bit-identical to the strict-f32 oracle. Measured 1.18x over the C++ Track A baseline (0.8641 ms -> 0.7341 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -805,8 +2111,15 @@
         },
         {
           "key": "cpp-tiled",
+          "label": "C++ tiled 32x32",
           "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_tiled.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_tiled.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
           "optimizationLog": "32x32 i/j panel cache blocking with unblocked inner k reduction. Bit-identical to the strict-f32 oracle. Measured 0.92x (0.8641 ms -> 0.9404 ms) at 128^3 where the 64 KiB B matrix already resides in L1d.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -814,8 +2127,17 @@
         },
         {
           "key": "cpp-ikj-simd",
+          "label": "C++ i/k/j + SIMD128",
           "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
           "optimizationLog": "Loop interchange i/k/j combined with -msimd128 (-ffp-contract=off), enabling 4-wide f32x4 vectorization across independent j columns while preserving strict ascending t = 0..k-1 accumulation per element (0 ULP deviation, bit-identical). Measured 4.29x over the C++ Track A baseline (0.8641 ms -> 0.2014 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -823,8 +2145,15 @@
         },
         {
           "key": "rs-ikj",
+          "label": "Rust i/k/j",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
           "optimizationLog": "Loop interchange i/j/k -> i/k/j using bounds-check-free raw pointer traversal. Streams B[t][0..n] contiguously along rows while accumulating each output element in ascending t = 0..k-1 order. Bit-identical to the strict-f32 oracle. Measured 1.26x over the Rust Track A baseline (0.9210 ms -> 0.7303 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -832,8 +2161,15 @@
         },
         {
           "key": "rs-tiled",
+          "label": "Rust tiled 32x32",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_tiled.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_tiled.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
           "optimizationLog": "32x32 i/j panel cache blocking with unblocked inner k reduction. Bit-identical to the strict-f32 oracle. Measured 0.96x (0.9210 ms -> 0.9633 ms) at 128^3 where the 64 KiB B matrix already fits in L1d.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -841,8 +2177,17 @@
         },
         {
           "key": "rs-ikj-simd",
+          "label": "Rust i/k/j + SIMD128",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
           "optimizationLog": "Loop interchange i/k/j compiled with -C target-feature=+simd128, vectorizing across 4 adjacent j columns per f32x4 instruction while preserving strict ascending t = 0..k-1 accumulation per output cell (0 ULP deviation, bit-identical). Measured 4.27x over the Rust Track A baseline (0.9210 ms -> 0.2156 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -850,8 +2195,15 @@
         },
         {
           "key": "asc-ikj",
+          "label": "AssemblyScript i/k/j",
           "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
           "optimizationLog": "Loop interchange i/j/k -> i/k/j. The baseline reads B down a column in the innermost loop, touching a separate 64-byte line per iteration; interchanging streams B along a row instead, so lines are fully used and the prefetcher can work. Costs the register accumulator — the running sum lives in OUT, so each inner step is a load/store pair. Bit-identical: for any fixed (i,j) the terms are still added in ascending t with f32 rounding after each add, so no accumulation order changes. Measured 1.28x over the asc baseline (Deno, arm64 macOS, 128^3, 200 iterations).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -859,8 +2211,15 @@
         },
         {
           "key": "asc-tiled",
+          "label": "AssemblyScript tiled 32x32",
           "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_tiled.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_tiled.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
           "optimizationLog": "Classic i/j cache blocking into 32x32 panels; the k loop is deliberately left unblocked so no accumulation order changes. Per-panel working set is 16 KiB of A plus 16 KiB of B against 64 KiB for the whole of B untiled. Measured 1.02x — effectively neutral. At 128^3 the entire B matrix is 64 KiB and already fits in this machine's L1d, so there is no capacity miss for blocking to remove. The tile size is tuned to one machine and this result should not be generalised to larger shapes.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -868,8 +2227,15 @@
         },
         {
           "key": "dart-o2",
+          "label": "Dart / WasmGC -O2",
           "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "optimizationLog": "-O2: -O1 plus minification; documented safe for all programs. Bit-identical to the pinned strict-f32 oracle.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -877,8 +2243,15 @@
         },
         {
           "key": "dart-o3",
+          "label": "Dart / WasmGC -O3",
           "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "optimizationLog": "-O3: -O2 plus omits implicit type checks. Non-default diagnostic mode. Bit-identical to the pinned strict-f32 oracle.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -886,8 +2259,15 @@
         },
         {
           "key": "dart-o4",
+          "label": "Dart / WasmGC -O4",
           "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "optimizationLog": "-O4: more aggressive than -O3 under the same assumptions, input-data sensitive. Non-default diagnostic mode. Bit-identical to the pinned strict-f32 oracle.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -895,8 +2275,15 @@
         },
         {
           "key": "js-opt",
+          "label": "JavaScript i/k/j (Track B)",
           "baseline": "js",
+          "baselineLabel": "JavaScript",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.js",
+          "baselineSource": "/benchmarks/v2/ml-gemm/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-gemm/workload.js",
           "optimizationLog": "Loop interchange i/j/k -> i/k/j row-streaming on Float32Array with pre-allocated output workspace. Hoists A[i, k] into a scalar and streams contiguous 32-bit floats along row B[k, 0..n] while accumulating in strict ascending k = 0..K-1 order (0 ULP deviation, bit-identical). Measured 1.98x over the JS Track A baseline (3.0100 ms -> 1.5185 ms, 128^3, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -904,8 +2291,17 @@
         },
         {
           "key": "wat-simd",
+          "label": "Raw WAT i/k/j + SIMD128",
           "baseline": "wat",
+          "baselineLabel": "Raw WAT",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_wat_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_wat_simd.wat",
+          "baselineSource": "/benchmarks/v2/ml-gemm/ml-gemm.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-gemm/ml-gemm.wat",
           "optimizationLog": "Handwritten WebAssembly v128 f32x4 SIMD vectorization in i/k/j loop order. Accumulates 4 independent output columns simultaneously with zero horizontal reduction, bit-identical to the IEEE-754 single-precision oracle.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -926,11 +2322,52 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/ml-keyword-spotting/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/ml-keyword-spotting/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting-v1/kws_run.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting-v1/kws_run.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 DS-CNN + FFT",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.c",
           "optimizationLog": "Explicit wasm_simd128 end-to-end KWS pipeline: precomputed bitrev swap table, contiguous stage twiddles, i64x2.extmul SIMD FFT, i32x4.abs mel band sums + clz ilog2; rolling zero-padded 58×16 context window eliminating modulo/bounds checks; 5-column register-blocked Conv0 and 2-pixel pointwise blocks via i32x4.dot_i16x8_s; sliding 3-row i8x16 depthwise blocks via i16x8.extmul_i8x16 with branchless i32x4.abs + u64x2 requantization; hoisted i16x8 global average pool. Bit-identical across all 3 FNV digests (5d815c70/ee979533/86652900) and all 17 exact counters. Measured 4.25x over C Track A baseline in Node 25 (10.465 ms -> 2.460 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -938,8 +2375,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 DS-CNN + FFT",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.rs",
           "optimizationLog": "Explicit core::arch::wasm32 SIMD128 end-to-end KWS pipeline with 64 KiB stack (-zstack-size=65536) matching PCM_OFFSET layout: i64x2.extmul SIMD FFT + i32x4.abs mel band sums; rolling zero-padded 58×16 context window; 5-column Conv0 and 2-pixel pointwise i32x4.dot_i16x8_s blocks; sliding 3-row i8x16 depthwise i16x8.extmul_i8x16 blocks with branchless requantization; hoisted i16x8 global average pool. Bit-identical across all 3 FNV digests (5d815c70/ee979533/86652900) and all 17 counters. Measured 5.38x over Rust Track A baseline in Node 25 (13.752 ms -> 2.557 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -960,11 +2406,52 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/ml-numeric-kernels/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/ml-numeric-kernels/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 register-blocked kernels",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
           "optimizationLog": "Explicit wasm_simd128 across all 6 frozen kernels: v128 finite checks; preloaded B-row f32x4 and i16x8/i32x4.extmul unrolled GEMM; 8-pixel row-register-blocked f32x4 and i32x4 Conv loading filter weights once per output row in strict (ky,kx,c) order; 4-way ILP f32x4 Softmax preserving exact left-to-right sum; full i8x16.swizzle LUT + f32x4 Softmax-i8 with zero static data segments. Bit-identical (0 ULP, 0x82cbdd1f across all 6 kernels + NaN/Inf checks). Measured 5.92x over C Track A baseline in Node 25 (3.53 us -> 0.60 us pure steady-state; 4.47x with buffer copies, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -972,8 +2459,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 register-blocked kernels",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
           "optimizationLog": "Explicit core::arch::wasm32 SIMD128 across all 6 frozen kernels with bounds-check-free raw pointers: v128 finite checks; preloaded B-row f32x4 and i16x8/i32x4.extmul GEMM; 8-pixel row-register-blocked f32x4 and i32x4 Conv; 4-way ILP f32x4 Softmax; full i8x16.swizzle LUT + f32x4 Softmax-i8 with zero static data segments. Bit-identical (0 ULP, 0x82cbdd1f). Measured 9.61x over Rust Track A baseline in Node 25 (5.59 us -> 0.58 us pure steady-state; 6.38x with buffer copies, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -992,11 +2488,42 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/ml-quantized-image-inference/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/ml-quantized-image-inference/engine.js"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.rs"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 (Track B)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
           "optimizationLog": "Clang -O3 -msimd128 -funroll-loops auto-vectorized int8x16 / int32x4 MAC inner loops",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1018,11 +2545,57 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fft/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.wat"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.ts"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C fused radix-8/4 + SIMD128 (f32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.c",
           "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 and fuses stages (1,2,4) into an 8-element SIMD128 pass plus stage pairs ((8,16), (32,64), (128,256)) into contiguous 4-wide f32x4 radix-4 passes (-msimd128 -ffp-contract=off), collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.07x over the C Track A baseline (0.00345 ms -> 0.00049 ms, 512 floats, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1030,8 +2603,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust fused radix-8/4 + SIMD128 (f32x4)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs",
           "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 and fuses stages (1,2,4) plus radix-4 stage pairs ((8,16), (32,64), (128,256)) using core::arch::wasm32 f32x4 SIMD128 intrinsics, collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.41x over the Rust Track A baseline (0.00377 ms -> 0.00051 ms, 512 floats, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1053,11 +2635,57 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fft/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.wat"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.ts"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 (Track B)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.c",
           "optimizationLog": "8-way unrolled v128 i32x4 sum (6.82x vs C) and lazily cached bit-identical Taylor twiddles with fused radix-8/radix-4 f32x4 FFT passes (7.07x vs C), 0 ULP bit-identical.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1065,8 +2693,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 (Track B)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs",
           "optimizationLog": "8-way unrolled core::arch::wasm32 i32x4 sum (6.71x vs Rust) and fused radix-8/radix-4 f32x4 FFT passes with cached Taylor twiddles (7.41x vs Rust), 0 ULP bit-identical.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1088,11 +2725,57 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/sum-u32/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/sum-u32/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/sum_u32.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.wat"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/sum_u32.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.ts"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/sum_u32.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/sum_u32.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/sum_u32.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/fft_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C 8x unrolled SIMD128 (i32x4)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/sum_u32_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/sum_u32.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.c",
           "optimizationLog": "8-way unrolled v128 i32x4.add vector accumulators summing 32 u32 values (128 B) per loop iteration with __restrict pointer disambiguation, shuffle horizontal reduction, and 4-wide/scalar tail handling (-msimd128). Modulo-2^32 addition is strictly associative and commutative (bit-identical). Measured 6.82x over the C Track A baseline at 1M values (0.25580 ms -> 0.03749 ms) and 6.74x at 1K values (0.00024 ms -> 0.00004 ms, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1100,8 +2783,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust 8x unrolled SIMD128 (i32x4)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/sum_u32_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/sum_u32.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.rs",
           "optimizationLog": "8-way unrolled v128 i32x4_add vector accumulators summing 32 u32 values (128 B) per loop iteration using core::arch::wasm32 SIMD128 intrinsics, shuffle horizontal reduction, and 4-wide/scalar tail handling. Modulo-2^32 addition is strictly associative and commutative (bit-identical). Measured 6.71x over the Rust Track A baseline at 1M values (0.25573 ms -> 0.03810 ms) and 6.68x at 1K values (0.00024 ms -> 0.00004 ms, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1109,8 +2801,15 @@
         },
         {
           "key": "js-opt",
+          "label": "JavaScript 4-Way Unrolled (Optimized)",
           "baseline": "js",
+          "baselineLabel": "JavaScript",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/sum-u32/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/sum-u32/workload.js",
+          "baselineSource": "/benchmarks/sum-u32/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/sum-u32/workload.js",
           "optimizationLog": "4-way loop unrolling over Uint32Array with explicit 32-bit integer modulo accumulation, eliminating loop index branch overhead.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1118,8 +2817,17 @@
         },
         {
           "key": "wat-simd",
+          "label": "Raw WAT v128 SIMD",
           "baseline": "wat",
+          "baselineLabel": "Raw WAT",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/sum_u32_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/sum_u32.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.wat",
           "optimizationLog": "Handwritten WebAssembly v128 i32x4.add SIMD vectorization summing 4 32-bit integers per instruction.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1139,6 +2847,33 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/network-pcap-decode/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/network-pcap-decode/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.rs"
+        }
+      },
       "variants": []
     },
     {
@@ -1155,11 +2890,55 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/numeric-polybench-panel/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/numeric-polybench-panel/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-opt",
+          "label": "C __restrict + hoisted",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.c",
+          "baselineSource": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
           "optimizationLog": "Adds __restrict noalias qualifiers to gemm, cholesky, stencil5, and jacobi2d and hoists alpha * a[i*nk + k] out of the inner j loop in gemm (-ffp-contract=off). Bit-identical to the f64 oracle across all 4 kernels. Measured 1.15x over the C Track A baseline (0.1892 ms -> 0.1645 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1167,8 +2946,17 @@
         },
         {
           "key": "c-simd",
+          "label": "C __restrict + SIMD128 (f64x2)",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.c",
+          "baselineSource": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
           "optimizationLog": "Combines __restrict pointer disambiguation and invariant hoisting with -msimd128 (-ffp-contract=off), enabling 2-wide f64x2 vectorization across the independent j loops in gemm and stencil5 while preserving exact IEEE-754 f64 evaluation order per cell (bit-identical). Measured 2.14x over the C Track A baseline (0.1892 ms -> 0.0884 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1176,8 +2964,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust hoisted + SIMD128 (f64x2)",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs",
           "optimizationLog": "Hoists alpha * a[i*nk + k] and compiles with -C target-feature=+simd128, vectorizing the inner j loops with f64x2 instructions while keeping exact IEEE-754 f64 evaluation order per cell (bit-identical). Measured 1.70x over the Rust Track A baseline (0.1512 ms -> 0.0887 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1185,8 +2982,15 @@
         },
         {
           "key": "js-opt",
+          "label": "JavaScript scratch + hoisted (Track B)",
           "baseline": "js",
+          "baselineLabel": "JavaScript",
           "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.js",
+          "baselineSource": "/benchmarks/base/numeric-polybench-panel/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/numeric-polybench-panel/workload.js",
           "optimizationLog": "Reuses pre-allocated Float64Array workspaces instead of per-call .slice() copies, hoists row base offsets and alpha * A[i, k] out of inner j loops, and zeroes upper-triangular Cholesky entries with TypedArray.fill. Preserves exact IEEE-754 f64 evaluation order (0 ULP deviation, bit-identical). Measured 1.06x over the JS Track A baseline (0.0746 ms -> 0.0705 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1207,6 +3011,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/regex-automata-duel-demo/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/regex-automata-duel-demo/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/regex-automata-duel-demo/regex_scan.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel-demo/regex_scan.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -1223,6 +3059,43 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v1/serialization-json-telemetry/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/serialization-json-telemetry/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -1238,6 +3111,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/serialization-protobuf-gateway/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/serialization-protobuf-gateway/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -1253,6 +3158,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v1/server-ssr-template/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/server-ssr-template/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/server-ssr-template-v1/ssr_render.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template-v1/ssr_render.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -1266,6 +3203,28 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/server-wasi-request-handler/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/server-wasi-request-handler/engine.js"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.rs"
+        }
+      },
       "variants": []
     },
     {
@@ -1282,11 +3241,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/simulation-nbody/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/simulation-nbody/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 f64x2 4×2 Newton-3rd-law",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c",
           "optimizationLog": "Newton's 3rd law symmetry (i < j) with 4-outer-i × 2-inner-j f64x2 SIMD128 register blocking (halving pairwise sqrt/div count and quartering body-j loads/stores while strictly preserving ascending neighbor accumulation order 0..k-1, k+1..n-1 for every body k), precomputed gm[j] = gravity * mass[j] in out scratch, and f64x2 leapfrog KDK integration (zero static data segments). Bit-identical (0 ULP, 0xcc38c1bc on both state and output). Measured 2.19x over C Track A baseline in Node 25 (0.7885 ms -> 0.3598 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1294,8 +3299,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 f64x2 4×2 Newton-3rd-law",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
           "optimizationLog": "Explicit core::arch::wasm32 f64x2 4-outer-i × 2-inner-j Newton's 3rd law symmetric pairwise force accumulation with bounds-check-free raw pointers preserving strict ascending neighbor order per body, precomputed gm[j] in out scratch, and f64x2 leapfrog KDK integration (zero static data segments). Bit-identical (0 ULP, 0xcc38c1bc on both state and output). Measured 2.22x over Rust Track A baseline in Node 25 (0.8390 ms -> 0.3777 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1317,11 +3331,57 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v1/simulation-rigid-body-2d/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/simulation-rigid-body-2d/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart"
+        }
+      },
       "variants": [
         {
           "key": "c-simd",
+          "label": "C SIMD128 broadphase + algebraic SAT",
           "baseline": "c",
+          "baselineLabel": "C / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.c",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.c",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.c",
           "optimizationLog": "Explicit wasm_simd128 f32x4 update_basis() hoisted to once per timestep (angles invariant across velocity/position iterations) precomputing ground_ry, packed geom={cos,sin,hx,hy}, and self-projection radii; fused 16-wide + 8-wide scalar-guarded SIMD128 sweep-and-prune broadphase with v128_any_true fast skip and i32x4 vectorized comparison counter c[1]; algebraic 4-axis f32x4 SAT using OBB orthogonality + f32x4.pmin slop fast-path; 16-wide SIMD128 ground sweep and SIMD state quantization. Bit-identical (0x3bdf2825, runnerDigest=1005079664, all 13 counters exact). Measured 3.60x over C Track A baseline in Node 25 (160.623 ms -> 44.621 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1329,8 +3389,17 @@
         },
         {
           "key": "rs-simd",
+          "label": "Rust SIMD128 broadphase + algebraic SAT",
           "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.rs",
           "optimizationLog": "Explicit core::arch::wasm32 f32x4 update_basis() hoisted once per timestep with packed geom/h_self buffers; fused 16-wide + 8-wide scalar-guarded SIMD128 sweep-and-prune broadphase with v128_any_true fast skip and i32x4 vectorized c[1] accumulation; algebraic 4-axis f32x4 SAT + f32x4.pmin slop fast-path; 16-wide SIMD128 ground sweep and SIMD state quantization (64 KiB stack fitting 1,245,184 B initial memory). Bit-identical (0x3bdf2825, runnerDigest=1005079664, all 13 counters exact). Measured 3.53x over Rust Track A baseline in Node 25 (165.255 ms -> 46.800 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -1352,6 +3421,43 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v2/text-diff-patch/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/text-diff-patch/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -1368,6 +3474,43 @@
         "asc",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v1/text-gc-document-edit/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/text-gc-document-edit/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_edit_trace.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_edit_trace.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -1383,6 +3526,38 @@
         "rs",
         "asc"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v2/text-markdown-cms/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/text-markdown-cms/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_render.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_render.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts"
+        }
+      },
       "variants": []
     },
     {
@@ -1398,6 +3573,38 @@
         "rs",
         "dart"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/text-regex-log-scan/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/text-regex-log-scan/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.wat"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart"
+        }
+      },
       "variants": []
     },
     {
@@ -1411,6 +3618,28 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/text-unicode-editor/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/text-unicode-editor/engine.js"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.rs"
+        }
+      },
       "variants": []
     },
     {
@@ -1424,6 +3653,28 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/tooling-minify-format/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/tooling-minify-format/engine.js"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.rs"
+        }
+      },
       "variants": []
     },
     {
@@ -1437,6 +3688,28 @@
         "cpp",
         "rs"
       ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/tooling-typescript-rebuild/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/tooling-typescript-rebuild/engine.js"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.rs"
+        }
+      },
       "variants": []
     }
   ],

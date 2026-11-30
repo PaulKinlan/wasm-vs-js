@@ -265,7 +265,7 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     }
   });
 
-  it("public/data/track-b.v1.json matches all 53 manifests with 68 validated Track B variants across 24 workloads", async () => {
+  it("public/data/track-b.v1.json matches all 53 manifests with 68 validated Track B variants and side-by-side Track A/B source links", async () => {
     const { buildRegistry } = await import("../scripts/build-track-b-registry.mjs");
     const built = buildRegistry();
     const committed = JSON.parse(
@@ -276,5 +276,62 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(committed.summary.workloadsWithVariants).toBe(24);
     expect(committed.summary.variantRows).toBe(68);
     expect(committed.summary.workloadsWithoutRoute).toBe(0);
+
+    for (const w of committed.workloads) {
+      for (const v of w.variants) {
+        expect(typeof v.source, `${w.workloadId}/${v.key} source`).toBe("string");
+        expect(typeof v.githubUrl, `${w.workloadId}/${v.key} githubUrl`).toBe("string");
+        expect(typeof v.baselineSource, `${w.workloadId}/${v.key} baselineSource`).toBe("string");
+        expect(typeof v.baselineGithubUrl, `${w.workloadId}/${v.key} baselineGithubUrl`).toBe(
+          "string",
+        );
+      }
+    }
+
+    // Verify detail-page Track B comparison renders paired Track A vs Track B chart + source links
+    const { trackBComparisonHtml } = await import("/benchmark-report.js");
+    const { summarize } = await import("/measurement-model.js");
+    const html = trackBComparisonHtml({
+      trackARows: [
+        {
+          key: "c",
+          label: "C / Wasm",
+          source: "/benchmarks/multilang-wasm/audio-fir/fir.c",
+          githubSourceUrl:
+            "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.c",
+          summary: summarize([7.6, 7.7, 7.65, 7.68, 7.72], { scope: "kernel", label: "C / Wasm" }),
+        },
+      ],
+      trackBRows: [
+        {
+          key: "c-simd",
+          label: "C SIMD128 (4-tap unrolled)",
+          baseline: "c",
+          baselineLabel: "C / Wasm",
+          baselineSource: "/benchmarks/multilang-wasm/audio-fir/fir.c",
+          baselineGitHubUrl:
+            "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.c",
+          source: "/benchmarks/multilang-wasm/audio-fir/fir_simd.c",
+          githubSourceUrl:
+            "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_simd.c",
+          toolchain: "clang --target=wasm32 -O3 -msimd128 -nostdlib",
+          equivalence: "bit-identical",
+          outputDigest: "0x8a9a963f",
+          bytes: 2436,
+          optimizationLog: "32-wide 4-tap unrolled f32x4 SIMD",
+          summary: summarize([1.1, 1.11, 1.1, 1.12, 1.09], {
+            scope: "kernel",
+            label: "C SIMD128 (4-tap unrolled)",
+          }),
+        },
+      ],
+      iterations: 5,
+    });
+    expect(html).toContain('data-scope="track-b"');
+    expect(html).toContain("Track A Baseline vs Track B Optimized");
+    expect(html).toContain("fir_simd.c");
+    expect(html).toContain("fir.c");
+    expect(html).toContain("/benchmarks/track-b/");
+    expect(html).toContain("vs C / Wasm");
   });
 });

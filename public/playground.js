@@ -648,6 +648,7 @@ const PLAYGROUND_WORKLOADS = [
 const suiteStore = new Map();
 const benchmarkSourceMap = new Map();
 const benchmarkSourceByHref = new Map();
+const trackBByManifest = new Map();
 
 function appendCardSourceLink(parent, label, href) {
   if (!href) return;
@@ -682,7 +683,7 @@ function populateCardSourceLinks(card, config) {
     return;
   }
   const prefix = document.createElement("strong");
-  prefix.textContent = "Source & build: ";
+  prefix.textContent = "Track A source: ";
   slot.appendChild(prefix);
   if (meta.jsSourceUrl) {
     const link = document.createElement("a");
@@ -698,6 +699,37 @@ function populateCardSourceLinks(card, config) {
   appendCardSourceLink(slot, "GitHub", meta.wasmGitHubUrl || meta.jsGitHubUrl);
   appendCardSourceLink(slot, "Build & Equivalence", "/docs/wasm-build-and-equivalence.md");
   appendCardSourceLink(slot, "Worker Audit", "/docs/worker-lifecycle-audit.md");
+  const mlManifestPath = MULTILANG_MANIFESTS[config.slug] || meta.manifest || "";
+  const tbEntry = mlManifestPath ? trackBByManifest.get(mlManifestPath) : null;
+  if (tbEntry && Array.isArray(tbEntry.variants) && tbEntry.variants.length > 0) {
+    slot.appendChild(document.createElement("br"));
+    const tbLabel = document.createElement("strong");
+    tbLabel.textContent = "Track B implementations (runs with Track A): ";
+    slot.appendChild(tbLabel);
+    tbEntry.variants.forEach((v, idx) => {
+      if (idx > 0) slot.appendChild(document.createTextNode(" · "));
+      const srcHref = v.source || v.githubUrl;
+      if (srcHref) {
+        const a = document.createElement("a");
+        a.href = srcHref;
+        a.className = "commit-link";
+        a.target = "_blank";
+        a.rel = "noopener";
+        const fileName = srcHref.split("/").pop();
+        a.textContent = fileName ? `${v.key} (${fileName})` : v.key;
+        a.title = `Track B ${v.key} vs Track A ${v.baseline}: ${v.optimizationLog || ""}`;
+        slot.appendChild(a);
+      } else {
+        slot.appendChild(document.createTextNode(v.key));
+      }
+    });
+    slot.appendChild(document.createTextNode(" · "));
+    const tbIndex = document.createElement("a");
+    tbIndex.href = "/benchmarks/track-b/";
+    tbIndex.className = "commit-link";
+    tbIndex.textContent = "Track A vs Track B guide";
+    slot.appendChild(tbIndex);
+  }
   if (meta.workerLifecycleBadge) {
     slot.appendChild(document.createElement("br"));
     const wlLabel = document.createElement("strong");
@@ -717,7 +749,16 @@ function populateCardSourceLinks(card, config) {
 
 async function loadBenchmarkSourceRegistry() {
   try {
-    const resp = await fetch("/data/benchmarks.json", { credentials: "omit" });
+    const [resp, tbResp] = await Promise.all([
+      fetch("/data/benchmarks.json", { credentials: "omit" }),
+      fetch("/data/track-b.v1.json", { credentials: "omit" }).catch(() => null),
+    ]);
+    if (tbResp && tbResp.ok) {
+      const tbData = await tbResp.json();
+      for (const w of tbData.workloads ?? []) {
+        if (w.manifest) trackBByManifest.set(w.manifest, w);
+      }
+    }
     if (!resp.ok) return;
     const items = await resp.json();
     if (!Array.isArray(items)) return;

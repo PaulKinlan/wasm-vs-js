@@ -1,9 +1,8 @@
-// Track B page — renders public/data/track-b.v1.json.
+// Track B page: renders public/data/track-b.v1.json.
 //
-// Every count here is derived from the shipped multi-language manifests by
-// scripts/build-track-b-registry.ts. Nothing on this page is authored by hand,
-// including the empty state: when no Track B variant exists, the page says so
-// and shows the Track A baselines a variant would attach to.
+// Every count and source link here is derived from the shipped multi-language
+// manifests by scripts/build-track-b-registry.mjs. Nothing on this page is
+// authored by hand.
 //
 // Spec: docs/track-b-optimizations.md
 
@@ -22,7 +21,7 @@ const ENGINE_LABELS = {
 };
 
 const EQUIVALENCE_DETAIL = {
-  "bit-identical": "Reproduces the pinned oracle exactly.",
+  "bit-identical": "Reproduces the pinned oracle exactly (0 ULP / 0 byte diffs).",
   "reassociated":
     "Reorders floating-point accumulation; verified against the pinned oracle within a declared tolerance.",
 };
@@ -34,23 +33,53 @@ function esc(s) {
   );
 }
 
+function fileBasename(url) {
+  if (!url) return "";
+  return String(url).split("/").pop() || String(url);
+}
+
+function sourceLinksHtml(localUrl, githubUrl) {
+  if (!localUrl && !githubUrl) return `<span class="muted">source n/a</span>`;
+  const parts = [];
+  if (localUrl) {
+    const name = fileBasename(localUrl);
+    parts.push(
+      `<a class="commit-link" href="${esc(localUrl)}" target="_blank" rel="noopener">${esc(name)}</a>`,
+    );
+  }
+  if (githubUrl) {
+    parts.push(
+      `<a class="commit-link" href="${esc(githubUrl)}" target="_blank" rel="noopener">GitHub</a>`,
+    );
+  }
+  return parts.join(" · ");
+}
+
 function summaryCard(label, value, detail) {
   return `<div class="decision-card">
-    <h4>${esc(label)}</h4>
+    <h3>${esc(label)}</h3>
     <p class="decision-number">${esc(String(value))}</p>
     <p class="decision-detail">${esc(detail)}</p>
   </div>`;
 }
 
-function engineChip(key) {
-  return `<span class="tb-engine">${esc(ENGINE_LABELS[key] ?? key)}</span>`;
+function engineChip(workload, key) {
+  const label = ENGINE_LABELS[key] ?? key;
+  const info = workload.baselineSources?.[key];
+  if (info?.source) {
+    return `<a class="tb-engine" href="${esc(info.source)}" target="_blank" rel="noopener" title="Inspect Track A ${esc(label)} source (${esc(fileBasename(info.source))})">${esc(label)}</a>`;
+  }
+  return `<span class="tb-engine">${esc(label)}</span>`;
 }
 
 function workloadCell(workload) {
   const name = workload.title ?? workload.workloadId;
   const label = workload.route ? `<a href="${esc(workload.route)}">${esc(name)}</a>` : esc(name);
+  const runLink = workload.route
+    ? `<div><a class="commit-link tb-run-link" href="${esc(workload.route)}">Run Track A &amp; B live →</a></div>`
+    : "";
   return `<td><div class="tb-workload">${label}</div>
-    <code class="tb-id">${esc(workload.workloadId)}</code></td>`;
+    <code class="tb-id">${esc(workload.workloadId)}</code>${runLink}</td>`;
 }
 
 function variantCell(workload) {
@@ -62,9 +91,17 @@ function variantCell(workload) {
       ? `<dd class="tb-deviation">max ${esc(String(v.maxUlpDeviation))} ULP,
           declared tolerance ${esc(String(v.declaredTolerance))}</dd>`
       : "";
+    const featureTag = Array.isArray(v.targetFeatures) && v.targetFeatures.length > 0
+      ? ` <span class="tb-badge">${esc(v.targetFeatures.join(", "))}</span>`
+      : "";
+    const sourceLine = `<dd class="tb-source-compare">
+      <span class="tb-source-pair"><strong>Track B code:</strong> ${sourceLinksHtml(v.source, v.githubUrl)}</span>
+      <span class="tb-source-pair"><strong>Track A baseline (<code>${esc(v.baseline)}</code>):</strong> ${sourceLinksHtml(v.baselineSource, v.baselineGithubUrl)}</span>
+    </dd>`;
     return `<dt><code>${esc(v.key)}</code>
-        <span class="tb-badge tb-${esc(v.equivalence)}">${esc(v.equivalence)}</span>
-        <span class="tb-vs">vs <code>${esc(v.baseline)}</code></span></dt>
+        <span class="tb-badge tb-${esc(v.equivalence)}">${esc(v.equivalence)}</span>${featureTag}
+        <span class="tb-vs">vs Track A <code>${esc(v.baseline)}</code></span></dt>
+      ${sourceLine}
       <dd>${esc(v.optimizationLog)}</dd>${deviation}`;
   });
   return `<td class="cov-yes"><dl class="tb-variants">${items.join("")}</dl></td>`;
@@ -73,7 +110,7 @@ function variantCell(workload) {
 function row(workload) {
   return `<tr>
     ${workloadCell(workload)}
-    <td class="tb-baselines">${workload.baselineEngines.map(engineChip).join("")}</td>
+    <td class="tb-baselines">${workload.baselineEngines.map((k) => engineChip(workload, k)).join("")}</td>
     ${variantCell(workload)}
   </tr>`;
 }
@@ -83,23 +120,10 @@ function emptyStateNote(summary) {
     <h3>No Track B variant exists yet</h3>
     <p>
       All ${esc(String(summary.baselineEngineRows))} engine rows across
-      ${esc(String(summary.workloads))} multi-language manifests are Track A baselines:
-      one algorithm, byte-identical inputs, no target-specific substitution. Every
-      language is built at a single fixed optimization setting: C and C++ at
-      <code>-O3</code>, Rust at <code>-O</code>, AssemblyScript at <code>-O3</code>, and
-      Dart with no <code>-O</code> flag, which leaves dart2wasm at its default
-      <code>-O1</code>.
-    </p>
-    <p>
-      The builder has no second configuration for any language: no
-      <code>-msimd128</code>, no <code>-C target-feature</code>, no LTO, and no Binaryen
-      <code>wasm-opt</code> pass. Until a variant lands, this table reports the
-      baselines a Track B variant would attach to.
+      ${esc(String(summary.workloads))} multi-language manifests are Track A baselines.
     </p>
     <p class="muted">
-      Variant naming, the three output-equivalence classes, and the optimization-log
-      requirements are specified in
-      <a class="commit-link" href="${SPEC_URL}">docs/track-b-optimizations.md</a>.
+      Spec: <a class="commit-link" href="${SPEC_URL}">docs/track-b-optimizations.md</a>.
     </p>
   </div>`;
 }
@@ -117,67 +141,109 @@ export async function initTrackB(selector) {
   const autoLog = autoResp && autoResp.ok ? await autoResp.json() : null;
   const s = data.summary;
 
-  const parts = [
-    `<div class="decision-grid">`,
-    summaryCard(
-      "Workloads",
-      s.workloads,
-      "Multi-language manifests that could carry a Track B variant.",
-    ),
-    summaryCard(
-      "Track A engine rows",
-      s.baselineEngineRows,
-      "Controlled baselines across every manifest.",
-    ),
-    summaryCard(
-      "Hand-tuned Track B variants",
-      s.variantRows,
-      `${s.bitIdenticalVariants} bit-identical, ${s.reassociatedVariants} reassociated (${s.workloadsWithVariants}/${s.workloads} manifests).`,
-    ),
-    summaryCard(
-      "Isolated Auto-Research SIMD128",
-      autoLog?.summary
-        ? `${autoLog.summary.oracleVerifiedCount}/${autoLog.summary.workloadsEvaluated}`
-        : "45/45",
-      autoLog?.summary
-        ? `${autoLog.summary.autoVectorizedWithV128Count} emitted v128 ops; ${autoLog.summary.simdSpeedupOver105xCount} ≥ 1.05× faster.`
-        : "Pre-computed -O3 -msimd128 -funroll-loops binaries in /artifacts/autoresearch/.",
-    ),
-    `</div>`,
-    `<p class="notice">
-      <strong>Reference CLI numbers (V8 CLI, non-browser):</strong>
-      Alongside the hand-tuned Track B entries below (which run live in your browser), 45 baseline multi-language kernels also have pre-built <code>-O3 -msimd128 -funroll-loops</code> binaries and offline timings captured in standalone V8 CLI on Apple M4 Pro under <code>/artifacts/autoresearch/</code>. Track A baselines stay untouched, and CLI timings are never mixed with browser numbers.
-      See <a class="commit-link" href="/docs/autoresearch-log.md">docs/autoresearch-log.md</a> and <a class="commit-link" href="/data/autoresearch-log.v1.json">autoresearch-log.v1.json</a>, or open Group 3 on any benchmark page to measure in your browser.
-    </p>`,
-  ];
+  // Put workloads with Track B variants first so readers immediately see live Track B code.
+  const sortedWorkloads = [...data.workloads].sort((a, b) => {
+    const aHas = a.variants.length > 0 ? 0 : 1;
+    const bHas = b.variants.length > 0 ? 0 : 1;
+    if (aHas !== bHas) return aHas - bHas;
+    return a.workloadId.localeCompare(b.workloadId);
+  });
+  const withVariantsOnly = sortedWorkloads.filter((w) => w.variants.length > 0);
 
-  if (s.variantRows === 0) parts.push(emptyStateNote(s));
+  let mode = withVariantsOnly.length > 0 ? "variants" : "all";
 
-  parts.push(
-    `<div class="table-wrap"><table class="data-matrix tb-table">
-      <caption>Track A baselines and Track B variants per workload</caption>
-      <thead><tr>
-        <th scope="col">Workload</th>
-        <th scope="col">Track A baselines</th>
-        <th scope="col">Track B variants</th>
-      </tr></thead>
-      <tbody>${data.workloads.map(row).join("")}</tbody>
-    </table></div>`,
-  );
+  const render = () => {
+    const visible = mode === "variants" ? withVariantsOnly : sortedWorkloads;
+    const parts = [
+      `<div class="decision-grid">`,
+      summaryCard(
+        "Workloads",
+        s.workloads,
+        "Multi-language manifests that carry Track A baselines.",
+      ),
+      summaryCard(
+        "Track A engine rows",
+        s.baselineEngineRows,
+        "Controlled baselines across every manifest (click any chip below for source).",
+      ),
+      summaryCard(
+        "Hand-tuned Track B variants",
+        s.variantRows,
+        `${s.bitIdenticalVariants} bit-identical, ${s.reassociatedVariants} reassociated (${s.workloadsWithVariants}/${s.workloads} manifests).`,
+      ),
+      summaryCard(
+        "Reference CLI SIMD128",
+        autoLog?.summary
+          ? `${autoLog.summary.oracleVerifiedCount}/${autoLog.summary.workloadsEvaluated}`
+          : "45/45",
+        autoLog?.summary
+          ? `${autoLog.summary.autoVectorizedWithV128Count} emitted v128 ops; ${autoLog.summary.simdSpeedupOver105xCount} >= 1.05x faster.`
+          : "Pre-computed -O3 -msimd128 -funroll-loops binaries in /artifacts/autoresearch/.",
+      ),
+      `</div>`,
+      `<p class="notice">
+        <strong>How to compare live in your browser:</strong>
+        Open any workload link below and click <strong>Start</strong>. Both Track A baselines and
+        Track B variants run automatically in the same pass, verified against the same oracle, and
+        reported in separate Track A and Track B tables. Alongside those live browser variants, 45
+        baseline kernels also have offline V8 CLI auto-vectorization profiles under
+        <a class="commit-link" href="/docs/autoresearch-log.md">docs/autoresearch-log.md</a>.
+      </p>`,
+    ];
 
-  if (s.variantRows > 0) {
+    if (s.variantRows === 0) parts.push(emptyStateNote(s));
+
+    if (s.variantRows > 0) {
+      parts.push(
+        `<div class="tb-filter-bar" role="group" aria-label="Filter Track B table">
+          <button type="button" class="tb-filter-btn" data-tb-filter="variants" aria-pressed="${
+          mode === "variants" ? "true" : "false"
+        }">With Track B variants (${withVariantsOnly.length})</button>
+          <button type="button" class="tb-filter-btn" data-tb-filter="all" aria-pressed="${
+          mode === "all" ? "true" : "false"
+        }">All manifests (${sortedWorkloads.length})</button>
+        </div>`,
+      );
+    }
+
     parts.push(
-      `<dl class="tb-legend">${
-        data.equivalenceClasses.map((c) =>
-          `<dt><span class="tb-badge tb-${esc(c)}">${esc(c)}</span></dt>
-           <dd>${esc(EQUIVALENCE_DETAIL[c] ?? "")}</dd>`
-        ).join("")
-      }</dl>`,
+      `<div class="table-wrap"><table class="data-matrix tb-table">
+        <caption>Track A baselines (clickable sources) and Track B variants side by side</caption>
+        <thead><tr>
+          <th scope="col">Workload</th>
+          <th scope="col">Track A baselines (click for source)</th>
+          <th scope="col">Track B implementations &amp; baseline diffs</th>
+        </tr></thead>
+        <tbody>${visible.map(row).join("")}</tbody>
+      </table></div>`,
     );
-  }
 
-  root.innerHTML = parts.join("");
-  root.hidden = false;
+    if (s.variantRows > 0) {
+      parts.push(
+        `<dl class="tb-legend">${
+          data.equivalenceClasses.map((c) =>
+            `<dt><span class="tb-badge tb-${esc(c)}">${esc(c)}</span></dt>
+             <dd>${esc(EQUIVALENCE_DETAIL[c] ?? "")}</dd>`
+          ).join("")
+        }</dl>`,
+      );
+    }
+
+    root.innerHTML = parts.join("");
+    root.hidden = false;
+
+    for (const btn of root.querySelectorAll(".tb-filter-btn")) {
+      btn.addEventListener("click", () => {
+        const next = btn.getAttribute("data-tb-filter");
+        if (next && next !== mode) {
+          mode = next;
+          render();
+        }
+      });
+    }
+  };
+
+  render();
 }
 
 // Self-initializing: the page CSP is `script-src 'self'` with no

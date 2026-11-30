@@ -31,12 +31,35 @@
         <p class="eyebrow">Track B Optimizations</p>
         <h1>Track A vs Track B, side by side</h1>
         <p class="lede">
-          Every workload below keeps its Track A baseline untouched and pairs it with an
-          independently tuned Track B variant (SIMD128, loop tiling, or JS layout changes).
-          Track B ratios are always measured against that same language's Track A baseline and
-          never mixed into cross-language Track A tables.
+          Every benchmark runs both tracks automatically in one pass. Track A holds the algorithm
+          constant across languages; Track B adds target-specific optimizations (like Wasm SIMD128,
+          loop tiling, or flat JS typed-array layouts) and compares each variant directly against
+          its own Track A baseline, with source links to both implementations below.
         </p>
       </header>
+      <section aria-labelledby="tracks-explain-title" class="tb-explainer">
+        <h2 id="tracks-explain-title">What is the difference between Track A and Track B?</h2>
+        <div class="decision-grid">
+          <div class="decision-card">
+            <h3>Track A: Controlled Baseline</h3>
+            <p class="decision-detail">
+              Every language (JS, WAT, C, C++, Rust, AssemblyScript, Dart) runs the exact same
+              algorithm and fixed input at standard optimization flags (<code>-O3</code> / <code>-O</code>)
+              with no SIMD intrinsics or target-specific rewrites. Use Track A to compare languages
+              on equal footing.
+            </p>
+          </div>
+          <div class="decision-card">
+            <h3>Track B: Target-Specific Optimization</h3>
+            <p class="decision-detail">
+              Keeps Track A untouched and lets a single target use hardware or language strengths
+              (<code>-msimd128</code>, register blocking, cache tiling, or flat typed arrays) while
+              still passing the same output oracle. Track B ratios always measure speedup over that
+              same language's Track A baseline.
+            </p>
+          </div>
+        </div>
+      </section>
       <section id="track-b-root" hidden></section>
       <p class="muted">
         Spec, equivalence rules, and optimization logs:
