@@ -62,6 +62,171 @@ export async function registerIframeHost() {
     return { registered: false, reason: "host has no run()" };
   }
 
+  const HOST_SELECTOR = "[data-wvj-dom-host], #wvj-dom-host, #wvj-todomvc-host";
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function describeNode(node) {
+    if (!node) return "node";
+    if (node.nodeType === 3) {
+      const txt = (node.textContent || "").trim().slice(0, 28);
+      return txt ? `#text("${txt}")` : "#text";
+    }
+    if (node.nodeType === 1) {
+      const tag = node.tagName.toLowerCase();
+      const id = node.id ? `#${node.id}` : "";
+      const cls = typeof node.className === "string" && node.className.trim()
+        ? `.${node.className.trim().split(/\s+/)[0]}`
+        : "";
+      return `<${tag}${id}${cls}>`;
+    }
+    return "node";
+  }
+
+  function isolateChildChrome() {
+    const host = document.querySelector(HOST_SELECTOR);
+    if (!host) return null;
+    document.querySelectorAll(
+      "header.masthead, a.skip, .demo-panel, .detail-cards, section.panel, nav.wvj-breadcrumb, #main > header",
+    ).forEach((el) => {
+      if (!el.contains(host) && el !== host) {
+        /** @type {HTMLElement} */ (el).hidden = true;
+      }
+    });
+    return host;
+  }
+
+  async function runVisualInspection({ event, token, targets, config }) {
+    const rounds = Math.max(1, Math.min(5, Number(config.rounds) || 1));
+    const stepDelayMs = Math.max(150, Math.min(2500, Number(config.stepDelayMs) || 850));
+    const combinedPerTarget = {};
+    let lastDetail = null;
+    const totalSteps = rounds * targets.length;
+    let stepIndex = 0;
+
+    for (let round = 1; round <= rounds; round++) {
+      for (const singleTarget of targets) {
+        stepIndex++;
+        document.querySelectorAll(HOST_SELECTOR).forEach((el) => el.remove());
+
+        const counters = {
+          nodesAdded: 0,
+          nodesRemoved: 0,
+          attrChanges: 0,
+          textChanges: 0,
+          mutationBatches: 0,
+          samples: [],
+        };
+        const recordSample = (msg) => {
+          if (counters.samples.length < 10) counters.samples.push(msg);
+        };
+        const observer = typeof MutationObserver === "function"
+          ? new MutationObserver((records) => {
+            counters.mutationBatches++;
+            for (const rec of records) {
+              if (rec.type === "childList") {
+                counters.nodesAdded += rec.addedNodes.length;
+                counters.nodesRemoved += rec.removedNodes.length;
+                if (rec.addedNodes.length > 0) {
+                  recordSample(
+                    `+${rec.addedNodes.length} child node${
+                      rec.addedNodes.length === 1 ? "" : "s"
+                    } in ${describeNode(rec.target)} (e.g. ${describeNode(rec.addedNodes[0])})`,
+                  );
+                }
+                if (rec.removedNodes.length > 0) {
+                  recordSample(
+                    `-${rec.removedNodes.length} child node${
+                      rec.removedNodes.length === 1 ? "" : "s"
+                    } from ${describeNode(rec.target)}`,
+                  );
+                }
+              } else if (rec.type === "attributes") {
+                counters.attrChanges++;
+                recordSample(
+                  `attr ${rec.attributeName ?? ""} updated on ${describeNode(rec.target)}`,
+                );
+              } else if (rec.type === "characterData") {
+                counters.textChanges++;
+                recordSample(`text updated in ${describeNode(rec.target.parentNode)}`);
+              }
+            }
+          })
+          : null;
+
+        if (observer) {
+          observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            characterData: true,
+          });
+        }
+
+        let res;
+        try {
+          res = await run.run({
+            iterations: 1,
+            targets: [singleTarget],
+            onProgress: ({ target, iteration, total }) => {
+              parentWindow(event)?.postMessage(
+                { type: "wvj-benchmark-progress", token, target, iteration, total },
+                event.origin,
+              );
+            },
+            config,
+          });
+        } finally {
+          if (observer) observer.disconnect();
+        }
+
+        if (res?.perTarget?.[singleTarget]) {
+          combinedPerTarget[singleTarget] = res.perTarget[singleTarget];
+        }
+        if (res?.detail) lastDetail = res.detail;
+
+        const hostEl = isolateChildChrome();
+        if (hostEl instanceof HTMLElement) {
+          hostEl.style.borderWidth = "2px";
+          hostEl.style.borderStyle = "solid";
+          hostEl.style.borderColor = singleTarget === "js" ? "#b45309" : "#1d4ed8";
+        }
+        const renderedElements = hostEl ? hostEl.querySelectorAll("*").length : 0;
+        const textPreview = hostEl
+          ? (hostEl.textContent || "").replace(/\s+/g, " ").trim().slice(0, 140)
+          : "";
+
+        parentWindow(event)?.postMessage(
+          {
+            type: "wvj-benchmark-visual",
+            token,
+            target: singleTarget,
+            round,
+            totalRounds: rounds,
+            stepIndex,
+            totalSteps,
+            stats: {
+              ...counters,
+              renderedElements,
+              textPreview,
+              passMs: res?.perTarget?.[singleTarget]?.coldMs ?? null,
+              phases: res?.perTarget?.[singleTarget]?.phases ?? null,
+            },
+          },
+          event.origin,
+        );
+
+        if (stepIndex < totalSteps) {
+          await sleep(stepDelayMs);
+        }
+      }
+    }
+
+    return {
+      perTarget: combinedPerTarget,
+      detail: lastDetail ?? { visualInspect: true },
+    };
+  }
+
   const processedTokens = new Set();
   globalThis.addEventListener("message", (event) => {
     if (event.origin !== location.origin) return;
@@ -72,17 +237,21 @@ export async function registerIframeHost() {
     processedTokens.add(token);
     const config = event.data.config ?? {};
 
-    run.run({
-      iterations,
-      targets,
-      onProgress: ({ target, iteration, total }) => {
-        parentWindow(event)?.postMessage(
-          { type: "wvj-benchmark-progress", token, target, iteration, total },
-          event.origin,
-        );
-      },
-      config,
-    }).then((result) => {
+    const execPromise = config.visualInspect
+      ? runVisualInspection({ event, token, targets, config })
+      : run.run({
+        iterations,
+        targets,
+        onProgress: ({ target, iteration, total }) => {
+          parentWindow(event)?.postMessage(
+            { type: "wvj-benchmark-progress", token, target, iteration, total },
+            event.origin,
+          );
+        },
+        config,
+      });
+
+    execPromise.then((result) => {
       const check = validateResultMessage({
         type: "wvj-benchmark-result",
         token,
@@ -140,6 +309,15 @@ function revealHost(iframe) {
       doc.querySelector("[data-wvj-dom-host], #wvj-dom-host, #wvj-todomvc-host")
     );
     if (!host) return;
+    // Hide duplicated page chrome inside the iframe so only the actual rendered
+    // DOM stage is shown inside the live preview frame.
+    doc.querySelectorAll(
+      "header.masthead, a.skip, .demo-panel, .detail-cards, section.panel, nav.wvj-breadcrumb, #main > header",
+    ).forEach((el) => {
+      if (!el.contains(host) && el !== host) {
+        /** @type {HTMLElement} */ (el).hidden = true;
+      }
+    });
     const target = Math.max(0, host.offsetTop - 8);
     if (Math.abs((iframe.contentWindow?.scrollY ?? 0) - target) > 4) {
       iframe.contentWindow?.scrollTo(0, target);
@@ -157,6 +335,8 @@ function revealHost(iframe) {
  * @param {{ route: string, iterations?: number, targets?: string[],
  *           timeoutMs?: number,
  *           onProgress?: (p: { target: string, iteration: number, total: number }) => void,
+ *           onVisual?: (v: any) => void,
+ *           config?: Record<string, any>,
  *           visible?: boolean, keepAlive?: boolean, container?: HTMLElement | null }} options
  */
 export function runIframeDomBenchmark({
@@ -165,6 +345,8 @@ export function runIframeDomBenchmark({
   targets = ["js", "wasm"],
   timeoutMs = 240000,
   onProgress = () => {},
+  onVisual = () => {},
+  config = {},
   visible = false,
   keepAlive = false,
   container = null,
@@ -198,7 +380,7 @@ export function runIframeDomBenchmark({
       }
       const postStart = () => {
         targetWindow.postMessage(
-          { type: "wvj-benchmark-start", token, iterations, targets, config: {} },
+          { type: "wvj-benchmark-start", token, iterations, targets, config },
           location.origin,
         );
       };
@@ -229,15 +411,17 @@ export function runIframeDomBenchmark({
       }
       if (data.token !== token) return;
       if (data.type === "wvj-benchmark-progress") {
-        // The host renders its UI at the bottom of the self-loaded page, so
-        // the iframe viewport shows page chrome by default. Pin the rendered
-        // UI in view as soon as it exists and keep it there for every engine,
-        // instead of scrolling to it once the run is already over.
         revealHost(iframe);
         onProgress(data);
         return;
       }
+      if (data.type === "wvj-benchmark-visual") {
+        revealHost(iframe);
+        onVisual(data);
+        return;
+      }
       if (data.type === "wvj-benchmark-result") {
+        revealHost(iframe);
         const validated = validateResultMessage(data);
         if (!validated.ok) {
           cleanup();

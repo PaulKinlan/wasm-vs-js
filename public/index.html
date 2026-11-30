@@ -102,15 +102,31 @@
             <strong>Reference CLI snapshot</strong> (<a href="/data/reference-snapshot.v1.json"><code>reference-snapshot.v1.json</code></a>,
             standalone V8 CLI on Apple M4 Pro) to browse all 45 kernel ratios right away.
           </p>
-          <p class="muted">
-            <strong>Track A vs Track B:</strong> Clicking Run executes both tracks automatically in
-            one pass. <strong>Track A</strong> compares the exact same algorithm across languages
-            (JS, WAT, C, C++, Rust, AssemblyScript, Dart); <strong>Track B</strong> adds
-            target-specific optimizations (like SIMD128 or flat typed arrays) and compares each
-            variant directly against its own Track A baseline with source links to both.
-            <a href="/benchmarks/track-b/">Inspect all 68 Track B implementations</a> or read the
-            <a href="/methodology/">methodology notes</a>.
-          </p>
+        </div>
+
+        <div class="track-explainer-grid" aria-label="Track A versus Track B methodology">
+          <div class="track-explainer-card track-a-card">
+            <h3><span class="wvj-legend-swatch wvj-swatch-wasm" aria-hidden="true"></span> Track A: Default LLM / First-Pass Output</h3>
+            <p>
+              Holds the exact same algorithm constant across JavaScript, WAT, C, C++, Rust,
+              AssemblyScript, and Dart, representing the straightforward idiomatic code an engineer
+              or LLM writes by default without hand-tuned SIMD intrinsics or cache-blocking tricks.
+              Answers: <em>if you port an algorithm straight to Wasm, does it beat V8 out of the box?</em>
+            </p>
+          </div>
+          <div class="track-explainer-card track-b-card">
+            <h3><span class="wvj-legend-swatch wvj-swatch-track-b" aria-hidden="true"></span> Track B: Target-Optimized (Wasm &amp; JS)</h3>
+            <p>
+              Keeps Track A untouched and measures iterative target-specific optimization while
+              passing the exact same output oracle. <strong>Both targets have Track B:</strong>
+              62 Wasm variants (<code>-msimd128</code>, tiling, register blocking across 24 workloads)
+              and <strong>6 JavaScript Track B (<code>js-opt</code>) variants</strong> (<code>i/k/j</code>
+              loop reordering, unrolling, flat typed arrays, up to <code>2.43×</code> over Track A JS).
+              Clicking Run executes Track A and Track B together.
+              <a href="/benchmarks/track-b/">Inspect all 68 Track B implementations</a> ·
+              <a href="/methodology/">Methodology</a>
+            </p>
+          </div>
         </div>
 
         <div class="runner-header">

@@ -1661,28 +1661,7 @@ function renderHolisticOverview() {
       </p>`
     : "";
 
-  // Build KPI Strip
-  const kpiSubMatched = isRefMode
-    ? `${measured.length} offline CLI reference (${list.length - measured.length} worker-only)`
-    : (measured.length === 0
-      ? "0 measured in this tab so far"
-      : `${measured.length} measured in this tab`);
-
-  const kpiRatioLabel = isTrackBMode ? "Median Track B Speedup" : "Median Ratio vs JS";
-  const kpiRatioSub = isTrackBMode
-    ? "Track B vs Track A baseline"
-    : (overviewState.engine === "best"
-      ? "Fastest Track A Wasm vs JS"
-      : overviewState.engine.toUpperCase() + " vs JS");
-
-  const kpiSplitLabel = isTrackBMode ? "Track B Gain Split" : "Faster Target Split";
-  const kpiSplitVal = isTrackBMode
-    ? `${wasmFaster} ≥1.05× / ${measured.length - wasmFaster} neutral`
-    : `${wasmFaster} Wasm / ${jsFaster} JS`;
-  const kpiSplitSub = isRefMode && !isTrackBMode
-    ? `${evenCount} within ±5% · ${simdOver105Count} SIMD ≥1.05×`
-    : `${evenCount} within ±5%`;
-
+  // Build KPI Strip (include both Track A default LLM output and Track B optimized Wasm & JS vs JS)
   const trackBMeasured = list
     .map((w) => ({ item: w, best: getBestTrackBSummary(w) }))
     .filter((x) => x.best && x.best.speedup > 0);
@@ -1695,6 +1674,132 @@ function renderHolisticOverview() {
     null,
   );
 
+  // Track B Wasm vs Track A JS (for direct Track A vs Track B top-level comparison)
+  const trackBVsJsEntries = list
+    .map((w) => {
+      const jsMs = w.engines?.js?.warmMs > 0 ? w.engines.js.warmMs : null;
+      const tbWasm = getFastestTrackBWasm(w);
+      if (!jsMs || !tbWasm || !(tbWasm.warmMs > 0)) return null;
+      return {
+        title: w.title,
+        label: tbWasm.label,
+        speedup: jsMs / tbWasm.warmMs,
+      };
+    })
+    .filter(Boolean);
+  const tbVsJsRatios = trackBVsJsEntries.map((x) => x.speedup).sort((a, b) => a - b);
+  const medianTrackBVsJs = tbVsJsRatios.length > 0
+    ? tbVsJsRatios[Math.floor(tbVsJsRatios.length / 2)]
+    : 0;
+  const peakTrackBVsJs = trackBVsJsEntries.reduce(
+    (best, x) => (!best || x.speedup > best.speedup ? x : best),
+    null,
+  );
+  const tbWasmFasterVsJs = trackBVsJsEntries.filter((x) => x.speedup >= 1.05).length;
+
+  // Track B JavaScript (js-opt) vs Track A JavaScript
+  const trackBJsEntries = list
+    .map((w) => {
+      const variants = Array.isArray(w.trackBVariants) ? w.trackBVariants : [];
+      const jsVar = variants.find((v) =>
+        (v.key === "js-opt" || v.baselineKey === "js") && v.warmMs > 0 && v.baselineWarmMs > 0
+      );
+      if (jsVar) {
+        return { title: w.title, speedup: jsVar.speedup, label: jsVar.label };
+      }
+      const jsOptCmp = getWorkloadComparison(w, "js-opt");
+      return jsOptCmp.hasData
+        ? { title: w.title, speedup: jsOptCmp.speedup, label: jsOptCmp.engineLabel }
+        : null;
+    })
+    .filter(Boolean);
+  const peakTrackBJs = trackBJsEntries.reduce(
+    (best, x) => (!best || x.speedup > best.speedup ? x : best),
+    null,
+  );
+
+  const showDualTrackKpis = !isTrackBMode && overviewState.engine === "best";
+
+  const kpiSubMatched = isRefMode
+    ? `${measured.length} offline CLI reference (${trackBVsJsEntries.length} with Track B)`
+    : (measured.length === 0
+      ? "0 measured in this tab so far"
+      : `${measured.length} measured · ${trackBVsJsEntries.length} Track B Wasm${
+        trackBJsEntries.length > 0 ? ` · ${trackBJsEntries.length} Track B JS` : ""
+      }`);
+
+  const kpiRatioLabel = isTrackBMode
+    ? "Median Track B Speedup"
+    : showDualTrackKpis
+    ? "Median Ratio vs JS"
+    : "Median Ratio vs JS";
+  const kpiRatioValHtml = showDualTrackKpis
+    ? `<strong class="kpi-val kpi-dual">
+        <span class="kpi-track-a">${medianSpeedup ? medianSpeedup.toFixed(2) + "×" : "—"}</span>
+        <span class="kpi-track-tag">A</span>
+        <span aria-hidden="true">/</span>
+        <span class="kpi-track-b">${medianTrackBVsJs ? medianTrackBVsJs.toFixed(2) + "×" : "—"}</span>
+        <span class="kpi-track-tag">B</span>
+      </strong>`
+    : `<strong class="kpi-val">${medianSpeedup ? medianSpeedup.toFixed(2) + "×" : "—"}</strong>`;
+  const kpiRatioSub = isTrackBMode
+    ? "Track B vs own Track A baseline"
+    : showDualTrackKpis
+    ? `Track A default LLM (n=${measured.length}) · Track B Wasm vs JS (n=${trackBVsJsEntries.length})`
+    : overviewState.engine.toUpperCase() + " vs JS";
+
+  const kpiPeakValHtml = showDualTrackKpis
+    ? `<strong class="kpi-val kpi-dual">
+        <span class="kpi-track-a">${peakItem?.speedup ? peakItem.speedup.toFixed(2) + "×" : "—"}</span>
+        <span class="kpi-track-tag">A</span>
+        <span aria-hidden="true">/</span>
+        <span class="kpi-track-b">${
+      peakTrackBVsJs?.speedup ? peakTrackBVsJs.speedup.toFixed(2) + "×" : "—"
+    }</span>
+        <span class="kpi-track-tag">B</span>
+      </strong>`
+    : `<strong class="kpi-val">${peakItem?.speedup ? peakItem.speedup.toFixed(2) + "×" : "—"}</strong>`;
+  const kpiPeakSub = showDualTrackKpis
+    ? (peakItem?.title || peakTrackBVsJs?.title
+      ? `A: ${escHtml((peakItem?.title ?? "—").slice(0, 18))} · B: ${
+        escHtml((peakTrackBVsJs?.title ?? "—").slice(0, 18))
+      }`
+      : "Run Quick Tour to populate")
+    : (peakItem?.title ? escHtml(peakItem.title.slice(0, 24)) : "Run Quick Tour to populate");
+
+  const kpiSplitLabel = isTrackBMode ? "Track B Gain Split" : "Faster Than JS Split";
+  const kpiSplitVal = isTrackBMode
+    ? `${wasmFaster} ≥1.05× / ${measured.length - wasmFaster} neutral`
+    : showDualTrackKpis && trackBVsJsEntries.length > 0
+    ? `${wasmFaster} A / ${tbWasmFasterVsJs} B Wasm`
+    : `${wasmFaster} Wasm / ${jsFaster} JS`;
+  const kpiSplitSub = isTrackBMode
+    ? `${evenCount} within ±5%`
+    : showDualTrackKpis && trackBVsJsEntries.length > 0
+    ? `Track A: ${wasmFaster} Wasm, ${jsFaster} JS, ${evenCount} ±5% · Track B: ${tbWasmFasterVsJs}/${trackBVsJsEntries.length} ≥1.05×`
+    : (isRefMode
+      ? `${evenCount} within ±5% · ${simdOver105Count} SIMD ≥1.05×`
+      : `${evenCount} within ±5%`);
+
+  const kpiTrackBValHtml = trackBJsEntries.length > 0
+    ? `<strong class="kpi-val kpi-dual">
+        <span class="kpi-track-b">${medianTrackBGain ? medianTrackBGain.toFixed(2) + "×" : "—"}</span>
+        <span class="kpi-track-tag">Wasm</span>
+        <span aria-hidden="true">·</span>
+        <span>${peakTrackBJs ? peakTrackBJs.speedup.toFixed(2) + "×" : "—"}</span>
+        <span class="kpi-track-tag">JS Opt</span>
+      </strong>`
+    : `<strong class="kpi-val kpi-track-b">${
+      medianTrackBGain ? medianTrackBGain.toFixed(2) + "×" : "—"
+    }</strong>`;
+  const kpiTrackBSub = trackBMeasured.length > 0
+    ? `${trackBMeasured.length} vs own Track A (peak ${peakTrackB.best.speedup.toFixed(2)}×)${
+      trackBJsEntries.length > 0
+        ? ` · ${trackBJsEntries.length} Track B JS`
+        : " · 6 js-opt Track B JS exist"
+    }`
+    : "62 Wasm + 6 JS (js-opt) run with Track A";
+
   const kpiStripHtml = `
     <div class="overview-kpis">
       <div class="kpi-card">
@@ -1704,17 +1809,13 @@ function renderHolisticOverview() {
       </div>
       <div class="kpi-card">
         <span class="kpi-label">${kpiRatioLabel}</span>
-        <strong class="kpi-val">${medianSpeedup ? medianSpeedup.toFixed(2) + "×" : "—"}</strong>
+        ${kpiRatioValHtml}
         <span class="kpi-sub">${kpiRatioSub}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Peak Ratio</span>
-        <strong class="kpi-val">${
-    peakItem?.speedup ? peakItem.speedup.toFixed(2) + "×" : "—"
-  }</strong>
-        <span class="kpi-sub">${
-    peakItem?.title ? escHtml(peakItem.title.slice(0, 24)) : "Run Quick Tour to populate"
-  }</span>
+        <span class="kpi-label">Peak Ratio vs JS</span>
+        ${kpiPeakValHtml}
+        <span class="kpi-sub">${kpiPeakSub}</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">${kpiSplitLabel}</span>
@@ -1722,15 +1823,9 @@ function renderHolisticOverview() {
         <span class="kpi-sub">${kpiSplitSub}</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Track B Gain (vs Track A)</span>
-        <strong class="kpi-val">${
-    medianTrackBGain ? medianTrackBGain.toFixed(2) + "×" : "—"
-  }</strong>
-        <span class="kpi-sub">${
-    trackBMeasured.length > 0
-      ? `${trackBMeasured.length} Track B measured · peak ${peakTrackB.best.speedup.toFixed(2)}×`
-      : "Runs automatically with Track A"
-  }</span>
+        <span class="kpi-label">Track B Gain (vs Own Track A)</span>
+        ${kpiTrackBValHtml}
+        <span class="kpi-sub">${kpiTrackBSub}</span>
       </div>
     </div>
   `;
@@ -2984,8 +3079,13 @@ function initPlaygroundUI() {
         <button type="button" class="btn-pg-run"${config.manual ? ' data-manual="true"' : ""}>${
       config.manual ? "Show Demo Info" : `Run Benchmark (${iterSelect ? iterSelect.value : 10}×)`
     }</button>
+        ${
+      isDomStage
+        ? `<a href="${escHtml(config.route)}?watch-dom=1" class="btn-pg-link">👁 Watch Live DOM →</a>`
+        : ""
+    }
         <a href="${escHtml(config.route)}" class="btn-pg-link">${
-      isDomStage ? "Open Real-DOM Stage →" : "Open Full Benchmark →"
+      isDomStage ? "Open Real-DOM Page →" : "Open Full Benchmark →"
     }</a>
       </div>
     `;

@@ -451,4 +451,28 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(tableHtml).toContain("vs JavaScript");
     expect(tableHtml).toContain('class="wvj-digest"');
   });
+
+  it("explains Track A (default LLM output) vs Track B (Wasm + JS) on homepage, reports Track B in top KPIs, and wires Live DOM visual verification", () => {
+    const indexHtml = readFileSync(join(REPO_ROOT, "public/index.html"), "utf8");
+    expect(indexHtml).toContain("Track A: Default LLM / First-Pass Output");
+    expect(indexHtml).toContain("Track B: Target-Optimized (Wasm &amp; JS)");
+    expect(indexHtml).toContain("js-opt");
+
+    const pg = readFileSync(join(REPO_ROOT, "public/playground.js"), "utf8");
+    expect(pg).toContain("medianTrackBVsJs");
+    expect(pg).toContain("peakTrackBVsJs");
+    expect(pg).toContain("trackBJsEntries");
+    expect(pg).toContain("?watch-dom=1");
+    expect(pg).toContain("Watch Live DOM");
+
+    const bridge = readFileSync(join(REPO_ROOT, "public/iframe-benchmark-bridge.js"), "utf8");
+    expect(bridge).toContain("runVisualInspection");
+    expect(bridge).toContain("wvj-benchmark-visual");
+    expect(bridge).toContain("MutationObserver");
+
+    const runner = readFileSync(join(REPO_ROOT, "public/unified-runner.js"), "utf8");
+    expect(runner).toContain("attachDomVisualInspector");
+    expect(runner).toContain("Live DOM Verification Inspector");
+    expect(runner).toContain("wvj-watch-dom-btn");
+  });
 });

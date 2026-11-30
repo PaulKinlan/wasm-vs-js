@@ -2785,7 +2785,207 @@ function initUnifiedRunner() {
   statusEl.textContent = "Ready. Select target and loop iterations, then click Start.";
   startBtn.disabled = false;
 
+  const domHostPath = document.body?.dataset?.domHost || "";
+  if (domHostPath && globalThis.self === globalThis.top) {
+    attachDomVisualInspector({ form, statusEl, domHostPath });
+  }
+
   renderSourceAndBuildPanel(workloadSlug, mlManifestPath ?? null, form).catch(() => {});
+}
+
+function attachDomVisualInspector({ form, statusEl, domHostPath }) {
+  const controls = form.querySelector(".controls") ?? form;
+  if (controls.querySelector("#wvj-watch-dom-btn")) return;
+
+  const watchBtn = document.createElement("button");
+  watchBtn.type = "button";
+  watchBtn.id = "wvj-watch-dom-btn";
+  watchBtn.className = "btn-watch-dom";
+  watchBtn.textContent = "👁 Watch Live DOM Demo";
+  controls.appendChild(watchBtn);
+
+  const panel = document.createElement("section");
+  panel.id = "wvj-dom-inspector";
+  panel.className = "dom-inspector-panel";
+  panel.hidden = true;
+  panel.setAttribute("aria-label", "Live DOM verification inspector");
+  panel.innerHTML = `
+    <div class="dom-inspector-header">
+      <h3>Live DOM Verification Inspector</h3>
+      <div class="dom-inspector-controls">
+        <label for="wvj-dom-inspect-mode" class="sr-only">Visual playback mode</label>
+        <select id="wvj-dom-inspect-mode">
+          <option value="both" selected>Compare JS then Wasm visually (slow-mo)</option>
+          <option value="js">JavaScript only (2 visual passes)</option>
+          <option value="wasm">WebAssembly only (2 visual passes)</option>
+        </select>
+        <button type="button" id="wvj-dom-inspect-play">▶ Play Visual Verification</button>
+        <button type="button" id="wvj-dom-inspect-close" class="btn-watch-dom">Close</button>
+      </div>
+    </div>
+    <p class="hint">
+      Runs the exact same real-DOM workload slowly in an isolated iframe with a live
+      <code>MutationObserver</code> so you can watch actual DOM nodes being created, mutated,
+      and verified. Kept completely separate from timed benchmark runs.
+    </p>
+    <p id="wvj-dom-inspect-caption" class="dom-live-caption" role="status" aria-live="polite">
+      Click Play Visual Verification to watch JS and Wasm drive the live DOM.
+    </p>
+    <div class="dom-inspector-stats">
+      <div class="dom-stat-card"><span>Active Engine</span><strong id="wvj-ds-engine">—</strong></div>
+      <div class="dom-stat-card"><span>Nodes Added</span><strong id="wvj-ds-added">—</strong></div>
+      <div class="dom-stat-card"><span>Nodes Removed</span><strong id="wvj-ds-removed">—</strong></div>
+      <div class="dom-stat-card"><span>Attr / Text Edits</span><strong id="wvj-ds-edits">—</strong></div>
+      <div class="dom-stat-card"><span>Rendered Elements</span><strong id="wvj-ds-rendered">—</strong></div>
+    </div>
+    <div id="wvj-dom-inspect-frame" class="dom-live-frame"></div>
+    <ul id="wvj-dom-inspect-log" class="dom-inspector-log" aria-label="Observed DOM mutations">
+      <li>Waiting to run visual inspection...</li>
+    </ul>
+  `;
+
+  statusEl.insertAdjacentElement("afterend", panel);
+
+  const modeSel = /** @type {HTMLSelectElement} */ (panel.querySelector("#wvj-dom-inspect-mode"));
+  const playBtn = /** @type {HTMLButtonElement} */ (panel.querySelector("#wvj-dom-inspect-play"));
+  const closeBtn = /** @type {HTMLButtonElement} */ (panel.querySelector("#wvj-dom-inspect-close"));
+  const captionEl = /** @type {HTMLElement} */ (panel.querySelector("#wvj-dom-inspect-caption"));
+  const frameWrap = /** @type {HTMLElement} */ (panel.querySelector("#wvj-dom-inspect-frame"));
+  const logEl = /** @type {HTMLElement} */ (panel.querySelector("#wvj-dom-inspect-log"));
+  const statEngine = /** @type {HTMLElement} */ (panel.querySelector("#wvj-ds-engine"));
+  const statAdded = /** @type {HTMLElement} */ (panel.querySelector("#wvj-ds-added"));
+  const statRemoved = /** @type {HTMLElement} */ (panel.querySelector("#wvj-ds-removed"));
+  const statEdits = /** @type {HTMLElement} */ (panel.querySelector("#wvj-ds-edits"));
+  const statRendered = /** @type {HTMLElement} */ (panel.querySelector("#wvj-ds-rendered"));
+
+  let inspecting = false;
+
+  const appendLog = (text) => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    logEl.appendChild(li);
+    logEl.scrollTop = logEl.scrollHeight;
+  };
+
+  const runVisualPlayback = async () => {
+    if (inspecting) return;
+    inspecting = true;
+    playBtn.disabled = true;
+    watchBtn.disabled = true;
+    modeSel.disabled = true;
+    panel.hidden = false;
+    frameWrap.innerHTML = "";
+    logEl.innerHTML = "";
+
+    const mode = modeSel.value;
+    const targets = mode === "js" ? ["js"] : mode === "wasm" ? ["wasm"] : ["js", "wasm"];
+    const rounds = 2;
+    const seenByTarget = new Map();
+
+    captionEl.textContent = "Loading live DOM host into isolated preview frame...";
+    appendLog(`Starting visual verification (${targets.join(" -> ")}, ${rounds} rounds, host ${domHostPath}).`);
+
+    try {
+      const { runIframeDomBenchmark } = await import("./iframe-benchmark-bridge.js");
+      await runIframeDomBenchmark({
+        route: globalThis.location.pathname,
+        iterations: 1,
+        targets,
+        timeoutMs: 180000,
+        visible: true,
+        keepAlive: true,
+        container: frameWrap,
+        config: {
+          visualInspect: true,
+          rounds,
+          stepDelayMs: 900,
+        },
+        onProgress: ({ target }) => {
+          const label = target === "js" ? "JavaScript" : "WebAssembly";
+          captionEl.dataset.engine = target;
+          captionEl.textContent = `Running ${label} against real DOM nodes...`;
+          statEngine.textContent = label;
+        },
+        onVisual: ({ target, round, totalRounds, stats }) => {
+          const label = target === "js" ? "JavaScript" : "WebAssembly";
+          captionEl.dataset.engine = target;
+          const msTxt = typeof stats?.passMs === "number" ? ` in ${stats.passMs.toFixed(2)} ms` : "";
+          captionEl.textContent =
+            `Round ${round}/${totalRounds} · ${label} rendered ${
+              (stats?.renderedElements ?? 0).toLocaleString()
+            } live DOM elements${msTxt} (border: ${target === "js" ? "amber" : "blue"}).`;
+          statEngine.textContent = `${label} (${round}/${totalRounds})`;
+          statAdded.textContent = (stats?.nodesAdded ?? 0).toLocaleString();
+          statRemoved.textContent = (stats?.nodesRemoved ?? 0).toLocaleString();
+          statEdits.textContent = (
+            (stats?.attrChanges ?? 0) + (stats?.textChanges ?? 0)
+          ).toLocaleString();
+          statRendered.textContent = (stats?.renderedElements ?? 0).toLocaleString();
+          seenByTarget.set(target, stats);
+
+          appendLog(
+            `[Round ${round}/${totalRounds} · ${label}] +${
+              (stats?.nodesAdded ?? 0).toLocaleString()
+            } added, -${(stats?.nodesRemoved ?? 0).toLocaleString()} removed, ${
+              ((stats?.attrChanges ?? 0) + (stats?.textChanges ?? 0)).toLocaleString()
+            } attr/text edits, ${(stats?.renderedElements ?? 0).toLocaleString()} live elements${msTxt}.`,
+          );
+          if (round === 1 && Array.isArray(stats?.samples)) {
+            stats.samples.slice(0, 4).forEach((s) => appendLog(`  DOM op: ${s}`));
+          }
+        },
+      });
+
+      delete captionEl.dataset.engine;
+      const jsSnap = seenByTarget.get("js");
+      const wasmSnap = seenByTarget.get("wasm");
+      if (jsSnap && wasmSnap) {
+        const sameCount = jsSnap.renderedElements === wasmSnap.renderedElements;
+        const sameText = jsSnap.textPreview === wasmSnap.textPreview;
+        const parityMsg = sameCount && sameText
+          ? `Verified match: JS and Wasm produced the exact same ${
+            wasmSnap.renderedElements.toLocaleString()
+          } live DOM elements and rendered text.`
+          : `Both engines passed host oracle checks (JS: ${jsSnap.renderedElements} elements, Wasm: ${wasmSnap.renderedElements} elements).`;
+        captionEl.textContent = `Visual verification complete. ${parityMsg}`;
+        appendLog(parityMsg);
+      } else {
+        captionEl.textContent =
+          "Visual verification complete. The final rendered DOM stays interactive in the frame below.";
+      }
+    } catch (err) {
+      delete captionEl.dataset.engine;
+      const msg = err instanceof Error ? err.message : String(err);
+      captionEl.textContent = `Visual inspection error: ${msg}`;
+      appendLog(`Error: ${msg}`);
+    } finally {
+      inspecting = false;
+      playBtn.disabled = false;
+      watchBtn.disabled = false;
+      modeSel.disabled = false;
+    }
+  };
+
+  watchBtn.addEventListener("click", () => {
+    panel.hidden = false;
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    runVisualPlayback();
+  });
+  playBtn.addEventListener("click", () => {
+    runVisualPlayback();
+  });
+  closeBtn.addEventListener("click", () => {
+    panel.hidden = true;
+    frameWrap.innerHTML = "";
+  });
+
+  if (new URLSearchParams(globalThis.location.search).get("watch-dom") === "1") {
+    panel.hidden = false;
+    requestAnimationFrame(() => {
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      runVisualPlayback();
+    });
+  }
 }
 
 /**

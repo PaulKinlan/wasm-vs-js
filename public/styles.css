@@ -2805,6 +2805,142 @@ button[type="button"].btn-run-autoresearch {
   color: #fff;
 }
 
+/* Track A vs Track B homepage explainer & dual-track KPI formatting */
+.track-explainer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0 1.25rem;
+}
+.track-explainer-card {
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  background: var(--raised);
+  border-radius: 4px;
+  padding: 0.9rem 1.05rem;
+  min-width: 0;
+}
+.track-explainer-card.track-a-card {
+  border-left-color: var(--series-wasm);
+}
+.track-explainer-card.track-b-card {
+  border-left-color: var(--series-track-b);
+}
+.track-explainer-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.45rem;
+  font-size: 0.95rem;
+  font-family: system-ui, sans-serif;
+}
+.track-explainer-card p {
+  margin: 0;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.kpi-dual {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.65rem;
+}
+.kpi-track-a {
+  color: var(--series-wasm);
+}
+.kpi-track-b {
+  color: var(--series-track-b);
+}
+.kpi-track-tag {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* Live DOM Verification Inspector */
+.btn-watch-dom,
+.demo-panel button.btn-watch-dom {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+}
+.btn-watch-dom:hover:not(:disabled),
+.demo-panel button.btn-watch-dom:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.dom-inspector-panel {
+  margin-top: 1.25rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--accent);
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+  border-radius: 4px;
+  min-width: 0;
+}
+.dom-inspector-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.dom-inspector-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.dom-inspector-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.dom-inspector-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.dom-stat-card {
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.5rem 0.65rem;
+  text-align: center;
+  min-width: 0;
+}
+.dom-stat-card span {
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.dom-stat-card strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+}
+.dom-inspector-log {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.85rem 0.65rem 1.75rem;
+  background: var(--raised);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  max-height: 11rem;
+  overflow-y: auto;
+}
+.dom-inspector-log li {
+  margin: 0.2rem 0;
+  overflow-wrap: anywhere;
+}
+
 @media print {
   .wvj-chart-grid {
     grid-template-columns: 1fr;
