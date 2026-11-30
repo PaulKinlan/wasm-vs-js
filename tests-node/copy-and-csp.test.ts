@@ -148,6 +148,16 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(playground).toContain("playground-overview-body");
     expect(playground).toContain('class="th-sort"');
     expect(playground).toContain("aria-sort=");
+    expect(playground).toContain("function selectPrimaryKernelRows(");
+    expect(playground).toContain("Best Track B (vs Track A)");
+    expect(playground).toContain("Track A Baseline vs Fastest Track B Optimization");
+    expect(playground).toContain("trackBSectionHtml");
+
+    const multilang = readFileSync(join(REPO_ROOT, "public/multilang-runner.js"), "utf8");
+    expect(multilang).toContain("const COUNT = 1_000_000;");
+    expect(multilang).toContain("const cacheKey = manifest._path || manifest.workloadId;");
+    expect(multilang).toContain("const kernelsToRun = Array.isArray(manifest.kernels)");
+    expect(multilang).toContain("batchReps");
 
     const explorer = readFileSync(join(REPO_ROOT, "public/results-explorer.js"), "utf8");
     expect(explorer).toContain("${escapeHtml(msg)}");

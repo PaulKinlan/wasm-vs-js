@@ -3261,24 +3261,35 @@ export const KERNEL_ADAPTERS = {
     },
   },
 
-  // --- multilang-wasm reference kernels: sum_u32 + fft_butterfly -----------
+  // --- multilang-wasm reference kernels: sum_u32 (1M) + fft_butterfly -------
   "multilang-wasm": {
     kernels: ["sum", "fft"],
     build(mods) {
-      const LEN = 512, COUNT = 1000;
-      const sumInput = () => {
-        const values = new Uint32Array(COUNT);
-        for (let i = 0; i < COUNT; i++) values[i] = (i % 100) + 1;
-        return values;
-      };
-      const fftInput = () => {
-        const real = new Float32Array(LEN), imag = new Float32Array(LEN);
-        for (let i = 0; i < LEN; i++) {
-          real[i] = Math.sin(i * 0.1);
-          imag[i] = Math.cos(i * 0.1);
+      const manifestKernels = mods.manifest.kernels ?? ["sum", "fft"];
+      const wantSum = manifestKernels.includes("sum");
+      const wantFft = manifestKernels.includes("fft");
+      const LEN = 512;
+      const COUNT = 1_000_000;
+      const sumData = wantSum ? new Uint32Array(COUNT) : null;
+      if (sumData) {
+        // 24-bit deterministic unsigned integers: triggers ~1,950 modulo-2^32
+        // wraps while keeping Dart's 64-bit integer sum exact (< 2^53).
+        for (let i = 0; i < COUNT; i++) {
+          sumData[i] = ((Math.imul(i, 1664525) + 1013904223) >>> 0) & 0x00ffffff;
         }
-        return { real, imag };
-      };
+      }
+      const fftBaseReal = wantFft ? new Float32Array(LEN) : null;
+      const fftBaseImag = wantFft ? new Float32Array(LEN) : null;
+      if (fftBaseReal && fftBaseImag) {
+        for (let i = 0; i < LEN; i++) {
+          fftBaseReal[i] = Math.sin(i * 0.1);
+          fftBaseImag[i] = Math.cos(i * 0.1);
+        }
+      }
+      const fftInput = () => ({
+        real: new Float32Array(fftBaseReal),
+        imag: new Float32Array(fftBaseImag),
+      });
       const spectrumDigest = (real, imag) => {
         const bytes = new Uint8Array(LEN * 8);
         bytes.set(new Uint8Array(real.buffer, real.byteOffset, LEN * 4), 0);
@@ -3296,29 +3307,27 @@ export const KERNEL_ADAPTERS = {
         if (!cfg) continue;
         const { instances } = mods.engines[key];
         const call = {};
-        if (instances.sum) {
+        if (wantSum && instances.sum && sumData) {
           const exports = instances.sum.instance.exports;
-          call.sum = () => {
-            new Uint32Array(exports.memory.buffer, cfg.offset, COUNT).set(sumInput());
-            return Number(exports.sum_u32(cfg.offset, COUNT));
-          };
+          const mem = exports.memory;
+          const need = cfg.offset + COUNT * 4;
+          if (mem.buffer.byteLength < need) {
+            mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
+          }
+          new Uint32Array(mem.buffer, cfg.offset, COUNT).set(sumData);
+          call.sum = () => Number(exports.sum_u32(cfg.offset, COUNT)) >>> 0;
           sumProbes[key] = () => call.sum() >>> 0;
         }
-        if (instances.fft) {
+        if (wantFft && instances.fft) {
           const exports = instances.fft.instance.exports;
           const run = () => {
-            const { real, imag } = fftInput();
-            new Float32Array(exports.memory.buffer, cfg.offset, LEN).set(real);
-            new Float32Array(exports.memory.buffer, cfg.offset + LEN * 4, LEN).set(imag);
+            new Float32Array(exports.memory.buffer, cfg.offset, LEN).set(fftBaseReal);
+            new Float32Array(exports.memory.buffer, cfg.offset + LEN * 4, LEN).set(fftBaseImag);
             exports.fft_butterfly(cfg.offset, cfg.offset + LEN * 4, LEN);
           };
           call.fft = run;
           fftProbes[key] = () => {
             run();
-            // The old callable returned real[17] + imag[29] read from the
-            // local input arrays, which the kernel never touched — a value
-            // computed from the input, reported as the result. The spectrum
-            // is read back out of the module's own memory.
             return fnv1aBytes(
               new Uint8Array(exports.memory.buffer, cfg.offset, LEN * 8).slice(),
             );
@@ -3327,54 +3336,52 @@ export const KERNEL_ADAPTERS = {
         callables[key] = call;
       }
       const { kernels } = mods.engines.dart ?? { kernels: {} };
-      callables.js = {
-        sum: () => {
-          const values = sumInput();
+      const jsCall = {};
+      if (wantSum && sumData) {
+        jsCall.sum = () => {
           let total = 0;
-          for (let i = 0; i < COUNT; i++) total += values[i];
-          return total;
-        },
-        // This had the same defect as audio.fft.v1: Math.sin/Math.cos in f64
-        // against kernels using a four-term f32 Taylor series, so it computed
-        // a different transform and the difference in cost was reported as a
-        // language difference. Both now call the one shared butterfly.
-        fft: () => {
+          for (let i = 0; i < COUNT; i++) total = (total + sumData[i]) >>> 0;
+          return total >>> 0;
+        };
+        sumProbes.js = () => jsCall.sum() >>> 0;
+      }
+      if (wantFft) {
+        jsCall.fft = () => {
           const { real, imag } = fftInput();
           fftButterflyF32(real, imag, LEN);
-        },
-      };
-      sumProbes.js = () => callables.js.sum() >>> 0;
-      fftProbes.js = () => {
-        const { real, imag } = fftInput();
-        fftButterflyF32(real, imag, LEN);
-        return spectrumDigest(real, imag);
-      };
-      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        };
+        fftProbes.js = () => {
+          const { real, imag } = fftInput();
+          fftButterflyF32(real, imag, LEN);
+          return spectrumDigest(real, imag);
+        };
+      }
+      callables.js = jsCall;
+      if (wantSum && sumData && mods.manifest.engines.some((e) => e.key === "js-opt")) {
         callables["js-opt"] = {
           sum: () => {
-            const values = sumInput();
             let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
             const n = COUNT & ~3;
             for (let i = 0; i < n; i += 4) {
-              s0 = (s0 + values[i]) >>> 0;
-              s1 = (s1 + values[i + 1]) >>> 0;
-              s2 = (s2 + values[i + 2]) >>> 0;
-              s3 = (s3 + values[i + 3]) >>> 0;
+              s0 = (s0 + sumData[i]) >>> 0;
+              s1 = (s1 + sumData[i + 1]) >>> 0;
+              s2 = (s2 + sumData[i + 2]) >>> 0;
+              s3 = (s3 + sumData[i + 3]) >>> 0;
             }
             let total = (((s0 + s1) >>> 0) + ((s2 + s3) >>> 0)) >>> 0;
-            for (let i = n; i < COUNT; i++) total = (total + values[i]) >>> 0;
-            return total;
+            for (let i = n; i < COUNT; i++) total = (total + sumData[i]) >>> 0;
+            return total >>> 0;
           },
         };
         sumProbes["js-opt"] = () => callables["js-opt"].sum() >>> 0;
       }
       if (mods.engines.dart) {
         const dartCall = {};
-        if (kernels.sum_u32) {
-          dartCall.sum = () => Number(kernels.sum_u32(sumInput()));
+        if (wantSum && sumData && kernels.sum_u32) {
+          dartCall.sum = () => Number(kernels.sum_u32(sumData)) >>> 0;
           sumProbes.dart = () => dartCall.sum() >>> 0;
         }
-        if (kernels.fft_butterfly) {
+        if (wantFft && kernels.fft_butterfly) {
           dartCall.fft = () => {
             const { real, imag } = fftInput();
             kernels.fft_butterfly(real, imag, LEN);
@@ -3387,8 +3394,12 @@ export const KERNEL_ADAPTERS = {
         }
         callables.dart = dartCall;
       }
-      requireEngineAgreement("multilang-wasm sum", sumProbes);
-      requireEngineAgreement("multilang-wasm fft", fftProbes);
+      if (wantSum && Object.keys(sumProbes).length > 0) {
+        requireEngineAgreement("multilang-wasm sum", sumProbes, 0x1fb74f20);
+      }
+      if (wantFft && Object.keys(fftProbes).length > 0) {
+        requireEngineAgreement("multilang-wasm fft", fftProbes);
+      }
       return callables;
     },
   },
@@ -8610,7 +8621,8 @@ async function fetchBytes(base, path) {
 }
 
 export async function loadEngines(manifest) {
-  if (cache.has(manifest.workloadId)) return cache.get(manifest.workloadId);
+  const cacheKey = manifest._path || manifest.workloadId;
+  if (cache.has(cacheKey)) return cache.get(cacheKey);
   const out = { manifest, engines: {} };
   const base = manifest.artifactsBase;
 
@@ -8692,7 +8704,7 @@ export async function loadEngines(manifest) {
     out.engines[engine.key] = { cfg: engine, kernels, bytes, initMs, fetchMs, binaryUrl };
   }
 
-  cache.set(manifest.workloadId, out);
+  cache.set(cacheKey, out);
   return out;
 }
 
@@ -8722,13 +8734,16 @@ async function benchmarkOne(fn, iterations) {
   // 1st run (cold): the first invocation on the freshly-instantiated engine,
   // matching the primary runner's cold-start column.
   let t0 = performance.now();
-  const firstOutput = await runOnce(fn);
+  const firstMaybe = fn();
+  const isAsync = Boolean(firstMaybe && typeof firstMaybe.then === "function");
+  const firstOutput = isAsync ? await firstMaybe : firstMaybe;
   const coldMs = performance.now() - t0;
 
   const warmupStart = performance.now();
   let warmupRuns = 0;
   while (warmupRuns < WARMUP_MAX_RUNS) {
-    await runOnce(fn);
+    if (isAsync) await runOnce(fn);
+    else fn();
     warmupRuns++;
     if (
       warmupRuns >= WARMUP_MIN_RUNS &&
@@ -8738,11 +8753,34 @@ async function benchmarkOne(fn, iterations) {
     }
   }
 
+  // Calibrate synchronous micro-kernels so each timed sample spans >= 2 ms
+  // (400x above Chrome's 5 us COOP/COEP timer quantum), eliminating 5 us
+  // quantization collapse on fast Wasm / SIMD128 kernels.
+  let batchReps = 1;
+  if (!isAsync && iterations > 1) {
+    const p0 = performance.now();
+    fn();
+    let probeMs = performance.now() - p0;
+    const calStart = performance.now();
+    while (probeMs < 2.0 && batchReps < 4096 && performance.now() - calStart < 40) {
+      batchReps *= 2;
+      const b0 = performance.now();
+      for (let r = 0; r < batchReps; r++) fn();
+      probeMs = performance.now() - b0;
+    }
+  }
+
   const samples = [];
   for (let i = 0; i < iterations; i++) {
     t0 = performance.now();
-    await runOnce(fn);
-    samples.push(performance.now() - t0);
+    if (isAsync) {
+      await runOnce(fn);
+    } else if (batchReps === 1) {
+      fn();
+    } else {
+      for (let r = 0; r < batchReps; r++) fn();
+    }
+    samples.push((performance.now() - t0) / batchReps);
   }
   const sorted = [...samples].sort((a, b) => a - b);
   const p25 = sorted[Math.floor(sorted.length * 0.25)] ?? sorted[0] ?? 0;
@@ -8756,6 +8794,7 @@ async function benchmarkOne(fn, iterations) {
     p95Ms: p95,
     iqrMs: Math.max(0, p75 - p25),
     warmupRuns,
+    batchReps,
     // Retained so the report can compute a confidence interval rather than
     // presenting a bare median as if it were exact.
     samples,
@@ -8902,7 +8941,8 @@ export async function runWorkload(
     if (engineFilter && engine.key !== engineFilter) continue; // target the one engine
     const fn = callables[engine.key]?.[kernel];
     if (!fn) continue; // engine not applicable to this kernel (e.g. WAT sum-only)
-    onProgress(`${engine.label}: ${kernel}...`);
+    const trackTag = (engine.track ?? "A") === "B" ? "Track B" : "Track A";
+    onProgress(`${trackTag} · ${engine.label}: ${kernel}...`);
     const stats = await benchmarkOne(fn, iterations);
     const resolvedSource = resolveEngineSource(manifest, engine, kernel);
     const kInst = mods.engines[engine.key]?.instances?.[kernel];
@@ -8926,11 +8966,19 @@ export async function runWorkload(
     const { firstOutput, ...timingStats } = stats;
     const outputDigest = resolveEngineOutputDigest(manifest, kernel, engine, firstOutput);
     const localSrc = resolvedSource ? `/${resolvedSource.replace(/^\//, "")}` : null;
+    const baseCfg = engine.baseline
+      ? manifest.engines.find((e) => e.key === engine.baseline)
+      : null;
+    const baseResolvedSrc = baseCfg ? resolveEngineSource(manifest, baseCfg, kernel) : "";
+    const baseLocalSrc = baseResolvedSrc ? `/${baseResolvedSrc.replace(/^\//, "")}` : null;
     results.push({
       key: engine.key,
       label: engine.label,
       track: engine.track ?? "A",
       baseline: engine.baseline ?? "js",
+      baselineLabel: baseCfg?.label ?? engine.baseline ?? null,
+      baselineSource: baseLocalSrc,
+      baselineGitHubUrl: baseLocalSrc ? sourceToGitHubUrl(baseLocalSrc) : null,
       optimizationLog: engine.optimizationLog ?? null,
       equivalence: engine.equivalence ?? "bit-identical",
       declaredTolerance: engine.declaredTolerance ?? null,
@@ -9940,9 +9988,13 @@ export async function runMultilangComparison(manifestPath, {
   manifest._path = manifestPath;
   await loadEngines(manifest);
   const results = {};
-  for (const kernel of KERNEL_ADAPTERS[manifest.workloadId].kernels) {
+  const adapterKernels = KERNEL_ADAPTERS[manifest.workloadId].kernels;
+  const kernelsToRun = Array.isArray(manifest.kernels) && manifest.kernels.length > 0
+    ? manifest.kernels.filter((k) => adapterKernels.includes(k))
+    : adapterKernels;
+  for (const kernel of kernelsToRun) {
     if (shouldCancel()) throw new Error("cancelled");
-    onStatus(`Running ${kernel} (${iterations}× loop)...`);
+    onStatus(`Running ${kernel} Track A & Track B (${iterations}× loop)...`);
     results[kernel] = await runWorkload(manifest, kernel, iterations, onStatus, engineFilter);
     if (shouldCancel()) throw new Error("cancelled");
   }

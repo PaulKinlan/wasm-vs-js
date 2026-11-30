@@ -38,7 +38,7 @@
     "perTaskNoStoreFetch": false,
     "perTaskSha256Digest": false,
     "perTaskWasmInstantiate": false,
-    "workerLifecycleSummary": "hosted-runner-worker.js verifies and instantiates both JS and Wasm once before calibration, then records warm paired batches inside one worker."
+    "workerLifecycleSummary": "hosted-runner-worker.js verifies and instantiates both JS and Wasm once before calibration, then times a calibrated multi-repetition batch of 65,536 integers per worker sample (typically hundreds of repetitions, so worker batch timings are tens of milliseconds while single-pass Kernel Compute times 1,000,000 integers)."
   },
   {
     "slug": "numeric-polybench-panel",

@@ -803,6 +803,7 @@ PLAYGROUND_WORKLOADS.forEach((cfg) => {
     source: "unmeasured",
     pipeline: null,
     engines: {},
+    trackBVariants: [],
     refRecord: null,
     multilangBatch: null,
   });
@@ -1027,6 +1028,43 @@ function getWorkloadComparison(entry, targetEngine = "best") {
     engineLabel,
     hasData: jsWarmMs !== null && wasmWarmMs !== null,
   };
+}
+
+function selectPrimaryKernelRows(slug, mlData) {
+  if (!mlData || typeof mlData !== "object") return [];
+  if (slug === "image-editing-demo" && Array.isArray(mlData.luma_gaussian_pipeline)) {
+    return mlData.luma_gaussian_pipeline;
+  }
+  if (slug === "image-flood-fill-demo" && Array.isArray(mlData.flood_fill)) {
+    return mlData.flood_fill;
+  }
+  const firstKey = Object.keys(mlData)[0];
+  return firstKey && Array.isArray(mlData[firstKey]) ? mlData[firstKey] : [];
+}
+
+function getBestTrackBSummary(item) {
+  const variants = Array.isArray(item?.trackBVariants) ? item.trackBVariants : [];
+  const valid = variants.filter((v) => v.warmMs > 0 && v.baselineWarmMs > 0);
+  if (valid.length > 0) {
+    const sorted = [...valid].sort((a, b) => (b.speedup ?? 0) - (a.speedup ?? 0));
+    return sorted[0];
+  }
+  // Fallback for reference CLI entries that populate entry.engines
+  const opt = getWorkloadComparison(item, "best-opt");
+  if (opt.hasData) {
+    return {
+      key: "best-opt",
+      label: opt.engineLabel,
+      baselineKey: "track-a",
+      baselineLabel: "Track A",
+      warmMs: opt.wasmWarmMs,
+      baselineWarmMs: opt.jsWarmMs,
+      speedup: opt.speedup,
+      source: null,
+      baselineSource: null,
+    };
+  }
+  return null;
 }
 
 const overviewState = {
@@ -1485,6 +1523,18 @@ function renderHolisticOverview() {
     ? `${evenCount} within ±5% · ${simdOver105Count} SIMD ≥1.05×`
     : `${evenCount} within ±5%`;
 
+  const trackBMeasured = list
+    .map((w) => ({ item: w, best: getBestTrackBSummary(w) }))
+    .filter((x) => x.best && x.best.speedup > 0);
+  const trackBSpeedups = trackBMeasured.map((x) => x.best.speedup).sort((a, b) => a - b);
+  const medianTrackBGain = trackBSpeedups.length > 0
+    ? trackBSpeedups[Math.floor(trackBSpeedups.length / 2)]
+    : 0;
+  const peakTrackB = trackBMeasured.reduce(
+    (best, x) => (!best || x.best.speedup > best.best.speedup ? x : best),
+    null,
+  );
+
   const kpiStripHtml = `
     <div class="overview-kpis">
       <div class="kpi-card">
@@ -1510,6 +1560,17 @@ function renderHolisticOverview() {
         <span class="kpi-label">${kpiSplitLabel}</span>
         <strong class="kpi-val">${kpiSplitVal}</strong>
         <span class="kpi-sub">${kpiSplitSub}</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Track B Gain (vs Track A)</span>
+        <strong class="kpi-val">${
+    medianTrackBGain ? medianTrackBGain.toFixed(2) + "×" : "—"
+  }</strong>
+        <span class="kpi-sub">${
+    trackBMeasured.length > 0
+      ? `${trackBMeasured.length} Track B measured · peak ${peakTrackB.best.speedup.toFixed(2)}×`
+      : "Runs automatically with Track A"
+  }</span>
       </div>
     </div>
   `;
@@ -1663,10 +1724,53 @@ function renderHolisticOverview() {
         })
         : '<p class="notice">Cross-language measurements loading...</p>';
 
+      let trackBOverviewChartHtml = "";
+      if (!isTrackBMode && trackBMeasured.length > 0) {
+        const tbGroups = [...trackBMeasured]
+          .sort((a, b) => b.best.speedup - a.best.speedup)
+          .slice(0, 12)
+          .map(({ item, best }) => ({
+            title: item.title,
+            subtitle: `${best.label} · ${best.speedup.toFixed(2)}× vs ${best.baselineLabel}`,
+            bars: [
+              {
+                tag: "Track A",
+                label: `${best.baselineLabel} (Track A baseline)`,
+                valueMs: best.baselineWarmMs,
+                kind: "js",
+              },
+              {
+                tag: "Track B",
+                label: `${best.label} (Track B optimized)`,
+                valueMs: best.warmMs,
+                kind: "wasm",
+              },
+            ],
+          }));
+        trackBOverviewChartHtml = `
+          <div class="wvj-chart-cell">
+            ${
+          groupedBarChartSvg(tbGroups, {
+            title: `Track A Baseline vs Fastest Track B Optimization (${
+              isRefMode ? "Reference CLI" : "Live in This Tab"
+            })`,
+            legend: [
+              { label: "Track A (controlled baseline)", kind: "js" },
+              { label: "Track B (target-specific optimization)", kind: "wasm" },
+            ],
+            caption:
+              "Each banded pair compares a workload's Track B optimization against that same language's Track A baseline (lower is faster).",
+          })
+        }
+          </div>
+        `;
+      }
+
       chartsGridHtml = `
         <div class="wvj-chart-grid">
           <div class="wvj-chart-cell">${leftChartHtml}</div>
           <div class="wvj-chart-cell">${rightChartHtml}</div>
+          ${trackBOverviewChartHtml}
         </div>
       `;
     }
@@ -1675,9 +1779,39 @@ function renderHolisticOverview() {
   // Build Master Comparison Table
   let tableHtml = "";
   if (overviewState.view !== "charts") {
-    const colCount = isRefMode ? 9 : 8;
+    const showTrackBCol = !isTrackBMode;
+    const colCount = (isRefMode ? 9 : 8) + (showTrackBCol ? 1 : 0);
     const tableRows = list.map((item) => {
       const cmp = getWorkloadComparison(item, overviewState.engine);
+      const bestTb = showTrackBCol ? getBestTrackBSummary(item) : null;
+      const tbCellHtml = showTrackBCol
+        ? (() => {
+          if (!bestTb) {
+            const mlPath = MULTILANG_MANIFESTS[item.workKey];
+            const tbReg = mlPath ? trackBByManifest.get(mlPath) : null;
+            const count = tbReg?.variants?.length ?? 0;
+            return count > 0
+              ? `<td><small class="muted">${count} variant${count === 1 ? "" : "s"} (run to measure)</small></td>`
+              : `<td><span class="muted">—</span></td>`;
+          }
+          const tbGainClass = bestTb.speedup >= 1.2
+            ? "wasm-faster"
+            : bestTb.speedup <= 0.8
+            ? "js-faster"
+            : "even";
+          const tbSrc = bestTb.source
+            ? ` · <a href="${escHtml(bestTb.source)}" class="commit-link" target="_blank" rel="noopener">code</a>`
+            : "";
+          return `<td>
+            ${fmtMs(bestTb.warmMs)} <strong class="speedup-pill ${tbGainClass}">${
+            bestTb.speedup.toFixed(2)
+          }×</strong>
+            <br><small class="muted">${escHtml(bestTb.label)} vs ${
+            escHtml(bestTb.baselineLabel)
+          }${tbSrc}</small>
+          </td>`;
+        })()
+        : "";
       const speedupStr = cmp.speedup ? `${cmp.speedup.toFixed(2)}×` : "—";
       const speedupClass = cmp.speedup >= 1.2
         ? "wasm-faster"
@@ -1762,6 +1896,7 @@ function renderHolisticOverview() {
         cmp.speedup ? `<strong class="speedup-pill ${speedupClass}">${speedupStr}</strong>` : "—"
       }
           </td>
+          ${tbCellHtml}
           ${refDiagTdHtml}
           <td>${cmp.wasmColdMs > 0 ? fmtMs(cmp.wasmColdMs) : "—"}</td>
           <td>${sizeStr}</td>
@@ -1798,6 +1933,7 @@ function renderHolisticOverview() {
               ${sortableHeaderHtml("js", baseColTitle)}
               ${sortableHeaderHtml("wasm", targetColTitle)}
               ${sortableHeaderHtml("speedup", ratioColTitle)}
+              ${showTrackBCol ? `<th scope="col">Best Track B (vs Track A)</th>` : ""}
               ${refDiagThHtml}
               ${sortableHeaderHtml("cold", "Wasm Cold")}
               ${sortableHeaderHtml("bytes", "Size")}
@@ -1927,7 +2063,11 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
     let mlBox = null;
 
     if (mlManifest) {
-      statusEl.textContent = "Running multi-language comparison…";
+      const tbMeta = trackBByManifest.get(mlManifest);
+      const tbCount = tbMeta?.variants?.length ?? 0;
+      statusEl.textContent = tbCount > 0
+        ? `Running Track A & ${tbCount} Track B kernels…`
+        : "Running multi-language Track A kernels…";
       try {
         mlBox = document.createElement("div");
         mlBox.className = "playground-multilang";
@@ -1975,6 +2115,10 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
         0,
     );
 
+    // Use ONE consistent primary kernel for both suiteStore (Overview) and the Card
+    // so the Overview and Card always report identical numbers (no multi-kernel overwrite).
+    const mlRowsRaw = selectPrimaryKernelRows(config.slug, mlData);
+
     // Update suiteStore with live results (never pooled with referenceStore)
     const entry = suiteStore.get(config.slug);
     if (entry) {
@@ -1986,27 +2130,54 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
         wasmColdMs: wasmCold,
         wasmBytes: wasmBytes,
       };
-      if (mlData) {
-        for (const [, kResults] of Object.entries(mlData)) {
-          for (const eng of (kResults ?? [])) {
-            const isOpt = isTrackBVariant(eng.label, eng.track);
-            const langPrefix = String(eng.key).split("-")[0];
-            const k = isOpt ? (eng.key.endsWith("-opt") ? eng.key : `${eng.key}-opt`) : eng.key;
-            const rec = {
-              label: eng.label,
-              warmMs: eng.medianMs,
-              coldMs: eng.coldMs ?? 0,
-              bytes: eng.bytes ?? 0,
-              track: isOpt ? "B" : "A",
-              baselineKey: isOpt ? langPrefix : null,
-            };
-            entry.engines[k] = rec;
-            if (isOpt) {
-              const bucketKey = `${langPrefix}-opt`;
-              const prev = entry.engines[bucketKey];
-              if (!prev || (rec.warmMs > 0 && rec.warmMs < prev.warmMs)) {
-                entry.engines[bucketKey] = rec;
-              }
+      entry.engines = {};
+      entry.trackBVariants = [];
+      if (mlRowsRaw.length > 0) {
+        const trackAByKey = new Map();
+        for (const eng of mlRowsRaw) {
+          const isOpt = isTrackBVariant(eng.label, eng.track);
+          if (!isOpt) trackAByKey.set(eng.key, eng);
+        }
+        for (const eng of mlRowsRaw) {
+          const isOpt = isTrackBVariant(eng.label, eng.track);
+          const langPrefix = String(eng.key).split("-")[0];
+          const baseKey = isOpt ? (eng.baseline || langPrefix) : null;
+          const baseRow = baseKey ? trackAByKey.get(baseKey) : null;
+          const k = isOpt ? (eng.key.endsWith("-opt") ? eng.key : `${eng.key}-opt`) : eng.key;
+          const rec = {
+            label: eng.label,
+            warmMs: eng.medianMs,
+            coldMs: eng.coldMs ?? 0,
+            bytes: eng.bytes ?? 0,
+            track: isOpt ? "B" : "A",
+            baselineKey: baseKey,
+            baselineWarmMs: baseRow?.medianMs ?? null,
+          };
+          entry.engines[k] = rec;
+          if (isOpt) {
+            const bucketKey = `${langPrefix}-opt`;
+            const prev = entry.engines[bucketKey];
+            if (!prev || (rec.warmMs > 0 && rec.warmMs < prev.warmMs)) {
+              entry.engines[bucketKey] = rec;
+            }
+            const bMs = baseRow?.medianMs ?? 0;
+            if (eng.medianMs > 0 && bMs > 0) {
+              entry.trackBVariants.push({
+                key: eng.key,
+                label: eng.label,
+                baselineKey: baseKey,
+                baselineLabel: eng.baselineLabel || baseRow?.label || baseKey,
+                warmMs: eng.medianMs,
+                baselineWarmMs: bMs,
+                speedup: bMs / eng.medianMs,
+                source: eng.source || null,
+                githubSourceUrl: eng.githubSourceUrl || null,
+                baselineSource: eng.baselineSource || baseRow?.source || null,
+                baselineGitHubUrl: eng.baselineGitHubUrl || baseRow?.githubSourceUrl || null,
+                equivalence: eng.equivalence || "bit-identical",
+                outputDigest: eng.outputDigest || null,
+                optimizationLog: eng.optimizationLog || null,
+              });
             }
           }
         }
@@ -2015,10 +2186,9 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
     overviewState.dataSource = "live";
     renderHolisticOverview();
 
-    // Render Compact Card Summary — keep Kernel Compute (Track A) and Worker Task Pipeline strictly separate.
+    // Render Compact Card Summary: keep Kernel Compute (Track A), Track B, and Worker Pipeline separate.
     const jsDigest = jsStats?.outputDigest || null;
     const wasmDigest = wasmStats?.outputDigest || null;
-    const mlRowsRaw = mlData ? (mlData[Object.keys(mlData)[0]] ?? []) : [];
     const mlJsRow = mlRowsRaw.find((r) => r.key === "js" && r.medianMs > 0) || null;
     const mlWasmRows = mlRowsRaw.filter((r) =>
       r.key !== "js" && !r.key.startsWith("js-") && !isTrackBVariant(r.label, r.track) &&
@@ -2026,6 +2196,10 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
     );
     const bestMlWasm = mlWasmRows.length > 0
       ? [...mlWasmRows].sort((a, b) => a.medianMs - b.medianMs)[0]
+      : null;
+    const cardTrackBVariants = entry?.trackBVariants ?? [];
+    const bestCardTrackB = cardTrackBVariants.length > 0
+      ? [...cardTrackBVariants].sort((a, b) => b.speedup - a.speedup)[0]
       : null;
 
     const pipeSpeedup = jsMed > 0 && wasmMed > 0 ? (jsMed / wasmMed) : 1;
@@ -2037,16 +2211,25 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
       ? "js-faster"
       : "even";
 
+    const trackBKpiHtml = bestCardTrackB
+      ? `<div class="pg-kpi"><span>Best Track B (${escHtml(bestCardTrackB.label)})</span><strong>${
+        fmtMs(bestCardTrackB.warmMs)
+      } <small class="speedup-pill wasm-faster">${
+        bestCardTrackB.speedup.toFixed(2)
+      }× vs ${escHtml(bestCardTrackB.baselineLabel)}</small></strong></div>`
+      : "";
+
     const kpiRowHtml = mlJsRow && bestMlWasm
       ? `
       <div class="pg-kpi-row">
-        <div class="pg-kpi"><span>Kernel JS</span><strong>${fmtMs(mlJsRow.medianMs)}</strong></div>
-        <div class="pg-kpi"><span>Best Kernel (${bestMlWasm.label})</span><strong>${
+        <div class="pg-kpi"><span>Kernel JS (Track A)</span><strong>${fmtMs(mlJsRow.medianMs)}</strong></div>
+        <div class="pg-kpi"><span>Best Track A (${escHtml(bestMlWasm.label)})</span><strong>${
         fmtMs(bestMlWasm.medianMs)
       }</strong></div>
-        <div class="pg-kpi"><span>Kernel Speedup</span><strong class="speedup-pill ${speedupClass}">${
+        <div class="pg-kpi"><span>Track A Speedup</span><strong class="speedup-pill ${speedupClass}">${
         primarySpeedup.toFixed(2)
       }×</strong></div>
+        ${trackBKpiHtml}
         <div class="pg-kpi"><span>Worker Pipeline (JS / Wasm)</span><strong>${fmtMs(jsMed)} / ${
         fmtMs(wasmMed)
       }</strong></div>
@@ -2125,9 +2308,72 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
       kernelSectionHtml = kChartHtml + `
         <div class="table-wrap">
           <table class="results-table">
-            <caption>Scope 1: In-Memory Kernel Compute</caption>
+            <caption>Scope 1: In-Memory Kernel Compute (Track A Baselines)</caption>
             <thead><tr><th>Implementation</th><th>Cold 1st Call</th><th>Median Warm</th><th>Speedup vs Kernel JS</th><th>Output</th></tr></thead>
             <tbody>${kRowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    let trackBSectionHtml = "";
+    if (cardTrackBVariants.length > 0) {
+      const tbGroups = cardTrackBVariants.map((v) => ({
+        title: v.label,
+        subtitle: `${v.speedup.toFixed(2)}× vs ${v.baselineLabel}`,
+        bars: [
+          {
+            tag: "Track A",
+            label: `${v.baselineLabel} (Track A baseline)`,
+            valueMs: v.baselineWarmMs,
+            kind: "js",
+          },
+          {
+            tag: "Track B",
+            label: `${v.label} (Track B optimized)`,
+            valueMs: v.warmMs,
+            kind: "wasm",
+          },
+        ],
+      }));
+      const tbChartHtml = `<div class="pg-compact-chart">${
+        groupedBarChartSvg(tbGroups, {
+          title: "Track B Optimizations vs Own Track A Baseline",
+          legend: [
+            { label: "Track A (controlled baseline)", kind: "js" },
+            { label: "Track B (target-specific optimization)", kind: "wasm" },
+          ],
+          caption:
+            "Measured in the same run; each Track B variant is compared directly against its own Track A baseline.",
+        })
+      }</div>`;
+      const tbRowsHtml = cardTrackBVariants.map((v) => {
+        const tbSrcLink = v.source
+          ? `<a class="commit-link" href="${escHtml(v.source)}" target="_blank" rel="noopener">${
+            escHtml(v.source.split("/").pop())
+          }</a>`
+          : "";
+        const baseSrcLink = v.baselineSource
+          ? `<a class="commit-link" href="${escHtml(v.baselineSource)}" target="_blank" rel="noopener">${
+            escHtml(v.baselineSource.split("/").pop())
+          }</a>`
+          : "";
+        const gainCls = v.speedup >= 1.2 ? "wasm-faster" : v.speedup <= 0.8 ? "js-faster" : "even";
+        return `<tr class="track-b-row">
+          <td><strong>${escHtml(v.label)}</strong>${tbSrcLink ? `<br><small>Track B: ${tbSrcLink}</small>` : ""}</td>
+          <td>${escHtml(v.baselineLabel)}${baseSrcLink ? `<br><small>Track A: ${baseSrcLink}</small>` : ""}</td>
+          <td>${fmtMs(v.baselineWarmMs)}</td>
+          <td>${fmtMs(v.warmMs)}</td>
+          <td><strong class="speedup-pill ${gainCls}">${v.speedup.toFixed(2)}×</strong></td>
+          <td>${v.outputDigest ? `<code>${escHtml(v.outputDigest)}</code>` : "Verified"}</td>
+        </tr>`;
+      }).join("");
+      trackBSectionHtml = tbChartHtml + `
+        <div class="table-wrap">
+          <table class="results-table">
+            <caption>Track B Optimizations (Measured Automatically with Track A)</caption>
+            <thead><tr><th>Track B Variant</th><th>Track A Baseline</th><th>Track A Warm</th><th>Track B Warm</th><th>Gain vs Track A</th><th>Output</th></tr></thead>
+            <tbody>${tbRowsHtml}</tbody>
           </table>
         </div>
       `;
@@ -2235,7 +2481,7 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
       deepContent.appendChild(errEl);
     }
 
-    metricsEl.innerHTML = kpiRowHtml + kernelSectionHtml + summaryTableHtml;
+    metricsEl.innerHTML = kpiRowHtml + kernelSectionHtml + trackBSectionHtml + summaryTableHtml;
     metricsEl.prepend(consistencyBanner);
     metricsEl.appendChild(deepDetails);
 
