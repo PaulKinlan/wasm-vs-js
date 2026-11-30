@@ -1,0 +1,55 @@
+{
+  "workloadId": "tooling.typescript-rebuild.v1",
+  "kernelLabel": "1,000-module TypeScript incremental rebuild: reverse-dependency BFS, type stripping, symbol arity check, and JS bundle emit",
+  "kernelLabels": {
+    "ts_rebuild": "TypeScript Rebuild: 1,000-module graph BFS invalidation (270 modules), type stripping, symbol validation, and JS bundle emission"
+  },
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "ts_rebuild"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/tooling-typescript-rebuild/engine.js"
+    },
+    {
+      "key": "c",
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "ts_rebuild": "ts_rebuild_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.c",
+      "initialMemoryBytes": 2818048
+    },
+    {
+      "key": "cpp",
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "ts_rebuild": "ts_rebuild_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.cpp",
+      "initialMemoryBytes": 2818048
+    },
+    {
+      "key": "rs",
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "ts_rebuild": "ts_rebuild_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.rs",
+      "initialMemoryBytes": 3342336
+    }
+  ]
+}

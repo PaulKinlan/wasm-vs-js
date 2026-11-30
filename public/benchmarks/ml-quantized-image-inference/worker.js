@@ -1,0 +1,81 @@
+import {
+  generateFixture,
+  instantiateWasm,
+  runJs,
+  runWasm,
+} from "./engine.js";
+
+const cachedFixture = generateFixture();
+let cachedWasmPromise = null;
+
+function getWasm() {
+  if (!cachedWasmPromise) cachedWasmPromise = instantiateWasm();
+  return cachedWasmPromise;
+}
+
+function deliveredResources() {
+  try {
+    if (typeof performance?.getEntriesByType !== "function") return [];
+    return performance.getEntriesByType("resource").map((entry) => ({
+      name: entry.name,
+      startTime: entry.startTime,
+      responseEnd: entry.responseEnd,
+      duration: entry.duration,
+      transferSize: entry.transferSize,
+      encodedBodySize: entry.encodedBodySize,
+      decodedBodySize: entry.decodedBodySize,
+      deliveryType: entry.deliveryType,
+      initiatorType: entry.initiatorType,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+self.addEventListener("message", (event) => {
+  const message = event.data;
+  if (!message) return;
+  if (message.type && message.type !== "run" && message.type !== "start") return;
+  const { token } = message;
+  const target = message.target || message.variantId || message.variant;
+
+  (async () => {
+    let res;
+    let computeMs;
+    if (target === "javascript" || target === "js-controlled" || target === "js") {
+      const t0 = performance.now();
+      res = runJs(cachedFixture);
+      computeMs = performance.now() - t0;
+    } else if (
+      target === "wasm" ||
+      target === "wasm-linear" ||
+      target === "wasm-linear-controlled"
+    ) {
+      const instance = await getWasm();
+      const t0 = performance.now();
+      res = runWasm(cachedFixture, instance);
+      computeMs = performance.now() - t0;
+    } else {
+      throw new Error(`unknown target: ${target}`);
+    }
+
+    self.postMessage({
+      type: "complete",
+      token,
+      resourceTimings: deliveredResources(),
+      result: {
+        target,
+        outputDigest: res.digest,
+        imagesClassified: res.numImages,
+        classCounts: Array.from(res.classCounts),
+        computeMs,
+      },
+    });
+  })().catch((error) => {
+    self.postMessage({
+      type: "error",
+      token,
+      message: error instanceof Error ? error.message : String(error),
+    });
+  });
+});

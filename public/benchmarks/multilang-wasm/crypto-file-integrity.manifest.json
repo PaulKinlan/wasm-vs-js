@@ -34,6 +34,22 @@
       "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256.c"
     },
     {
+      "key": "c-opt",
+      "initialMemoryBytes": 1048576,
+      "label": "C unrolled 64-round + zero-copy",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 131072,
+      "files": {
+        "sha256": "sha256_c_opt.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.c",
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates per-block byte copying in sha256_update by compressing full 64-byte blocks directly from the input buffer, fully unrolls all 64 FIPS 180-4 rounds with static register rotation (zero h=g;g=f moves), inline immediate K[0..63] constants, a 16-word circular register schedule w0..w15 (zero w[64] stack array), unaligned bswap32 loads, and reduced-op Ch/Maj expressions. Bit-identical SHA-256 digest across 1 MiB fixture and all edge lengths (0..1000B). Measured 1.58x over C Track A in Node 25 (3.2753 ms -> 2.0769 ms, arm64 macOS)."
+    },
+    {
       "key": "cpp",
       "initialMemoryBytes": 1048576,
       "label": "C++ / Wasm",
@@ -50,6 +66,22 @@
       "lang": "rs",
       "offset": 131072,
       "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs"
+    },
+    {
+      "key": "rs-opt",
+      "initialMemoryBytes": 1114112,
+      "label": "Rust unrolled 64-round + zero-copy",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 131072,
+      "files": {
+        "sha256": "sha256_rs_opt.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.rs",
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Compresses full 64-byte blocks zero-copy directly from input in sha256_update with h0..h7 kept in local registers across each 64 KiB chunk, fully unrolls all 64 FIPS 180-4 rounds via static-rotation macros with a 16-word circular register window w0..w15, inline immediate K[0..63] constants, unaligned u32::from_be loads, and reduced-op Ch/Maj expressions. Bit-identical SHA-256 digest across 1 MiB fixture and all edge lengths (0..1000B). Measured 1.43x over Rust Track A in Node 25 (2.9717 ms -> 2.0830 ms, arm64 macOS)."
     },
     {
       "key": "asc",

@@ -40,6 +40,25 @@
       "initialMemoryBytes": 67108864
     },
     {
+      "key": "c-simd",
+      "label": "C SIMD128 (f64x2/i32x4)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "viewer": "viewer_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.c",
+      "initialMemoryBytes": 67108864,
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes frame-invariant per-vertex shaded RGBA colors and SoA positions once, replaces per-frame 36 KiB scratch clearing + copy with single upfront bulk memory.fill plus dirty-bbox SIMD128 depthbuf reset, fuses backface culling and rasterization into a single triangle pass over cache-localized 16-byte ScreenVtx structs, vectorizes vertex rotation/projection with exact IEEE-754 f64x2 (0 ULP, |x*co-z*si| < 2^46 << 2^53), and steps 32-bit incremental edge functions with branchless sign-bit tests ((e0&e1&e2)<0) and i32x4 SIMD128 spans. Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 3.39x over C Track A in Node 25 (12.219 ms -> 3.609 ms, arm64 macOS)."
+    },
+    {
       "key": "cpp",
       "label": "C++ / Wasm",
       "kind": "linear",
@@ -50,6 +69,25 @@
       },
       "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
       "initialMemoryBytes": 67108864
+    },
+    {
+      "key": "rs-simd",
+      "label": "Rust SIMD128 (f64x2/i32x4)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "viewer": "viewer_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.rs",
+      "initialMemoryBytes": 67108864,
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Rust no_std cdylib using core::arch::wasm32 f64x2 exact vertex rotation/projection, precomputed per-vertex RGBA shading, upfront bulk memory.fill + dirty-bbox SIMD128 depthbuf resets, fused single-pass triangle culling + incremental 32-bit edge stepping with branchless sign-bit tests and i32x4 SIMD spans. Attached to Track A C baseline (no Track A Rust engine in this manifest). Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 3.49x over C Track A in Node 25 (12.219 ms -> 3.506 ms, arm64 macOS)."
     }
   ]
 }

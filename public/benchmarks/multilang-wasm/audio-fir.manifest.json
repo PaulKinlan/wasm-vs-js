@@ -31,6 +31,25 @@
       "source": "benchmarks/multilang-wasm/audio-fir/fir.c"
     },
     {
+      "key": "c-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C 32-wide + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "fir": "fir_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-fir/fir_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop and __restrict pointers (-msimd128 -ffp-contract=off). Accumulates every output sample in strict ascending input-sample order i = (n - taps_len + 1) + k (0 ULP deviation, bit-identical hash 0x8a9a963f). Measured 6.93x over the C Track A baseline (7.6811 ms -> 1.1079 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64)."
+    },
+    {
       "key": "cpp",
       "initialMemoryBytes": 16777216,
       "label": "C++ / Wasm",
@@ -40,6 +59,25 @@
       "source": "benchmarks/multilang-wasm/audio-fir/fir.cpp"
     },
     {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C++ 32-wide + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "fir": "fir_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-fir/fir_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop and __restrict pointers (-msimd128 -ffp-contract=off). Accumulates every output sample in strict ascending input-sample order i = (n - taps_len + 1) + k (0 ULP deviation, bit-identical hash 0x8a9a963f). Measured 6.95x over the C++ Track A baseline (7.6813 ms -> 1.1047 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64)."
+    },
+    {
       "key": "rs",
       "initialMemoryBytes": 16777216,
       "label": "Rust / Wasm",
@@ -47,6 +85,25 @@
       "lang": "rs",
       "offset": 0,
       "source": "benchmarks/multilang-wasm/audio-fir/fir.rs"
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Rust 32-wide + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "fir": "fir_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-fir/fir_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop using core::arch::wasm32 SIMD128 intrinsics. Accumulates every output sample in strict ascending input-sample order i = (n - taps_len + 1) + k (0 ULP deviation, bit-identical hash 0x8a9a963f). Measured 6.93x over the Rust Track A baseline (7.7756 ms -> 1.1214 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64)."
     },
     {
       "key": "asc",

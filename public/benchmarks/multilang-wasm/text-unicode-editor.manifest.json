@@ -1,0 +1,55 @@
+{
+  "workloadId": "text.unicode-editor.v1",
+  "kernelLabel": "Unicode 15.1 NFD/NFC normalization, UAX #29 graphemes, case folding, and search (65,536 code points)",
+  "kernelLabels": {
+    "unicode_editor": "Unicode 15.1 normalization, grapheme segmentation, case folding, and 4-needle search (65,536 code points)"
+  },
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "unicode_editor"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/text-unicode-editor/engine.js"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 3866624,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "unicode_editor": "unicode_editor_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 3866624,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "unicode_editor": "unicode_editor_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 4390912,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "unicode_editor": "unicode_editor_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.rs"
+    }
+  ]
+}

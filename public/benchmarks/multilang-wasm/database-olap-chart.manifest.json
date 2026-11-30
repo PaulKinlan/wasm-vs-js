@@ -70,6 +70,45 @@
       "file": "olap_dart.wasm",
       "glue": "olap_dart.mjs",
       "source": "benchmarks/multilang-wasm/database-olap-chart/olap.dart"
+    },
+    {
+      "key": "c-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "C SIMD128 scan + packed u64 sort",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "olap": "olap_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit wasm_simd128 i8x16.swizzle + u32x4.ge 4-row columnar predicate scan with fast zero-mask skip and 4-row vectorized emit; packs (sort_key ^ desc_xor, row_id) into contiguous u64 merge keys eliminating indirect key gathers; 4-block-interleaved branchless i64.select ping-pong bottom-up merge sort preserving exact sortComparisons = 207,481. Bit-identical (0x56304683 and all 9 telemetry counters). Measured 4.02x over C Track A baseline in Node 25 (1.2836 ms -> 0.3190 ms, arm64 macOS)."
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 1376256,
+      "stackSizeBytes": 65536,
+      "label": "Rust SIMD128 scan + packed u64 sort",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "olap": "olap_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit core::arch::wasm32 i8x16.swizzle + u32x4.ge 4-row columnar predicate scan with bounds-check-free raw pointers; packs (sort_key ^ desc_xor, row_id) into contiguous u64 merge keys; 4-block-interleaved branchless i64.select ping-pong bottom-up merge sort preserving exact sortComparisons = 207,481 (64 KiB stack fitting 1,376,256 B initial memory). Bit-identical (0x56304683 and all 9 telemetry counters). Measured 3.59x over Rust Track A baseline in Node 25 (1.1635 ms -> 0.3245 ms, arm64 macOS)."
     }
   ]
 }

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description"
+      content="Server request handler benchmark comparing JavaScript, C, C++, and Rust WebAssembly on JSON request parsing, RFC 2104 HMAC-SHA-256 verification, in-memory inventory updates, and canonical JSON response rendering.">
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
+    <title>WASI Order Request Handler · Wasm vs JavaScript</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/unified-runner.js"></script>
+    <script type="module" src="/multilang-runner.js"></script>
+  </head>
+  <body
+    data-workload="server-wasi-request-handler"
+    data-demo="server-wasi-request-handler"
+    data-multilang-manifest="/benchmarks/multilang-wasm/server-wasi-request-handler.manifest.json"
+    data-multilang-form="#ml-form"
+    data-multilang-start="#ml-start"
+    data-multilang-cancel="#ml-cancel"
+    data-multilang-status="#ml-status"
+    data-multilang-reporting="#ml-reporting"
+    data-multilang-iterations="#ml-iterations"
+  >
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="masthead">
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="demo-title">
+        <p class="eyebrow">Server &amp; Edge Workload · 2,000 Signed JSON Order Requests</p>
+        <h1 id="demo-title">WASI Order Request Handler</h1>
+        <p class="lede">
+          Parses 2,000 newline-delimited signed JSON order requests, verifies RFC 2104 HMAC-SHA-256
+          signatures in pure code, updates a 256-SKU in-memory inventory table, and renders
+          canonical JSON responses folded into an FNV-1a digest.
+        </p>
+      </section>
+
+      <section class="demo-panel" aria-labelledby="run-heading">
+        <h2 id="run-heading">Run Benchmark Loop</h2>
+        <form id="demo-form">
+          <div class="controls">
+            <label for="target">
+              <span>Target Engine</span>
+              <select id="target" name="target" disabled>
+                <option value="both" selected>Compare Side-by-Side (JS vs Wasm)</option>
+                <option value="javascript">JavaScript Engine</option>
+                <option value="wasm">WebAssembly Engine</option>
+              </select>
+            </label>
+            <label for="iterations">
+              <span>Loop Iterations</span>
+              <select id="iterations" name="iterations">
+                <option value="1">1 iteration (Cold start only)</option>
+                <option value="10">10 iterations</option>
+                <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
+                <option value="50">50 iterations</option>
+                <option value="100">100 iterations (Sustained loop)</option>
+              </select>
+            </label>
+            <button id="start" type="submit" disabled>Start Benchmark Suite</button>
+            <button id="cancel" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+        <p id="status" role="status" aria-live="polite">
+          Ready. Select target and loop iterations, then click Start.
+        </p>
+        <div id="perf-reporting" class="detail-grid" hidden></div>
+      </section>
+
+      <div class="detail-cards">
+        <section aria-labelledby="what-heading">
+          <h2 id="what-heading">What it does</h2>
+          <p>
+            Processes a deterministic trace of 2,000 signed JSON order payloads against a seeded
+            256-SKU inventory table. Each request parses id, sku, qty, and a 64-hex HMAC-SHA-256
+            signature from raw UTF-8 bytes, runs pure FIPS 180-4 SHA-256 inside RFC 2104 HMAC with
+            constant-time verification, rejects tampered requests (401), checks and decrements SKU
+            stock (200 or 409), renders the canonical JSON response line, and folds every response
+            byte into an FNV-1a checksum.
+          </p>
+        </section>
+        <section aria-labelledby="why-heading">
+          <h2 id="why-heading">Why compare Wasm vs JS</h2>
+          <p>
+            Edge and serverless handlers mix byte-level JSON parsing, 32-bit bitwise cryptographic
+            hashing, indexed table mutations, and ASCII serialization. Running the identical pure
+            algorithm in JavaScript and linear-memory Wasm without native crypto shortcuts shows
+            how JIT compilation compares against ahead-of-time Wasm on mixed request pipelines.
+          </p>
+        </section>
+      </div>
+
+      <section aria-labelledby="dimensions-title">
+        <h2 id="dimensions-title">Fixed dimensions</h2>
+        <dl class="metrics">
+          <div>
+            <dt>Workload ID</dt>
+            <dd><code>server.wasi-request-handler.v1</code></dd>
+          </div>
+          <div>
+            <dt>Requests / SKUs</dt>
+            <dd>2,000 / 256</dd>
+          </div>
+          <div>
+            <dt>200 OK / 401 Auth / 409 OOS</dt>
+            <dd>1,108 / 208 / 684</dd>
+          </div>
+          <div>
+            <dt>Total revenue (cents)</dt>
+            <dd>11,644,885</dd>
+          </div>
+          <div>
+            <dt>Trace payload size</dt>
+            <dd>204,023 bytes</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="demo-panel" aria-labelledby="ml-heading">
+        <h2 id="ml-heading">Multi-Language Comparison</h2>
+        <p>
+          The identical JSON parser, RFC 2104 HMAC-SHA-256 verifier, inventory ledger, and
+          canonical JSON response renderer implemented in JavaScript, C, C++, and Rust WebAssembly.
+          Every engine must match the exact response counts, revenue total, and byte-level FNV-1a
+          response digest before timings are reported.
+        </p>
+        <form id="ml-form">
+          <div class="controls">
+            <label for="ml-target">
+              <span>Target Engine</span>
+              <select id="ml-target" name="target" disabled>
+                <option value="all" selected>Compare All Implementations</option>
+              </select>
+            </label>
+            <label for="ml-iterations">
+              <span>Loop Iterations</span>
+              <select id="ml-iterations" name="iterations">
+                <option value="1">1 iteration (Cold start only)</option>
+                <option value="10">10 iterations</option>
+                <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
+                <option value="50">50 iterations</option>
+                <option value="100">100 iterations (Sustained loop)</option>
+              </select>
+            </label>
+            <button id="ml-start" type="submit" disabled>Start Benchmark Suite</button>
+            <button id="ml-cancel" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+        <p id="ml-status" role="status" aria-live="polite">
+          Ready. Select loop iterations, then click Start.
+        </p>
+        <div id="ml-reporting" class="detail-grid" hidden></div>
+      </section>
+    </main>
+  </body>
+</html>

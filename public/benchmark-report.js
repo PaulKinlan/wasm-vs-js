@@ -647,6 +647,14 @@ const PUBLIC_ROOTED_SOURCES = new Set([
   "benchmarks/dom-table-sort-filter-pagination/engine.js",
   "benchmarks/dom-dependent-form-validation/engine.js",
   "benchmarks/dom-virtualized-scrolling/engine.js",
+  "benchmarks/compression-zstd-roundtrip/engine.js",
+  "benchmarks/ml-quantized-image-inference/engine.js",
+  "benchmarks/media-image-decode-batch/engine.js",
+  "benchmarks/media-photo-thumbnail/engine.js",
+  "benchmarks/text-unicode-editor/engine.js",
+  "benchmarks/server-wasi-request-handler/engine.js",
+  "benchmarks/tooling-minify-format/engine.js",
+  "benchmarks/tooling-typescript-rebuild/engine.js",
 ]);
 
 /**

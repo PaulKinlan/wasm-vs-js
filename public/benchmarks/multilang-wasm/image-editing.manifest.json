@@ -39,6 +39,26 @@
       "source": "benchmarks/multilang-wasm/image-editing/image_kernels.c"
     },
     {
+      "key": "c-simd",
+      "label": "C SIMD128 (u8x16/u16x8)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "initialMemoryBytes": 131072,
+      "files": {
+        "flood_fill": "image_kernels_c_simd.wasm",
+        "luma_gaussian_pipeline": "image_kernels_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates per-byte volatile barriers with __restrict linear pointers, keeps flood_fill counters in registers using exact algebraic identities, replaces per-pixel div/mod with power-of-2 bitmask / packed-x stack entries and u8x16 saturating-sub 4-channel threshold tests (v128_load32_zero + u8x16_sub_sat), and vectorizes luma_gaussian_pipeline across 16-pixel u16x8 RGB-to-luma, 8-pixel aligned u16x8 horizontal [1,2,1] with boundary shuffles, and 8-pixel vertical [1,2,1] + RGBA alpha-splicing i8x16_shuffle. Bit-identical output digests (0x6cc3bbf1, 0x39c67cac) and all 9 ABI counters. Measured in Node 25 (arm64 macOS): flood_fill 3.93x (0.02339 ms -> 0.00595 ms), luma_gaussian_pipeline 5.39x (0.00291 ms -> 0.00054 ms) over C Track A."
+    },
+    {
       "key": "cpp",
       "label": "C++ / Wasm",
       "kind": "linear",
@@ -61,6 +81,26 @@
         "luma_gaussian_pipeline": "image_kernels_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/image-editing/image_kernels.rs"
+    },
+    {
+      "key": "rs-simd",
+      "label": "Rust SIMD128 (u8x16/u16x8)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "initialMemoryBytes": 131072,
+      "files": {
+        "flood_fill": "image_kernels_rs_simd.wasm",
+        "luma_gaussian_pipeline": "image_kernels_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces per-byte read_volatile/write_volatile with non-volatile raw pointer access via black_box(0) base, eliminates flood_fill div/mod and uses core::arch::wasm32 u8x16_sub_sat 4-channel threshold tests + interior fast-path pushes, and vectorizes luma_gaussian_pipeline with 16-pixel u16x8 luma, 8-pixel u16x8_load_extend_u8x8 horizontal [1,2,1], and 8-pixel vertical [1,2,1] + RGBA u8x16_shuffle alpha splicing. Bit-identical output digests (0x6cc3bbf1, 0x39c67cac) and all 9 ABI counters. Measured in Node 25 (arm64 macOS): flood_fill 1.80x (0.01078 ms -> 0.00598 ms), luma_gaussian_pipeline 5.05x (0.00283 ms -> 0.00056 ms) over Rust Track A."
     },
     {
       "key": "asc",

@@ -1,9 +1,10 @@
 {
   "summary": {
     "total": 59,
-    "runnable": 48,
-    "planned": 11,
-    "withMultilang": 45,
+    "runnable": 57,
+    "excluded": 2,
+    "planned": 0,
+    "withMultilang": 53,
     "withRealDom": 11
   },
   "entries": [
@@ -44,7 +45,7 @@
         "worker": "/hosted-runner-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/sum-u32/sum-u32.wat"
       },
-      "buildCommand": "deno task build",
+      "buildCommand": null,
       "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
       "workerLifecycleClass": "symmetric-warm",
       "blockers": [],
@@ -88,7 +89,7 @@
         "worker": "/demo-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/audio-fft/audio-fft.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-audio.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Per-Task Verified Bundle (JS Dynamic Import + Wasm Re-Instantiate)",
       "workerLifecycleClass": "per-task-verified-bundle",
       "blockers": [],
@@ -132,7 +133,7 @@
         "worker": "/demo-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/audio-fir/audio-fir.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-audio.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Per-Task Verified Bundle (JS Dynamic Import + Wasm Re-Instantiate)",
       "workerLifecycleClass": "per-task-verified-bundle",
       "blockers": [],
@@ -176,7 +177,7 @@
         "worker": "/demo-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/audio-stft/audio-stft.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-audio.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Per-Task Verified Bundle (JS Dynamic Import + Wasm Re-Instantiate)",
       "workerLifecycleClass": "per-task-verified-bundle",
       "blockers": [],
@@ -220,7 +221,7 @@
         "worker": "/benchmarks/ml-gemm/neural-gemm-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-gemm/ml-gemm.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-v2-neural.ts artifacts $(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -264,7 +265,7 @@
         "worker": "/benchmarks/ml-dense-mlp/neural-mlp-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-dense-mlp/ml-dense-mlp.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-v2-neural.ts artifacts $(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -307,7 +308,7 @@
         "worker": "/benchmarks/cad-mesh-repair-v1/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/cad-mesh-repair/mesh-repair.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-cad-mesh-repair.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -320,6 +321,49 @@
       ],
       "boundaryConcerns": [
         "Algorithm inequivalence and transfer policy are explicit."
+      ]
+    },
+    {
+      "id": "database.sqlite-notebook.v1",
+      "slug": "database-sqlite-notebook-v1",
+      "title": "SQLite Notebook Analytics",
+      "status": "runnable",
+      "domain": "Database",
+      "description": "Imports 4,192 CSV rows into a fresh in-memory database, builds indexes, and runs 8 analytical SQL queries (AlaSQL JS vs SQLite 3 Wasm).",
+      "whyCompare": "Compares pure JavaScript relational query execution (AlaSQL) against vendored SQLite 3 compiled to WebAssembly over identical SQL and CSV fixtures.",
+      "route": "/benchmarks/database-sqlite-notebook-v1/",
+      "playgroundAnchor": "/#workload-database-sqlite-notebook-v1",
+      "hasMultilang": false,
+      "hasRealDom": false,
+      "scopes": [
+        "Web Worker",
+        "Kernel Compute"
+      ],
+      "languages": [
+        "JS (AlaSQL)",
+        "SQLite 3 / Wasm"
+      ],
+      "fixedWork": "Fresh in-memory DB, 4,192 imported CSV rows, index creation, and 8 ordered analytical SQL queries (744 result rows verified by SHA-256).",
+      "oracle": {
+        "kind": "canonical-semantic",
+        "equivalence": "exact",
+        "description": "Every returned row across all 8 queries is canonicalized and verified against the pinned SHA-256 hash fae41d80865456365118c98ee8dd74a502fb359ace69878190edca22e4f6572d."
+      },
+      "sources": {
+        "js": "/benchmarks/base/sqlite-notebook/engine.js",
+        "wasm": "/benchmarks/base/sqlite-notebook/contract.js",
+        "worker": "/sqlite-notebook-worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/sqlite-notebook/contract.js"
+      },
+      "buildCommand": "node scripts/build-sqlite-notebook-runtime-manifest.mjs",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Verified Bundle + Fresh DB per Run)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "Database pages, query heap, OPFS cache and linear memory."
+      ],
+      "boundaryConcerns": [
+        "CSV/string conversion and OPFS worker/SAB boundaries are counted."
       ]
     },
     {
@@ -358,7 +402,7 @@
         "worker": "/benchmarks/document-pdf-viewer-v1/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/document-pdf-viewer/pdf-engine.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-document-pdf-viewer.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -410,7 +454,7 @@
         "worker": "/benchmarks/base-dom-todomvc-journey/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/dom-todomvc-journey/todomvc.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-todomvc.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Per-Task Verified Bundle (JS Dynamic Import + Wasm Re-Instantiate)",
       "workerLifecycleClass": "per-task-verified-bundle",
       "blockers": [
@@ -460,7 +504,7 @@
         "worker": "/archive-zip-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/archive-zip-workspace/archive_zip.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-v1-archive.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -510,7 +554,7 @@
         "worker": "/crypto-authenticated-stream-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/crypto-authenticated-stream/aead.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-crypto-authenticated-stream.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -561,7 +605,7 @@
         "worker": "/benchmarks/graphics-cpu-path-tracer-v1/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base-v1/graphics-cpu-path-tracer/path-tracer.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-path-tracer.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -609,7 +653,7 @@
         "worker": "/benchmarks/base-gltf-viewer/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/viewer.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-gltf-viewer.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -660,7 +704,7 @@
         "worker": "/benchmarks/database-olap-chart/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/database-olap-chart/olap.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-olap.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -711,7 +755,7 @@
         "worker": "/benchmarks/dom-virtualized-grid-v1/grid-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/dom-virtualized-grid/grid.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-dom-virtualized-grid.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -761,7 +805,7 @@
         "worker": "/base-ml-keyword-spotting-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/ml-keyword-spotting/keyword-spotting.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-ml-keyword-spotting.ts --source-commit=$(git rev-parse HEAD) --pcm=public/artifacts/base-ml-keyword-spotting/fixture.pcm16le",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -811,7 +855,7 @@
         "worker": "/ml-numeric-kernels-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/ml-numeric-kernels/ml-numeric-kernels.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-ml-numeric-kernels.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -862,7 +906,7 @@
         "worker": "/benchmarks/numeric-fft-spectral-filter-v1/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/numeric-fft-spectral-filter/numeric-fft-spectral-filter.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-numeric-fft-spectral-filter.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -912,7 +956,7 @@
         "worker": "/benchmarks/serialization-protobuf-gateway/protobuf-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/serialization-protobuf-gateway/protobuf-gateway.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-protobuf.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -962,7 +1006,7 @@
         "worker": "/benchmarks/cad-parametric-bracket/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/cad-parametric-bracket/bracket.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-cad-parametric-bracket.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -1014,7 +1058,7 @@
         "worker": "/crypto-file-integrity-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/crypto-file-integrity/sha256.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-crypto-file-integrity.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -1067,7 +1111,7 @@
         "worker": "/benchmarks/game-family/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/game-family/game-family.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-game-family.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
       "workerLifecycleClass": "symmetric-warm",
       "blockers": [],
@@ -1110,7 +1154,7 @@
         "worker": "/benchmarks/game-ecs-frame-update/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/game-ecs-frame-update/ecs-frame-update.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-game-ecs-frame-update.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -1159,7 +1203,7 @@
         "worker": "/pcap-decode-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/network-pcap-decode/pcap-decode.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-network-pcap-decode.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -1210,7 +1254,7 @@
         "worker": "/polybench-panel-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/numeric-polybench-panel/polybench-panel.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-polybench.ts --source-commit $(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -1262,7 +1306,7 @@
         "worker": "/telemetry-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/serialization-json-telemetry/telemetry.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-v1-json-telemetry.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Per-Task Verified Bundle (JS Dynamic Import + Wasm Re-Instantiate)",
       "workerLifecycleClass": "per-task-verified-bundle",
       "blockers": [
@@ -1312,7 +1356,7 @@
         "worker": "/base-server-ssr-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/server-ssr-template/server-ssr-template.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-server-ssr-template.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -1364,7 +1408,7 @@
         "worker": "/text-gc-document-edit-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/text-gc-document-edit/kotlin/src/wasmJsMain/kotlin/Main.kt"
       },
-      "buildCommand": "TEXT_GC_SOURCE_COMMIT=$(git rev-parse HEAD) bash scripts/build-text-gc-document-edit-wasmgc.sh && deno run --allow-all scripts/finalize-text-gc-document-edit-wasmgc.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Per-Task Verified Bundle (JS Dynamic Import + Wasm Re-Instantiate)",
       "workerLifecycleClass": "per-task-verified-bundle",
       "blockers": [
@@ -1414,7 +1458,7 @@
         "worker": "/base-audio-effects-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/audio-webaudio-effects/audio-webaudio-effects.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-audio-webaudio-effects.ts --source-commit=$(git rev-parse HEAD) --write",
+      "buildCommand": null,
       "workerLifecycleBadge": "Per-Task Verified Bundle (JS Dynamic Import + Wasm Re-Instantiate)",
       "workerLifecycleClass": "per-task-verified-bundle",
       "blockers": [
@@ -1466,7 +1510,7 @@
         "worker": "/benchmarks/vdom-diff-patch-demo/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/vdom-diff-patch/vdom-diff-patch.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-traditional-web.ts && deno run --allow-all scripts/build-traditional-demos.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Single-Use Contract Worker (Fresh Thread + Isolate Per Sample)",
       "workerLifecycleClass": "symmetric-cold-isolate",
       "blockers": [],
@@ -1510,7 +1554,7 @@
         "worker": "/benchmarks/image-demo-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/image-editing/image-editing.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-image-editing.ts && deno run --allow-all scripts/build-image-demos.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Single-Use Contract Worker (Fresh Thread + Isolate Per Sample)",
       "workerLifecycleClass": "symmetric-cold-isolate",
       "blockers": [],
@@ -1554,7 +1598,7 @@
         "worker": "/benchmarks/image-demo-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/image-editing/image-editing.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-image-editing.ts && deno run --allow-all scripts/build-image-demos.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Single-Use Contract Worker (Fresh Thread + Isolate Per Sample)",
       "workerLifecycleClass": "symmetric-cold-isolate",
       "blockers": [],
@@ -1597,7 +1641,7 @@
         "worker": "/benchmarks/regex-automata-duel-demo/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/regex-automata-duel/regex-automata.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-traditional-web.ts && deno run --allow-all scripts/build-traditional-demos.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Single-Use Contract Worker (Fresh Thread + Isolate Per Sample)",
       "workerLifecycleClass": "symmetric-cold-isolate",
       "blockers": [],
@@ -1640,7 +1684,7 @@
         "worker": "/benchmarks/game-family/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/game-family/game-family.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-game-family.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
       "workerLifecycleClass": "symmetric-warm",
       "blockers": [],
@@ -1683,7 +1727,7 @@
         "worker": "/benchmarks/game-family/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/game-family/game-family.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-game-family.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
       "workerLifecycleClass": "symmetric-warm",
       "blockers": [],
@@ -1727,7 +1771,7 @@
         "worker": "/text-diff-patch-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/text-diff-patch/text-diff-patch.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-v2-text.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -1770,7 +1814,7 @@
         "worker": "/text-markdown-cms-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/text-markdown-cms/text-markdown-cms.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-v2-text.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -1814,7 +1858,7 @@
         "worker": "/benchmarks/dom-dependent-form-validation/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/dom-dependent-form-validation/dom_form_validate.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-all-wasm.ts --only dom-dependent-form-validation",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -1858,7 +1902,7 @@
         "worker": "/benchmarks/dom-grid-movement/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/dom-grid-movement/dom_grid.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-all-wasm.ts --only dom-grid-movement",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -1902,7 +1946,7 @@
         "worker": "/benchmarks/dom-keyed-list-mutation/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/dom-keyed-list-mutation/dom_keyed_list.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-all-wasm.ts --only dom-keyed-list-mutation",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -1946,7 +1990,7 @@
         "worker": "/benchmarks/dom-nested-tree-mutation/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/dom-nested-tree-mutation/dom_nested_tree.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-all-wasm.ts --only dom-nested-tree-mutation",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -1990,7 +2034,7 @@
         "worker": "/benchmarks/dom-table-sort-filter-pagination/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/dom-table-sort-filter-pagination/dom_table_sort.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-all-wasm.ts --only dom-table-sort-filter-pagination",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -2028,7 +2072,7 @@
         "worker": "/network-http2-quic-state-worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/network-http2-quic-state/network-http2-quic-state.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-network-http2-quic-state.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -2075,7 +2119,7 @@
         "worker": "/benchmarks/dom-virtualized-scrolling/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/dom-virtualized-scrolling/dom_vscroll.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-all-wasm.ts --only dom-virtualized-scrolling",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [],
@@ -2119,7 +2163,7 @@
         "worker": "/benchmarks/simulation-rigid-body-2d-v1/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/simulation-rigid-body-2d/rigid-body-2d.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-rigid-body-2d.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -2164,7 +2208,7 @@
         "worker": "/benchmarks/tooling-c-to-wasm-compile-v1/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/tooling-c-to-wasm-compile/compiler-wasm.c"
       },
-      "buildCommand": "deno run --allow-all scripts/base/build-tooling-c-to-wasm-compile.ts",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -2215,7 +2259,7 @@
         "worker": "/benchmarks/base/text.regex-log-scan.v1/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/text-regex-log-scan/text-regex-log-scan.wat"
       },
-      "buildCommand": "deno run --allow-all scripts/build-text-regex-log-scan.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -2266,7 +2310,7 @@
         "worker": "/benchmarks/simulation-nbody-cloth/worker.js",
         "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/simulation-nbody/nbody.c"
       },
-      "buildCommand": "deno run --allow-all scripts/build-base-simulation-nbody.ts --source-commit=$(git rev-parse HEAD)",
+      "buildCommand": null,
       "workerLifecycleBadge": "Asymmetric Worker (JS Warm Module vs Wasm Per-Task Instantiate)",
       "workerLifecycleClass": "asymmetric-wasm-cold-per-task",
       "blockers": [
@@ -2282,13 +2326,375 @@
       ]
     },
     {
+      "id": "compression.zstd-gzip-roundtrip.v1",
+      "slug": "compression-zstd-roundtrip",
+      "title": "Zstd-Framed LZ77 Round-Trip",
+      "status": "runnable",
+      "domain": "Compression & Archival",
+      "description": "Compresses a 256 KiB web-IDE source snapshot into Zstd frames, decompresses it, and verifies byte-for-byte restoration.",
+      "whyCompare": "Measures hash-chain LZ77 match finding, Zstd framing, and decompression loops in JS vs C, C++, and Rust Wasm.",
+      "route": "/benchmarks/compression-zstd-roundtrip/",
+      "playgroundAnchor": "/#workload-compression-zstd-roundtrip",
+      "hasMultilang": true,
+      "hasRealDom": false,
+      "scopes": [
+        "Kernel Compute",
+        "Web Worker"
+      ],
+      "languages": [
+        "JS",
+        "C",
+        "C++",
+        "Rust"
+      ],
+      "fixedWork": "262,144-byte deterministic web-IDE source snapshot compressed to 68,853 bytes (3.81x) and decompressed back to exact input.",
+      "oracle": {
+        "kind": "deterministic",
+        "equivalence": "exact",
+        "description": "Bit-identical compressed bitstream and byte-for-byte restored input verified against digest 0x5407d0ad across JS, C, C++, and Rust."
+      },
+      "sources": {
+        "js": "/benchmarks/compression-zstd-roundtrip/engine.js",
+        "wasm": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.c",
+        "worker": "/benchmarks/compression-zstd-roundtrip/worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.c"
+      },
+      "buildCommand": "clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all -o public/artifacts/multilang-wasm-benchmark/zstd_roundtrip_c.wasm benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.c",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "Input/output buffers, dictionary and linear-memory growth."
+      ],
+      "boundaryConcerns": [
+        "Whole-buffer and streaming boundaries are separate variants."
+      ]
+    },
+    {
+      "id": "ml.quantized-image-inference.v1",
+      "slug": "ml-quantized-image-inference",
+      "title": "Quantized Int8 Image Inference",
+      "status": "runnable",
+      "domain": "Machine Learning",
+      "description": "Runs a quantized int8 ResNet-style CNN over 200 deterministic 16x16x3 images with fixed-point requantization and global average pooling.",
+      "whyCompare": "Compares scalar JS typed-array convolution loops against C, C++, Rust, and Track B SIMD128 int8x16 / int32x4 vectorization.",
+      "route": "/benchmarks/ml-quantized-image-inference/",
+      "playgroundAnchor": "/#workload-ml-quantized-image-inference",
+      "hasMultilang": true,
+      "hasRealDom": false,
+      "scopes": [
+        "Kernel Compute",
+        "Web Worker"
+      ],
+      "languages": [
+        "JS",
+        "C",
+        "C++",
+        "Rust",
+        "C SIMD128 (Track B)"
+      ],
+      "fixedWork": "200 deterministic 16x16x3 int8 images through Conv1, ResBlock (Conv2a + Conv2b + skip), GAP, and 10-class dense layer.",
+      "oracle": {
+        "kind": "deterministic",
+        "equivalence": "exact",
+        "description": "Bit-identical int32 logits and top-1 class predictions verified against digest 0x41786798 across JS, C, C++, Rust, and Track B C-SIMD128."
+      },
+      "sources": {
+        "js": "/benchmarks/ml-quantized-image-inference/engine.js",
+        "wasm": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
+        "worker": "/benchmarks/ml-quantized-image-inference/worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c"
+      },
+      "buildCommand": "clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all -o public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_c.wasm benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "Runtime/model weights, tensor arena and intermediate tensors."
+      ],
+      "boundaryConcerns": [
+        "WebNN/WebGPU are separate host-accelerated product cells."
+      ]
+    },
+    {
+      "id": "media.image-decode-batch.v1",
+      "slug": "media-image-decode-batch",
+      "title": "Mixed Image Decode Batch",
+      "status": "runnable",
+      "domain": "Graphics & Media",
+      "description": "Decodes a 25-image binary batch (10 PNG, 8 QOI, 7 JPEG-core 8x8 IDCT images) into 96x96 RGBA pixel buffers.",
+      "whyCompare": "Tests DEFLATE inflation, PNG scanline unfiltering, QOI opcodes, and integer 2D IDCT color conversion in pure JS vs Wasm.",
+      "route": "/benchmarks/media-image-decode-batch/",
+      "playgroundAnchor": "/#workload-media-image-decode-batch",
+      "hasMultilang": true,
+      "hasRealDom": false,
+      "scopes": [
+        "Kernel Compute",
+        "Web Worker"
+      ],
+      "languages": [
+        "JS",
+        "C",
+        "C++",
+        "Rust"
+      ],
+      "fixedWork": "441,781-byte container of 25 binary images decoded to 230,400 RGBA pixels (921,600 bytes).",
+      "oracle": {
+        "kind": "deterministic",
+        "equivalence": "exact",
+        "description": "Bit-identical RGBA output across all 25 images verified against digest 0x2a729c6a (PNG DEFLATE streams also cross-checked against zlib)."
+      },
+      "sources": {
+        "js": "/benchmarks/media-image-decode-batch/engine.js",
+        "wasm": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.c",
+        "worker": "/benchmarks/media-image-decode-batch/worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.c"
+      },
+      "buildCommand": "clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all -o public/artifacts/multilang-wasm-benchmark/image_decode_batch_c.wasm benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.c",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "Decoded pixel buffers and codec heap peaks."
+      ],
+      "boundaryConcerns": [
+        "RGBA transfer and browser native decode are separately labelled."
+      ]
+    },
+    {
+      "id": "media.photo-thumbnail.v1",
+      "slug": "media-photo-thumbnail",
+      "title": "Photo Thumbnail Pipeline",
+      "status": "runnable",
+      "domain": "Graphics & Media",
+      "description": "Rotates a 640x480 photo by EXIF orientation 6, resizes to 240x320 with 6-tap Lanczos-3, sharpens with a 3x3 unsharp mask, and encodes QOI.",
+      "whyCompare": "Benchmarks dense 2D pixel filters, EXIF transpose cache behavior, and Track B SIMD128 image resampling against scalar JS and Wasm.",
+      "route": "/benchmarks/media-photo-thumbnail/",
+      "playgroundAnchor": "/#workload-media-photo-thumbnail",
+      "hasMultilang": true,
+      "hasRealDom": false,
+      "scopes": [
+        "Kernel Compute",
+        "Web Worker"
+      ],
+      "languages": [
+        "JS",
+        "C",
+        "C++",
+        "Rust",
+        "C SIMD128 (Track B)"
+      ],
+      "fixedWork": "One 640x480 RGBA photo rotated 90 deg CW, resized via Q12 Lanczos-3 to 240x320, sharpened, and encoded to a 197,203-byte QOI stream.",
+      "oracle": {
+        "kind": "deterministic",
+        "equivalence": "exact",
+        "description": "Bit-identical 197,203-byte QOI bitstream verified against digest 0xcf0952d1 across JS, C, C++, Rust, and Track B C-SIMD128."
+      },
+      "sources": {
+        "js": "/benchmarks/media-photo-thumbnail/engine.js",
+        "wasm": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
+        "worker": "/benchmarks/media-photo-thumbnail/worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c"
+      },
+      "buildCommand": "clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all -o public/artifacts/multilang-wasm-benchmark/photo_thumbnail_c.wasm benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "Peak decoded RGBA, encoder working set, Wasm linear-memory growth."
+      ],
+      "boundaryConcerns": [
+        "ImageData copies and Canvas/codec host boundaries must be counted."
+      ]
+    },
+    {
+      "id": "text.unicode-editor.v1",
+      "slug": "text-unicode-editor",
+      "title": "Unicode Text Editor Pipeline",
+      "status": "runnable",
+      "domain": "Text & Parsing",
+      "description": "Runs Unicode 15.1 NFD/NFC normalization, UAX #29 grapheme segmentation, case folding, and 4-needle search on 65,536 multilingual code points.",
+      "whyCompare": "Measures table-driven Unicode text processing over 32-bit code points without relying on host-specific ICU drift.",
+      "route": "/benchmarks/text-unicode-editor/",
+      "playgroundAnchor": "/#workload-text-unicode-editor",
+      "hasMultilang": true,
+      "hasRealDom": false,
+      "scopes": [
+        "Kernel Compute",
+        "Web Worker"
+      ],
+      "languages": [
+        "JS",
+        "C",
+        "C++",
+        "Rust"
+      ],
+      "fixedWork": "65,536 multilingual Unicode 15.1 code points normalized, segmented, case-folded, and searched across 4 needles.",
+      "oracle": {
+        "kind": "conformance",
+        "equivalence": "exact",
+        "description": "Bit-identical counts and FNV-1a digest 0xf63237de across JS, C, C++, and Rust (cross-checked against ICU normalize and Intl.Segmenter)."
+      },
+      "sources": {
+        "js": "/benchmarks/text-unicode-editor/engine.js",
+        "wasm": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.c",
+        "worker": "/benchmarks/text-unicode-editor/worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.c"
+      },
+      "buildCommand": "clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all -o public/artifacts/multilang-wasm-benchmark/unicode_editor_c.wasm benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.c",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "String encodings, normalization buffers and GC."
+      ],
+      "boundaryConcerns": [
+        "Intl host intrinsic and ICU/rust tables are labelled."
+      ]
+    },
+    {
+      "id": "server.wasi-request-handler.v1",
+      "slug": "server-wasi-request-handler",
+      "title": "Signed Edge Request Handler",
+      "status": "runnable",
+      "domain": "Server & SSR",
+      "description": "Processes 2,000 signed NDJSON order requests with RFC 2104 HMAC-SHA-256 verification, 256-SKU inventory updates, and canonical JSON responses.",
+      "whyCompare": "Compares end-to-end edge handler work (request parsing, HMAC-SHA-256 auth, stateful ledger updates, JSON rendering) in JS vs Wasm.",
+      "route": "/benchmarks/server-wasi-request-handler/",
+      "playgroundAnchor": "/#workload-server-wasi-request-handler",
+      "hasMultilang": true,
+      "hasRealDom": false,
+      "scopes": [
+        "Kernel Compute",
+        "Web Worker"
+      ],
+      "languages": [
+        "JS",
+        "C",
+        "C++",
+        "Rust"
+      ],
+      "fixedWork": "2,000 signed NDJSON order requests (204,023 bytes) verified via HMAC-SHA-256 against a 256-SKU inventory table.",
+      "oracle": {
+        "kind": "canonical-semantic",
+        "equivalence": "exact",
+        "description": "Bit-identical status tallies, revenue totals, and canonical response hash 0x919b1f4d (HMAC-SHA-256 cross-checked against Node crypto)."
+      },
+      "sources": {
+        "js": "/benchmarks/server-wasi-request-handler/engine.js",
+        "wasm": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.c",
+        "worker": "/benchmarks/server-wasi-request-handler/worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.c"
+      },
+      "buildCommand": "clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all -o public/artifacts/multilang-wasm-benchmark/request_handler_c.wasm benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.c",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "Runtime instance, database pages, request buffers and RSS diagnostics."
+      ],
+      "boundaryConcerns": [
+        "Host calls and component bindings counted."
+      ]
+    },
+    {
+      "id": "tooling.minify-format.v1",
+      "slug": "tooling-minify-format",
+      "title": "JS, CSS & HTML Minifier",
+      "status": "runnable",
+      "domain": "Tooling",
+      "description": "Lexes, strips comments, and minifies a 72-file (507 KiB) bundle spanning JavaScript, CSS, and HTML into 324 KiB.",
+      "whyCompare": "Measures byte-level state-machine lexing, string/regex preservation, and whitespace normalization typical of frontend tooling.",
+      "route": "/benchmarks/tooling-minify-format/",
+      "playgroundAnchor": "/#workload-tooling-minify-format",
+      "hasMultilang": true,
+      "hasRealDom": false,
+      "scopes": [
+        "Kernel Compute",
+        "Web Worker"
+      ],
+      "languages": [
+        "JS",
+        "C",
+        "C++",
+        "Rust"
+      ],
+      "fixedWork": "72 packed JS, CSS, and HTML files (518,512 bytes) stripped of 2,568 comments and emitted as 332,216 minified bytes.",
+      "oracle": {
+        "kind": "deterministic",
+        "equivalence": "exact",
+        "description": "Bit-identical 332,216-byte minified output and token count (71,208) verified against digest 0x30152841 across JS, C, C++, and Rust."
+      },
+      "sources": {
+        "js": "/benchmarks/tooling-minify-format/engine.js",
+        "wasm": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.c",
+        "worker": "/benchmarks/tooling-minify-format/worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.c"
+      },
+      "buildCommand": "clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all -o public/artifacts/multilang-wasm-benchmark/minify_source_c.wasm benchmarks/multilang-wasm/tooling-minify-format/minify_source.c",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "ASTs, strings and source-map buffers."
+      ],
+      "boundaryConcerns": [
+        "Exact output only comparable within same tool/version."
+      ]
+    },
+    {
+      "id": "tooling.typescript-rebuild.v1",
+      "slug": "tooling-typescript-rebuild",
+      "title": "TypeScript Incremental Rebuild",
+      "status": "runnable",
+      "domain": "Tooling",
+      "description": "Computes reverse-dependency BFS over a 1,000-module TypeScript DAG, strips types on 270 invalidated modules, checks call arities, and emits a bundle.",
+      "whyCompare": "Tests dependency graph traversal, syntax-aware type erasure, symbol validation, and bundle emission in JS vs Wasm.",
+      "route": "/benchmarks/tooling-typescript-rebuild/",
+      "playgroundAnchor": "/#workload-tooling-typescript-rebuild",
+      "hasMultilang": true,
+      "hasRealDom": false,
+      "scopes": [
+        "Kernel Compute",
+        "Web Worker"
+      ],
+      "languages": [
+        "JS",
+        "C",
+        "C++",
+        "Rust"
+      ],
+      "fixedWork": "1,000-module workspace (1.14 MiB), edit on module 7, 270 rebuilt modules, 4,857 stripped type declarations, 158,841-byte JS bundle.",
+      "oracle": {
+        "kind": "deterministic",
+        "equivalence": "exact",
+        "description": "Bit-identical 158,841-byte emitted JS bundle verified against digest 0x09e2b833 across JS, C, C++, and Rust."
+      },
+      "sources": {
+        "js": "/benchmarks/tooling-typescript-rebuild/engine.js",
+        "wasm": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.c",
+        "worker": "/benchmarks/tooling-typescript-rebuild/worker.js",
+        "github": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.c"
+      },
+      "buildCommand": "clang --target=wasm32 -O3 -nostdlib -Wl,--no-entry -Wl,--export-all -o public/artifacts/multilang-wasm-benchmark/ts_rebuild_c.wasm benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.c",
+      "workerLifecycleBadge": "Symmetric Warm Worker (Cached Wasm Instance)",
+      "workerLifecycleClass": "symmetric-warm",
+      "blockers": [],
+      "memoryConcerns": [
+        "AST/type graph, module cache and source-map buffers."
+      ],
+      "boundaryConcerns": [
+        "Different tools compare as product choices, same tool across targets as equivalent."
+      ]
+    },
+    {
       "id": "audio.opus-stream.v1",
       "slug": "audio-opus-stream-v1",
       "title": "Opus decoder conformance stream",
-      "status": "planned",
+      "status": "excluded",
       "domain": "Audio & DSP",
       "description": "Decode the complete frozen official Opus packet-vector set to PCM.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
+      "whyCompare": "Excluded from the browser suite: full RFC 6716 libopus conformance spans ~30,000 lines of hybrid SILK + CELT range coding and external test vectors, with no independent pure-JS RFC 6716 decoder to compare cleanly under Track A.",
       "route": null,
       "playgroundAnchor": null,
       "hasMultilang": false,
@@ -2319,178 +2725,17 @@
       ],
       "boundaryConcerns": [
         "Audio scheduling and WebCodecs stay separate variants."
-      ]
-    },
-    {
-      "id": "compression.zstd-gzip-roundtrip.v1",
-      "slug": "compression-zstd-gzip-roundtrip-v1",
-      "title": "zstd round trip",
-      "status": "planned",
-      "domain": "Compression",
-      "description": "Compress and restore a web IDE project snapshot with zstd at one fixed level.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
-      "route": null,
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "One zstd encode and decode at frozen level for 1, 10 and 100 MiB project-generated inputs.",
-      "oracle": {
-        "kind": "exact-hash",
-        "equivalence": "algorithm-equivalent",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "Encoder level and zstd version must be frozen",
-        "gzip is excluded from v1 and may become a separate future workload"
       ],
-      "memoryConcerns": [
-        "Input/output buffers, dictionary and linear-memory growth."
-      ],
-      "boundaryConcerns": [
-        "Whole-buffer and streaming boundaries are separate variants."
-      ]
-    },
-    {
-      "id": "database.sqlite-notebook.v1",
-      "slug": "database-sqlite-notebook-v1",
-      "title": "SQLite analytical notebook",
-      "status": "planned",
-      "domain": "Database",
-      "description": "Import sales CSV, create indexes and run eight joins/group-bys/window queries.",
-      "whyCompare": "Correctness demo is built, but timed JS vs Wasm benchmark reporting is not wired yet.",
-      "route": "/benchmarks/database-sqlite-notebook-v1/",
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "Fresh database, frozen SQL/schema/PRAGMAs and eight ordered queries.",
-      "oracle": {
-        "kind": "canonical-semantic",
-        "equivalence": "semantic-product-choice",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "Never brand as TPC-H",
-        "Planner/version drift",
-        "OPFS isolation requirements"
-      ],
-      "memoryConcerns": [
-        "Database pages, query heap, OPFS cache and linear memory."
-      ],
-      "boundaryConcerns": [
-        "CSV/string conversion and OPFS worker/SAB boundaries are counted."
-      ]
-    },
-    {
-      "id": "media.image-decode-batch.v1",
-      "slug": "media-image-decode-batch-v1",
-      "title": "Modern image decode batch",
-      "status": "planned",
-      "domain": "Graphics & Media",
-      "description": "Decode JPEG, PNG, WebP, AVIF and JXL gallery assets to RGBA.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
-      "route": null,
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "Exactly 25 pinned images per frozen format set.",
-      "oracle": {
-        "kind": "numeric-tolerance",
-        "equivalence": "tolerance-equivalent",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "Per-file rights and color-profile audit",
-        "Native decoder is a product-choice baseline"
-      ],
-      "memoryConcerns": [
-        "Decoded pixel buffers and codec heap peaks."
-      ],
-      "boundaryConcerns": [
-        "RGBA transfer and browser native decode are separately labelled."
-      ]
-    },
-    {
-      "id": "media.photo-thumbnail.v1",
-      "slug": "media-photo-thumbnail-v1",
-      "title": "Photo thumbnail pipeline",
-      "status": "planned",
-      "domain": "Graphics & Media",
-      "description": "Upload a phone photo; decode, auto-orient, Lanczos resize to 1280 px, sharpen, and encode WebP q=80.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
-      "route": null,
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "Exactly one decode, orient, resize, sharpen and encode per image.",
-      "oracle": {
-        "kind": "perceptual",
-        "equivalence": "tolerance-equivalent",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "Per-file image rights audit",
-        "Codec output is not byte-identical",
-        "SIMD/SAB isolation and Embind ownership"
-      ],
-      "memoryConcerns": [
-        "Peak decoded RGBA, encoder working set, Wasm linear-memory growth."
-      ],
-      "boundaryConcerns": [
-        "ImageData copies and Canvas/codec host boundaries must be counted."
-      ]
+      "exclusionReason": "Excluded from the browser suite: full RFC 6716 libopus conformance spans ~30,000 lines of hybrid SILK + CELT range coding and external test vectors, with no independent pure-JS RFC 6716 decoder to compare cleanly under Track A."
     },
     {
       "id": "media.video-transcode.v1",
       "slug": "media-video-transcode-v1",
       "title": "Video transcode clip",
-      "status": "planned",
+      "status": "excluded",
       "domain": "Graphics & Media",
       "description": "Transcode a deterministic 10 s 720p clip to VP9/WebM and extract thumbnails.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
+      "whyCompare": "Excluded from the browser suite: a full VP9/WebM encoder (libvpx/FFmpeg) produces a 20 to 30 MiB Wasm binary that exceeds Cloudflare Workers static asset limits, requires multi-threaded SharedArrayBuffer isolation, takes tens of seconds per run, and has no comparable pure-JS VP9 encoder for a fair Track A comparison.",
       "route": null,
       "playgroundAnchor": null,
       "hasMultilang": false,
@@ -2522,208 +2767,8 @@
       ],
       "boundaryConcerns": [
         "Frame transfer, VFS IO and WebCodecs hardware path stay distinct."
-      ]
-    },
-    {
-      "id": "ml.quantized-image-inference.v1",
-      "slug": "ml-quantized-image-inference-v1",
-      "title": "Quantized image inference",
-      "status": "planned",
-      "domain": "Machine Learning",
-      "description": "Classify 200 images with a pinned MLPerf Tiny-style ResNet.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
-      "route": null,
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "200 images, batch 1, frozen quantized model and preprocessing.",
-      "oracle": {
-        "kind": "numeric-tolerance",
-        "equivalence": "conformance-equivalent",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "CIFAR-10 redistribution audit",
-        "Operator/version and quantization drift"
       ],
-      "memoryConcerns": [
-        "Runtime/model weights, tensor arena and intermediate tensors."
-      ],
-      "boundaryConcerns": [
-        "WebNN/WebGPU are separate host-accelerated product cells."
-      ]
-    },
-    {
-      "id": "server.wasi-request-handler.v1",
-      "slug": "server-wasi-request-handler-v1",
-      "title": "WASI request handler",
-      "status": "planned",
-      "domain": "Server & SSR",
-      "description": "Parse JSON, validate HMAC, query in-memory SQLite and render 10k responses.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
-      "route": null,
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "10,000 frozen requests at concurrency 1 and 32 in separate cells.",
-      "oracle": {
-        "kind": "canonical-semantic",
-        "equivalence": "algorithm-equivalent",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "Browser/server conclusions separate",
-        "WasmGC server support",
-        "Clock/randomness"
-      ],
-      "memoryConcerns": [
-        "Runtime instance, database pages, request buffers and RSS diagnostics."
-      ],
-      "boundaryConcerns": [
-        "Host calls and component bindings counted."
-      ]
-    },
-    {
-      "id": "text.unicode-editor.v1",
-      "slug": "text-unicode-editor-v1",
-      "title": "Unicode normalization, grapheme and search",
-      "status": "planned",
-      "domain": "Text & Parsing",
-      "description": "Normalize, segment, case-fold and search multilingual editor text.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
-      "route": null,
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "Frozen Unicode version and code-point count across normalization, segmentation and search.",
-      "oracle": {
-        "kind": "conformance",
-        "equivalence": "conformance-equivalent",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "Pin Unicode version, not latest",
-        "Locale/version skew"
-      ],
-      "memoryConcerns": [
-        "String encodings, normalization buffers and GC."
-      ],
-      "boundaryConcerns": [
-        "Intl host intrinsic and ICU/rust tables are labelled."
-      ]
-    },
-    {
-      "id": "tooling.minify-format.v1",
-      "slug": "tooling-minify-format-v1",
-      "title": "Minify and format source",
-      "status": "planned",
-      "domain": "Tooling",
-      "description": "Format or minify 5 MiB of JS, CSS and HTML.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
-      "route": null,
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "Frozen files, options and parser round-trip checks.",
-      "oracle": {
-        "kind": "canonical-semantic",
-        "equivalence": "semantic-product-choice",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "Fixture rights audit",
-        "Different outputs and language coverage"
-      ],
-      "memoryConcerns": [
-        "ASTs, strings and source-map buffers."
-      ],
-      "boundaryConcerns": [
-        "Exact output only comparable within same tool/version."
-      ]
-    },
-    {
-      "id": "tooling.typescript-rebuild.v1",
-      "slug": "tooling-typescript-rebuild-v1",
-      "title": "TypeScript parse, typecheck and bundle",
-      "status": "planned",
-      "domain": "Tooling",
-      "description": "Rebuild a 1,000-module generated project after one edit.",
-      "whyCompare": "Specified in the suite roadmap; waiting on fixtures or paired JS/Wasm implementation.",
-      "route": null,
-      "playgroundAnchor": null,
-      "hasMultilang": false,
-      "hasRealDom": false,
-      "scopes": [],
-      "languages": [],
-      "fixedWork": "One fixed edit, compiler options and normalized diagnostics/bundle checks.",
-      "oracle": {
-        "kind": "canonical-semantic",
-        "equivalence": "semantic-product-choice",
-        "description": "Observable output and structural checks are frozen before implementation measurement."
-      },
-      "sources": {
-        "js": null,
-        "wasm": null,
-        "worker": null,
-        "github": null
-      },
-      "buildCommand": null,
-      "workerLifecycleBadge": null,
-      "workerLifecycleClass": null,
-      "blockers": [
-        "Transform outputs differ",
-        "Startup and VFS assumptions"
-      ],
-      "memoryConcerns": [
-        "AST/type graph, module cache and source-map buffers."
-      ],
-      "boundaryConcerns": [
-        "Different tools compare as product choices, same tool across targets as equivalent."
-      ]
+      "exclusionReason": "Excluded from the browser suite: a full VP9/WebM encoder (libvpx/FFmpeg) produces a 20 to 30 MiB Wasm binary that exceeds Cloudflare Workers static asset limits, requires multi-threaded SharedArrayBuffer isolation, takes tens of seconds per run, and has no comparable pure-JS VP9 encoder for a fair Track A comparison."
     }
   ]
 }

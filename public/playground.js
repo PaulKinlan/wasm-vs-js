@@ -97,6 +97,18 @@ const MULTILANG_MANIFESTS = {
     "/benchmarks/multilang-wasm/simulation-rigid-body-2d.manifest.json",
   "base-gltf-viewer": "/benchmarks/multilang-wasm/graphics-gltf-viewer.manifest.json",
   "numeric-fft-spectral-filter-v1": "/benchmarks/multilang-wasm/fft-kernel.manifest.json",
+  "compression-zstd-roundtrip":
+    "/benchmarks/multilang-wasm/compression-zstd-roundtrip.manifest.json",
+  "ml-quantized-image-inference":
+    "/benchmarks/multilang-wasm/ml-quantized-image-inference.manifest.json",
+  "media-image-decode-batch": "/benchmarks/multilang-wasm/media-image-decode-batch.manifest.json",
+  "media-photo-thumbnail": "/benchmarks/multilang-wasm/media-photo-thumbnail.manifest.json",
+  "text-unicode-editor": "/benchmarks/multilang-wasm/text-unicode-editor.manifest.json",
+  "server-wasi-request-handler":
+    "/benchmarks/multilang-wasm/server-wasi-request-handler.manifest.json",
+  "tooling-minify-format": "/benchmarks/multilang-wasm/tooling-minify-format.manifest.json",
+  "tooling-typescript-rebuild":
+    "/benchmarks/multilang-wasm/tooling-typescript-rebuild.manifest.json",
 };
 
 const PLAYGROUND_WORKLOADS = [
@@ -162,14 +174,16 @@ const PLAYGROUND_WORKLOADS = [
     explanation:
       "Integer quantization and adjacency-map operations common in 3D printing and CAD pipelines.",
   },
-  // database-sqlite-notebook-v1 is unlisted (Paul, 2026-08-26). Its run
-  // finishes and reports "every returned value matched the independent
-  // reference", and then shows nothing: no decision panel, no result tables,
-  // no timings. It is a correctness demo on a bespoke runner, not a benchmark,
-  // so listing it among the benchmarks promises a comparison it does not make.
-  // The page, its worker, its fixtures and its build scripts are all still
-  // here — restoring the entry below is all it takes to bring it back once it
-  // reports results.
+  {
+    slug: "database-sqlite-notebook-v1",
+    title: "SQLite Notebook Analytics",
+    category: "Database",
+    route: "/benchmarks/database-sqlite-notebook-v1/",
+    description:
+      "Imports 4,192 CSV rows into a fresh in-memory database, builds indexes, and runs 8 analytical SQL queries (AlaSQL JS vs SQLite 3 Wasm).",
+    explanation:
+      "Relational table ingestion, index construction, multi-table joins, aggregations, and exact 744-row SHA-256 verification.",
+  },
   {
     slug: "document-pdf-viewer-v1",
     title: "PDF Document Parsing & Rendering",
@@ -548,6 +562,86 @@ const PLAYGROUND_WORKLOADS = [
       "Simulates gravitational N-body particle dynamics (full benchmark suite with performance output and multi-language comparison).",
     explanation:
       "Verlet integration, spring-damper constraint iteration, and pair-wise particle forces.",
+  },
+  {
+    slug: "compression-zstd-roundtrip",
+    title: "Zstd-Framed LZ77 Round-Trip",
+    category: "Compression & Archival",
+    route: "/benchmarks/compression-zstd-roundtrip/",
+    description:
+      "Compresses a 256 KiB web-IDE source snapshot into Zstd frames, decompresses it, and verifies byte-for-byte restoration.",
+    explanation:
+      "Hash-chain LZ77 match finding, Zstd frame encoding, and lossless decompression round-trip.",
+  },
+  {
+    slug: "ml-quantized-image-inference",
+    title: "Quantized Int8 Image Inference",
+    category: "Neural & AI",
+    route: "/benchmarks/ml-quantized-image-inference/",
+    description:
+      "Runs a quantized int8 ResNet-style CNN over 200 16x16x3 images with fixed-point requantization and global average pooling.",
+    explanation:
+      "Integer convolution, residual skip connections, and int8-to-int32 multiply-accumulate inference.",
+  },
+  {
+    slug: "media-image-decode-batch",
+    title: "Mixed Image Decode Batch",
+    category: "Media & Image Processing",
+    route: "/benchmarks/media-image-decode-batch/",
+    description:
+      "Decodes a 25-image binary batch (10 PNG, 8 QOI, 7 JPEG-core 8x8 IDCT blocks) into 96x96 RGBA buffers.",
+    explanation:
+      "DEFLATE bitstream inflation, PNG scanline unfiltering, QOI opcodes, and integer 2D IDCT color conversion.",
+  },
+  {
+    slug: "media-photo-thumbnail",
+    title: "Photo Thumbnail Pipeline",
+    category: "Media & Image Processing",
+    route: "/benchmarks/media-photo-thumbnail/",
+    description:
+      "Rotates a 640x480 photo by EXIF orientation 6, resizes to 240x320 with 6-tap Lanczos-3, sharpens, and encodes QOI.",
+    explanation:
+      "Separable polyphase image resampling, 3x3 unsharp mask convolution, and lossless pixel encoding.",
+  },
+  {
+    slug: "text-unicode-editor",
+    title: "Unicode Text Editor Pipeline",
+    category: "Text & Parsing",
+    route: "/benchmarks/text-unicode-editor/",
+    description:
+      "Runs Unicode 15.1 NFD/NFC normalization, UAX #29 grapheme segmentation, case folding, and multi-needle search on 65,536 code points.",
+    explanation:
+      "Canonical combining-class sorting, Hangul and table-driven composition, and grapheme boundary detection.",
+  },
+  {
+    slug: "server-wasi-request-handler",
+    title: "Signed Edge Request Handler",
+    category: "Server & Edge",
+    route: "/benchmarks/server-wasi-request-handler/",
+    description:
+      "Processes 2,000 signed JSON order requests with RFC 2104 HMAC-SHA-256 verification, 256-SKU inventory updates, and canonical JSON responses.",
+    explanation:
+      "Request parsing, cryptographic signature verification, stateful ledger mutation, and response serialization.",
+  },
+  {
+    slug: "tooling-minify-format",
+    title: "JS, CSS & HTML Minifier",
+    category: "Tooling & Compilers",
+    route: "/benchmarks/tooling-minify-format/",
+    description:
+      "Lexes, strips comments, and minifies a 72-file (507 KiB) multi-language web bundle across JavaScript, CSS, and HTML.",
+    explanation:
+      "Byte-level state-machine lexing, string and regex preservation, and whitespace normalization.",
+  },
+  {
+    slug: "tooling-typescript-rebuild",
+    title: "TypeScript Incremental Rebuild",
+    category: "Tooling & Compilers",
+    route: "/benchmarks/tooling-typescript-rebuild/",
+    description:
+      "Computes reverse-dependency BFS over a 1,000-module TypeScript graph, strips type annotations on 270 affected modules, validates arities, and emits a bundle.",
+    explanation:
+      "Incremental dependency invalidation, syntax-aware type erasure, symbol table validation, and bundle emission.",
   },
 ];
 

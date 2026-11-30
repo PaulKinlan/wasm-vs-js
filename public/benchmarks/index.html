@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="All 59 workloads in the Wasm vs JavaScript benchmark catalog: 48 runnable browser benchmarks and 11 planned workloads.">
+      content="All 59 evaluated workloads in the Wasm vs JavaScript benchmark catalog: 57 runnable browser benchmarks and 2 browser-infeasible exclusions.">
     <title>Catalog · Wasm vs JavaScript</title>
     <link rel="stylesheet" href="/styles.css">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -29,11 +29,12 @@
     <main id="main">
       <section class="hero catalog-hero" aria-labelledby="catalog-title">
         <p class="eyebrow">Benchmark Catalog</p>
-        <h1 id="catalog-title">48 runnable benchmarks, 11 planned</h1>
+        <h1 id="catalog-title">57 runnable benchmarks</h1>
         <p class="lede">
-          Every workload in the suite lives in one catalog. All 48 runnable benchmarks match the
-          homepage playground one-to-one and run locally in your browser; the remaining 11 are
-          planned workloads waiting on fixtures or paired JS/Wasm implementations.
+          Every benchmark in the suite lives in one catalog. All 57 runnable benchmarks match the
+          homepage playground one-to-one and run locally in your browser; 2 workloads from the
+          original list (VP9 video transcoding and official libopus conformance) are documented as
+          excluded from the browser suite below.
         </p>
       </section>
 
@@ -42,22 +43,22 @@
         <dl class="metrics catalog-metrics" id="catalog-totals">
           <div>
             <dt>Runnable Benchmarks</dt>
-            <dd>48</dd>
+            <dd>57</dd>
           </div>
           <div>
             <dt>Multi-Language Kernels</dt>
-            <dd>45</dd>
+            <dd>53</dd>
           </div>
           <div>
             <dt>Real-DOM Stages</dt>
             <dd>11</dd>
           </div>
           <div>
-            <dt>Planned Workloads</dt>
-            <dd>11</dd>
+            <dt>Excluded (Browser Limits)</dt>
+            <dd>2</dd>
           </div>
           <div>
-            <dt>Total Catalog</dt>
+            <dt>Total Evaluated</dt>
             <dd>59</dd>
           </div>
         </dl>
@@ -76,8 +77,8 @@
               <label for="catalog-status">Status
                 <select id="catalog-status" name="status">
                   <option value="all">All (59)</option>
-                  <option value="runnable">Runnable benchmarks (48)</option>
-                  <option value="planned">Planned workloads (11)</option>
+                  <option value="runnable">Runnable benchmarks (57)</option>
+                  <option value="excluded">Excluded from browser suite (2)</option>
                 </select>
               </label>
               <label for="catalog-domain">Domain
@@ -88,7 +89,7 @@
               <label for="catalog-scope">Measurement scope
                 <select id="catalog-scope" name="scope">
                   <option value="all">All scopes</option>
-                  <option value="multilang">Multi-language kernels (45)</option>
+                  <option value="multilang">Multi-language kernels (53)</option>
                   <option value="dom">Real-DOM stages (11)</option>
                 </select>
               </label>

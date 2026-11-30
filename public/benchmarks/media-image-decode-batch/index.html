@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description"
+      content="Modern image decode batch benchmark decoding 25 binary PNG, QOI, and 8x8 integer IDCT images to RGBA in JavaScript and WebAssembly.">
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
+    <title>Modern Image Decode Batch · Wasm vs JavaScript</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <script type="module" src="/unified-runner.js"></script>
+    <script type="module" src="/multilang-runner.js"></script>
+  </head>
+  <body
+    data-workload="media-image-decode-batch"
+    data-demo="media-image-decode-batch"
+    data-multilang-manifest="/benchmarks/multilang-wasm/media-image-decode-batch.manifest.json"
+    data-multilang-form="#ml-form"
+    data-multilang-start="#ml-start"
+    data-multilang-cancel="#ml-cancel"
+    data-multilang-status="#ml-status"
+    data-multilang-reporting="#ml-reporting"
+    data-multilang-iterations="#ml-iterations"
+  >
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="masthead"><a class="brand" href="/">Wasm vs JavaScript</a><nav aria-label="Primary"><a href="/">Playground</a><a href="/benchmarks/">Catalog</a><a href="/methodology/">Methodology</a><a href="/benchmarks/track-b/">Track B</a><a href="/coverage/">Coverage</a><a href="/results/">Results</a><a href="/experiments/">Experiment</a><a href="/evidence/">Evidence</a></nav></header>
+    <main id="main">
+      <section class="hero" aria-labelledby="demo-title">
+        <p class="eyebrow">Graphics &amp; Media · media.image-decode-batch.v1</p>
+        <h1 id="demo-title">Modern Image Decode Batch</h1>
+        <p class="lede">
+          Decodes a pinned batch of 25 binary gallery images (10 PNG, 8 QOI, and 7 8x8 integer
+          IDCT block streams at 96x96 RGBA) into raw pixels and verifies an exact 32-bit FNV-1a
+          checksum over all 921,600 decoded RGBA bytes.
+        </p>
+      </section>
+
+      <section class="demo-panel" aria-labelledby="run-heading">
+        <h2 id="run-heading">Run Benchmark Loop</h2>
+        <form id="demo-form">
+          <div class="controls">
+            <label for="target">
+              <span>Target Engine</span>
+              <select id="target" name="target" disabled>
+                <option value="both" selected>Compare Side-by-Side (JS vs Wasm)</option>
+                <option value="javascript">JavaScript Engine</option>
+                <option value="wasm">WebAssembly Engine</option>
+              </select>
+            </label>
+            <label for="iterations">
+              <span>Loop Iterations</span>
+              <select id="iterations" name="iterations">
+                <option value="1">1 iteration (Cold start only)</option>
+                <option value="10">10 iterations</option>
+                <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
+                <option value="50">50 iterations</option>
+                <option value="100">100 iterations (Sustained loop)</option>
+              </select>
+            </label>
+            <button id="start" type="submit" disabled>Start Benchmark Suite</button>
+            <button id="cancel" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+        <p id="status" role="status" aria-live="polite">
+          Ready. Select target and loop iterations, then click Start.
+        </p>
+        <div id="perf-reporting" class="detail-grid" hidden></div>
+      </section>
+
+      <div class="detail-cards">
+        <section aria-labelledby="what-heading">
+          <h2 id="what-heading">What it does</h2>
+          <p>
+            Unpacks a deterministic 25-image binary container and decodes every asset to 96x96 RGBA
+            using pure integer arithmetic: 10 valid PNG files (CRC-32, zlib Adler-32, mixed stored
+            and fixed-Huffman LZ77 DEFLATE, and None/Sub/Up/Average/Paeth scanline unfiltering),
+            8 valid QOI images (all 6 chunk opcodes and 64-entry running pixel index), and 7 JPEG
+            core block images (DPCM DC, ZigZag RLE AC, Annex K dequantization, Q12 integer 2D IDCT,
+            and BT.601 YCbCr-to-RGBA).
+          </p>
+        </section>
+        <section aria-labelledby="why-heading">
+          <h2 id="why-heading">Why compare Wasm vs JS</h2>
+          <p>
+            Image decoding mixes bit-level Huffman and LZ77 stream parsing, table lookups, byte-level
+            predictor loops (Paeth), and dense 8x8 integer matrix transforms (IDCT). That blend
+            exposes how WebAssembly linear memory and unboxed 32-bit integer instructions compare
+            against JIT-compiled TypedArray loops in JavaScript.
+          </p>
+        </section>
+      </div>
+
+      <section aria-labelledby="dimensions-heading">
+        <h2 id="dimensions-heading">Fixed workload contract</h2>
+        <dl class="metrics">
+          <div>
+            <dt>Images per batch</dt>
+            <dd>25 (10 PNG, 8 QOI, 7 IDCT)</dd>
+          </div>
+          <div>
+            <dt>Dimensions</dt>
+            <dd>96 x 96 RGBA per image</dd>
+          </div>
+          <div>
+            <dt>Decoded pixels</dt>
+            <dd>230,400 pixels (921,600 bytes)</dd>
+          </div>
+          <div>
+            <dt>Oracle equivalence</dt>
+            <dd>Bit-identical FNV-1a RGBA digest</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="demo-panel" aria-labelledby="ml-heading">
+        <h2 id="ml-heading">Multi-Language Comparison</h2>
+        <p>
+          The same pure-integer 25-image binary decode kernel implemented in JavaScript, C, C++,
+          and Rust, verified bit-identical before timing. Sources live under
+          <a class="commit-link" href="/benchmarks/multilang-wasm/">multi-language kernel sources</a>.
+        </p>
+        <form id="ml-form">
+          <div class="controls">
+            <label for="ml-target">
+              <span>Target Engine</span>
+              <select id="ml-target" name="target" disabled>
+                <option value="all" selected>Compare All Implementations</option>
+              </select>
+            </label>
+            <label for="ml-iterations">
+              <span>Loop Iterations</span>
+              <select id="ml-iterations" name="iterations">
+                <option value="1">1 iteration (Cold start only)</option>
+                <option value="10">10 iterations</option>
+                <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
+                <option value="50">50 iterations</option>
+                <option value="100">100 iterations (Sustained loop)</option>
+              </select>
+            </label>
+            <button id="ml-start" type="submit" disabled>Start Benchmark Suite</button>
+            <button id="ml-cancel" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+        <p id="ml-status" role="status" aria-live="polite">
+          Ready. Select loop iterations, then click Start.
+        </p>
+        <div id="ml-reporting" class="detail-grid" hidden></div>
+      </section>
+    </main>
+  </body>
+</html>

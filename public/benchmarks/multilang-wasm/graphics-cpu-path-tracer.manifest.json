@@ -37,6 +37,25 @@
       }
     },
     {
+      "key": "c-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C SIMD128 4-ray packet (f32x4)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.c",
+      "files": {
+        "render": "path_tracer_c_simd.wasm"
+      },
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4-ray packet tracer in SoA f32x4 SIMD128 (-ffp-contract=off): precomputes per-ray reciprocal directions once per bounce, unrolls the static 13-node Cornell-box BVH into branch-guided f32x4 slab tests (reusing Node 0's identical AABB hit mask for Node 1) with single bitmask+popcount accounting, vectorizes sphere intersection (f32x4_sqrt), xorshift32 RNG (i32x4), hemisphere sampling, and Reinhard tone mapping while reducing sample radiance in strict ascending sample order. Bit-identical framebuffer digest (0x509d4baf) and all 9 ABI counters. Measured 2.61x over C Track A in Node 25 (0.1429 ms -> 0.0548 ms, arm64 macOS)."
+    },
+    {
       "key": "cpp",
       "initialMemoryBytes": 16777216,
       "label": "C++ / Wasm",
@@ -59,6 +78,25 @@
       "files": {
         "render": "path_tracer_rs.wasm"
       }
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 2162688,
+      "label": "Rust SIMD128 4-ray packet (f32x4)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.rs",
+      "files": {
+        "render": "path_tracer_rs_simd.wasm"
+      },
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces Track A's software 8-iteration Newton f64 sqrt with native Wasm SIMD128 f32x4_sqrt and traces 4 rays simultaneously in core::arch::wasm32 f32x4 SoA across the unrolled 13-node BVH, sphere intersection, u32x4 xorshift32 RNG, Russian roulette, and Reinhard tone mapping with strict ascending sample accumulation. Bit-identical framebuffer digest (0x509d4baf) and all 9 ABI counters. Measured 7.00x over Rust Track A in Node 25 (0.3943 ms -> 0.0563 ms, arm64 macOS)."
     },
     {
       "key": "asc",

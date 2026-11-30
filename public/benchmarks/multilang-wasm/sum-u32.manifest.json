@@ -42,6 +42,25 @@
       "source": "benchmarks/multilang-wasm/sum_u32.c"
     },
     {
+      "key": "c-simd",
+      "initialMemoryBytes": 65536,
+      "label": "C 8x unrolled SIMD128 (i32x4)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 1024,
+      "files": {
+        "sum": "sum_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/sum_u32_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "8-way unrolled v128 i32x4.add vector accumulators summing 32 u32 values (128 B) per loop iteration with __restrict pointer disambiguation, shuffle horizontal reduction, and 4-wide/scalar tail handling (-msimd128). Modulo-2^32 addition is strictly associative and commutative (bit-identical). Measured 6.82x over the C Track A baseline at 1M values (0.25580 ms -> 0.03749 ms) and 6.74x at 1K values (0.00024 ms -> 0.00004 ms, Node v25.3.0 arm64)."
+    },
+    {
       "key": "cpp",
       "initialMemoryBytes": 65536,
       "label": "C++ / Wasm",
@@ -58,6 +77,25 @@
       "lang": "rs",
       "offset": 1024,
       "source": "benchmarks/multilang-wasm/sum_u32.rs"
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "Rust 8x unrolled SIMD128 (i32x4)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 1024,
+      "files": {
+        "sum": "sum_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/sum_u32_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "8-way unrolled v128 i32x4_add vector accumulators summing 32 u32 values (128 B) per loop iteration using core::arch::wasm32 SIMD128 intrinsics, shuffle horizontal reduction, and 4-wide/scalar tail handling. Modulo-2^32 addition is strictly associative and commutative (bit-identical). Measured 6.71x over the Rust Track A baseline at 1M values (0.25573 ms -> 0.03810 ms) and 6.68x at 1K values (0.00024 ms -> 0.00004 ms, Node v25.3.0 arm64)."
     },
     {
       "key": "dart",

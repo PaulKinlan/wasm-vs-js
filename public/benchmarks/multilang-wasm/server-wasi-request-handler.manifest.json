@@ -1,0 +1,55 @@
+{
+  "workloadId": "server.wasi-request-handler.v1",
+  "kernelLabel": "Signed JSON order request handler with HMAC-SHA-256 verification and inventory ledger (2,000 requests)",
+  "kernelLabels": {
+    "request_handler": "Byte-level JSON parsing, RFC 2104 HMAC-SHA-256 auth, 256-SKU inventory update, and canonical JSON response rendering (2,000 requests)"
+  },
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "request_handler"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/server-wasi-request-handler/engine.js"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 851968,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "request_handler": "request_handler_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 851968,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "request_handler": "request_handler_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 1376256,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "request_handler": "request_handler_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.rs"
+    }
+  ]
+}

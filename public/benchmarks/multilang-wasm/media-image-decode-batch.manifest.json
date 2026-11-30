@@ -1,0 +1,52 @@
+{
+  "workloadId": "media.image-decode-batch.v1",
+  "kernelLabel": "25-image binary decode batch (10 PNG + 8 QOI + 7 8x8 IDCT, 96x96 RGBA)",
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "image_decode_batch"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/media-image-decode-batch/engine.js"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 2883584,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "image_decode_batch": "image_decode_batch_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 2883584,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "image_decode_batch": "image_decode_batch_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 3407872,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "image_decode_batch": "image_decode_batch_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.rs"
+    }
+  ]
+}

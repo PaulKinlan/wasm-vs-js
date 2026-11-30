@@ -40,6 +40,25 @@
       "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c"
     },
     {
+      "key": "c-simd",
+      "initialMemoryBytes": 3670016,
+      "label": "C stereo pipelined + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "audio_dsp": "audio_dsp_kernel_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Packs Left and Right channels into 2 lanes of f32x4 for branchless SIMD biquad, envelope follower, and soft-knee compressor, decouples the 16-tap FIR convolution into a fully unrolled 4-wide stereo SIMD128 loop over an L1-hot rolling block buffer writing directly interleaved to OUTPUT_OFFSET with -0.0f normalization via +0.0f, and streams 4-frame sub-blocks with register-direct FNV-1a so NEON FP DSP overlaps out-of-order behind FNV-1a latency (-msimd128 -ffp-contract=off; 0 byte diffs, exact oracle FNV 0xc4a95b57). Measured 2.59x over the C Track A baseline (1.0165 ms -> 0.3932 ms, Node v25.3.0 arm64)."
+    },
+    {
       "key": "cpp",
       "initialMemoryBytes": 3670016,
       "label": "C++ / Wasm",
@@ -62,6 +81,25 @@
         "audio_dsp": "audio_dsp_kernel_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs"
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 3670016,
+      "label": "Rust stereo pipelined + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "audio_dsp": "audio_dsp_kernel_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Packs Left and Right channels into 2 lanes of f32x4 using core::arch::wasm32 intrinsics for branchless SIMD biquad, envelope follower, and soft-knee compressor, runs a fully unrolled 4-wide stereo SIMD128 16-tap FIR over an L1-hot rolling block buffer writing directly interleaved to OUTPUT_OFFSET with -0.0f normalization via +0.0f, and streams 4-frame sub-blocks with register-direct FNV-1a to overlap NEON FP behind FNV-1a latency (0 byte diffs, exact oracle FNV 0xc4a95b57). Measured 3.10x over the Rust Track A baseline (1.2283 ms -> 0.3967 ms, Node v25.3.0 arm64)."
     },
     {
       "key": "asc",

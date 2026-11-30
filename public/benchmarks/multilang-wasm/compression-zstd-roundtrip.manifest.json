@@ -1,0 +1,52 @@
+{
+  "workloadId": "compression.zstd-gzip-roundtrip.v1",
+  "kernelLabel": "Zstd-framed LZ77 round-trip (256 KiB web-IDE snapshot, compress + decompress + verify)",
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "zstd_roundtrip"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/compression-zstd-roundtrip/engine.js"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 1769472,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "zstd_roundtrip": "zstd_roundtrip_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 1769472,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "zstd_roundtrip": "zstd_roundtrip_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 2293760,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "zstd_roundtrip": "zstd_roundtrip_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.rs"
+    }
+  ]
+}

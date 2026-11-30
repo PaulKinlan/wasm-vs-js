@@ -31,6 +31,25 @@
       "source": "benchmarks/multilang-wasm/audio-stft/stft.c"
     },
     {
+      "key": "c-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C SoA fused radix-8/4 + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "stft": "stft_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes bit-reversed 8-sample bases, pre-permutes the window vector into SIMD quads, and deinterleaves twiddles into SoA layout once per stft() call; runs a 4-pass split-SoA SIMD128 FFT fusing windowing+bitrev+stages 1..3, hoisted s=8 radix-4, intermediate radix-4 pairs, and final radix-8 interleaved spectrogram store (-msimd128 -ffp-contract=off; 0 ULP deviation, bit-identical hash 0x419ce79d). Measured 5.76x over the C Track A baseline (2.2920 ms -> 0.3976 ms, 96,000 samples / 1,024-frame / 256-hop, Node v25.3.0 arm64)."
+    },
+    {
       "key": "cpp",
       "initialMemoryBytes": 16777216,
       "label": "C++ / Wasm",
@@ -47,6 +66,25 @@
       "lang": "rs",
       "offset": 0,
       "source": "benchmarks/multilang-wasm/audio-stft/stft.rs"
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Rust SoA fused radix-8/4 + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "stft": "stft_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes bit-reversed 8-sample bases, pre-permutes the window vector into SIMD quads, and deinterleaves twiddles into SoA layout once per stft() call; runs a 4-pass split-SoA SIMD128 FFT using core::arch::wasm32 intrinsics fusing windowing+bitrev+stages 1..3, hoisted s=8 radix-4, intermediate radix-4 pairs, and final radix-8 interleaved spectrogram store (0 ULP deviation, bit-identical hash 0x419ce79d). Measured 8.63x over the Rust Track A baseline (3.3817 ms -> 0.3920 ms, 96,000 samples / 1,024-frame / 256-hop, Node v25.3.0 arm64)."
     },
     {
       "key": "asc",

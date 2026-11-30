@@ -251,6 +251,38 @@ export const WORKLOAD_CONFIGS = {
     workerScript: "/benchmarks/dom-virtualized-scrolling/worker.js",
     protocol: "virtualized-scrolling",
   },
+  "compression-zstd-roundtrip": {
+    workerScript: "/benchmarks/compression-zstd-roundtrip/worker.js",
+    protocol: "standard-run",
+  },
+  "ml-quantized-image-inference": {
+    workerScript: "/benchmarks/ml-quantized-image-inference/worker.js",
+    protocol: "standard-run",
+  },
+  "media-image-decode-batch": {
+    workerScript: "/benchmarks/media-image-decode-batch/worker.js",
+    protocol: "standard-run",
+  },
+  "media-photo-thumbnail": {
+    workerScript: "/benchmarks/media-photo-thumbnail/worker.js",
+    protocol: "standard-run",
+  },
+  "text-unicode-editor": {
+    workerScript: "/benchmarks/text-unicode-editor/worker.js",
+    protocol: "standard-run",
+  },
+  "server-wasi-request-handler": {
+    workerScript: "/benchmarks/server-wasi-request-handler/worker.js",
+    protocol: "standard-run",
+  },
+  "tooling-minify-format": {
+    workerScript: "/benchmarks/tooling-minify-format/worker.js",
+    protocol: "standard-run",
+  },
+  "tooling-typescript-rebuild": {
+    workerScript: "/benchmarks/tooling-typescript-rebuild/worker.js",
+    protocol: "standard-run",
+  },
 };
 
 // Map target name per protocol family
@@ -355,6 +387,7 @@ export function formatTargetPayload(slug, target) {
     case "nested-tree":
     case "table-sort":
     case "virtualized-scrolling":
+    case "standard-run":
       return { type: "run", target: isWasm ? "wasm" : "javascript" };
     case "virtualized-grid":
       return {
@@ -372,7 +405,8 @@ export function formatTargetPayload(slug, target) {
         type: "run",
         target: isWasm ? "linear-wasm-controlled" : "javascript-controlled",
         queryId: null,
-        exact: false,
+        exact: true,
+        base: typeof location !== "undefined" ? location.origin : "",
       };
     case "archive-zip":
       return { target: isWasm ? "wasm" : "javascript", mode: "full" };

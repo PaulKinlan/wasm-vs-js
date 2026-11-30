@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="Run 48 JavaScript and WebAssembly benchmarks in your browser across kernel compute, Web Workers, and live DOM workloads.">
+      content="Run 57 JavaScript and WebAssembly benchmarks in your browser across kernel compute, Web Workers, Track B SIMD128, and live DOM workloads.">
     <title>Wasm vs JavaScript Benchmarks</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/styles.css">
@@ -30,7 +30,7 @@
         <p class="eyebrow">Browser Benchmark Suite</p>
         <h1>When does WebAssembly actually help in a web app?</h1>
         <p>
-          Run 48 JavaScript, linear-memory WebAssembly, and WasmGC benchmarks directly in this tab.
+          Run 57 JavaScript, linear-memory WebAssembly, and WasmGC benchmarks directly in this tab.
           Each benchmark checks that JS and Wasm return the same output before reporting timings,
           and keeps delivery, Web Worker overhead, in-memory compute, and real DOM updates in
           separate tables so nothing gets hidden in one headline number.
@@ -40,7 +40,7 @@
       <section aria-labelledby="patterns-title">
         <h2 id="patterns-title">Four things that decide JS vs Wasm speed</h2>
         <p class="narrative">
-          There is no single speedup multiplier for WebAssembly. Across these 48 workloads, the
+          There is no single speedup multiplier for WebAssembly. Across these 57 workloads, the
           result depends on which of four bottlenecks dominates the task. Click any workload link
           below to test it on your own machine.
         </p>
@@ -58,15 +58,15 @@
           </div>
           <div class="decision-card">
             <h3>2. Data-Parallel SIMD128</h3>
-            <p class="decision-number">12 / 45 faster</p>
+            <p class="decision-number">68 Track B variants</p>
             <p class="decision-detail">
-              Compiling 45 kernels with <code>-msimd128</code> speeds up tight numeric loops like
-              <a href="#workload-audio-fir"><code>audio-fir</code></a> (<code>3.20×</code>),
-              <a href="#workload-ml-gemm"><code>ml-gemm</code></a> (<code>2.37×</code>), and
-              <a href="#workload-base-gltf-viewer"><code>gltf-viewer</code></a> (<code>2.03×</code>)
-              in reference CLI runs. Branch-heavy parsers like
-              <a href="#workload-archive-zip-workspace-v1"><code>zip</code></a> and
-              <a href="#workload-text-markdown-cms"><code>markdown-cms</code></a> stay near <code>1.0×</code>.
+              Hand-tuned <code>-msimd128</code> <a href="/benchmarks/track-b/">Track B</a> kernels
+              across 24 manifests deliver bit-identical speedups like
+              <a href="#workload-ml-dense-mlp"><code>ml-dense-mlp</code></a> (<code>8.3×</code>),
+              <a href="#workload-audio-stft"><code>audio-stft</code></a> (<code>8.6×</code>),
+              <a href="#workload-audio-fir"><code>audio-fir</code></a> (<code>6.9×</code>), and
+              <a href="#workload-game-ecs-frame-update"><code>ecs-frame</code></a> (<code>5.1×</code>)
+              over scalar Wasm. Branch-heavy parsers stay near <code>1.0×</code>.
             </p>
           </div>
           <div class="decision-card">
@@ -124,7 +124,7 @@
           </div>
           <div class="actions">
             <button type="button" id="pg-run-tour" class="button-link">▶ Run Quick Tour (6 workloads)</button>
-            <button type="button" id="pg-run-all" class="btn-ov-secondary">Run All 48 Benchmarks</button>
+            <button type="button" id="pg-run-all" class="btn-ov-secondary">Run All 57 Benchmarks</button>
           </div>
         </div>
 
@@ -148,27 +148,27 @@
         <dl class="metrics" id="metrics">
           <div>
             <dt>Runnable Benchmarks</dt>
-            <dd>48</dd>
+            <dd>57</dd>
           </div>
           <div>
             <dt>Multi-Language Kernels</dt>
-            <dd>45</dd>
+            <dd>53</dd>
+          </div>
+          <div>
+            <dt>Track B Variants</dt>
+            <dd>68</dd>
           </div>
           <div>
             <dt>Real-DOM Stages</dt>
             <dd>11</dd>
           </div>
           <div>
-            <dt>Planned Workloads</dt>
-            <dd>11</dd>
-          </div>
-          <div>
-            <dt>Total Catalog</dt>
-            <dd>59</dd>
+            <dt>Excluded (Browser Limits)</dt>
+            <dd>2</dd>
           </div>
           <div>
             <dt>Compiled Wasm Binaries</dt>
-            <dd>343</dd>
+            <dd>405</dd>
           </div>
         </dl>
         <p class="nav-links">

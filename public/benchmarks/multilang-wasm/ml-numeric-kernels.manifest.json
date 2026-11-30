@@ -67,6 +67,44 @@
       "file": "numeric_kernels_dart.wasm",
       "glue": "numeric_kernels_dart.mjs",
       "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart"
+    },
+    {
+      "key": "c-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "C SIMD128 register-blocked kernels",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 1024,
+      "files": {
+        "numeric": "numeric_kernels_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit wasm_simd128 across all 6 frozen kernels: v128 finite checks; preloaded B-row f32x4 and i16x8/i32x4.extmul unrolled GEMM; 8-pixel row-register-blocked f32x4 and i32x4 Conv loading filter weights once per output row in strict (ky,kx,c) order; 4-way ILP f32x4 Softmax preserving exact left-to-right sum; full i8x16.swizzle LUT + f32x4 Softmax-i8 with zero static data segments. Bit-identical (0 ULP, 0x82cbdd1f across all 6 kernels + NaN/Inf checks). Measured 5.92x over C Track A baseline in Node 25 (3.53 us -> 0.60 us pure steady-state; 4.47x with buffer copies, arm64 macOS)."
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 1114112,
+      "label": "Rust SIMD128 register-blocked kernels",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 1024,
+      "files": {
+        "numeric": "numeric_kernels_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit core::arch::wasm32 SIMD128 across all 6 frozen kernels with bounds-check-free raw pointers: v128 finite checks; preloaded B-row f32x4 and i16x8/i32x4.extmul GEMM; 8-pixel row-register-blocked f32x4 and i32x4 Conv; 4-way ILP f32x4 Softmax; full i8x16.swizzle LUT + f32x4 Softmax-i8 with zero static data segments. Bit-identical (0 ULP, 0x82cbdd1f). Measured 9.61x over Rust Track A baseline in Node 25 (5.59 us -> 0.58 us pure steady-state; 6.38x with buffer copies, arm64 macOS)."
     }
   ]
 }

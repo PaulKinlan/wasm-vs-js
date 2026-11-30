@@ -229,7 +229,7 @@ describe("Static routes, headers, and MIME types", () => {
     const body = await res.json() as Record<string, unknown>;
     expect(body.schemaVersion).toBe(1);
     expect(body.runtimeManifestSha256).toBe(
-      "dad3247e8acc160c10f2f627b9cb310f71677af805fb28ad1c352aea26790a4a",
+      "0da16b1159e0368ebaee19d0a8b0f8c429437fbfb0a036f8a43cd68c11b64aa1",
     );
     expect(typeof body.pageSha256).toBe("string");
     expect(typeof body.runnerSha256).toBe("string");

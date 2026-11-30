@@ -1,105 +1,111 @@
 <!doctype html>
-<html lang="en" class="js">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="description"
-      content="SQLite Analytical Notebook benchmark comparing JavaScript and WebAssembly.">
+      content="SQLite Analytical Notebook benchmark comparing JavaScript (AlaSQL) and WebAssembly (SQLite 3).">
     <title>SQLite Analytical Notebook · Wasm vs JavaScript</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/styles.css">
-
-    <script src="/sqlite-notebook-runner.js"
-      integrity="sha256-J8cSU0JjZe9FYY/dyqLbhUuH112qssOEeRYFbZ2xig4=" defer></script>
+    <script type="module" src="/unified-runner.js"></script>
   </head>
   <body data-workload="database-sqlite-notebook-v1">
     <a class="skip" href="#main">Skip to main content</a>
     <header class="masthead">
-      <a class="brand" href="/">Wasm vs JavaScript benchmark</a>
-      <a href="/benchmarks/">Browse Catalog</a>
-      <a href="/experiments/">Experiment</a>
-      <a href="/evidence/">Evidence</a>
-      <strong>data v1</strong>
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
     </header>
     <main id="main">
       <header>
-        <p class="eyebrow">Database · DATABASE.SQLITE-NOTEBOOK.V1</p>
+        <p class="eyebrow">Database · SQLite Analytical Notebook</p>
         <h1>SQLite Analytical Notebook</h1>
         <p class="lede">
-          Imports sales CSV records into a relational database, creates secondary indexes, and executes eight complex join, group-by, and window query analytical steps.
+          Imports 4,192 CSV rows (customers, products, and sales) into a fresh in-memory database,
+          creates secondary indexes, and executes eight analytical join, group-by, and window
+          queries in JavaScript (AlaSQL) vs WebAssembly (SQLite 3).
         </p>
       </header>
 
       <p class="notice">
-        <strong>Fixed work:</strong> 1,000 sales transactions CSV input. Compares JavaScript SQL engine (AlaSQL) vs official C-compiled WebAssembly SQLite module across 8 analytical queries emitting 744 aggregate rows.
+        <strong>Fixed work:</strong> Fresh in-memory database per iteration, 4,192 CSV rows
+        imported, indexes created, and 8 ordered analytical SQL queries emitting 744 aggregate rows
+        verified against SHA-256 <code>fae41d80...</code>.
       </p>
 
       <section class="demo-panel" aria-labelledby="run-heading">
-        <h2 id="run-heading">Run Benchmark Loop</h2>
-        <form id="notebook-form">
+        <h2 id="run-heading">Run Benchmark</h2>
+        <form id="demo-form">
           <div class="controls">
             <label for="target">
               <span>Target Engine</span>
               <select id="target" name="target">
                 <option value="both" selected>Compare Side-by-Side (JS vs Wasm)</option>
-                <option value="javascript-controlled">JavaScript SQL engine</option>
-                <option value="linear-wasm-controlled">SQLite linear Wasm</option>
+                <option value="javascript">JavaScript (AlaSQL)</option>
+                <option value="wasm">WebAssembly (SQLite 3)</option>
               </select>
             </label>
-            <label for="query">
-              <span>Query Selection</span>
-              <select id="query" name="query">
-                <option value="all" selected>All eight ordered queries</option>
-                <option value="q1-region-revenue">Q1 · region revenue</option>
-                <option value="q2-category-units">Q2 · category units</option>
-                <option value="q3-region-category-cube">Q3 · region/category cube</option>
-                <option value="q4-top-products">Q4 · top products</option>
-                <option value="q5-customer-purchase-sequence">Q5 · ROW_NUMBER window</option>
-                <option value="q6-product-partition-total">Q6 · SUM window</option>
-                <option value="q7-null-coupon-groups">Q7 · NULL groups</option>
-                <option value="q8-monthly-region-orders">Q8 · monthly region totals</option>
+            <label for="iterations">
+              <span>Iterations</span>
+              <select id="iterations" name="iterations">
+                <option value="1">1 iteration (cold start only)</option>
+                <option value="3">3 iterations</option>
+                <option value="5" selected>5 iterations (warm steady state)</option>
+                <option value="10">10 iterations</option>
               </select>
             </label>
-            <input id="exact" type="checkbox" checked hidden>
-            <button id="start" type="submit">Start Benchmark Suite</button>
+            <button id="start" type="submit">Start Benchmark</button>
             <button id="cancel" type="button" disabled>Cancel</button>
           </div>
         </form>
-        <p id="status" role="status"
-          aria-live="polite">Ready. Click Start to run benchmark suite.</p>
-        <progress id="progress" max="4" value="0" aria-label="Notebook validation progress"
-          hidden></progress>
-
+        <p id="status" role="status" aria-live="polite">
+          Ready. Pick a target and iteration count, then click Start Benchmark.
+        </p>
         <div id="perf-reporting" class="perf-reporting" hidden></div>
-        <pre id="result" tabindex="0" hidden>No result yet.</pre>
       </section>
 
       <div class="detail-cards">
         <section>
           <h2>What it does</h2>
           <p>
-            Parses SQL statements, builds B-tree indexes, evaluates join predicates, and aggregates group-by calculations over tabular data in memory.
+            Parses SQL statements, builds B-tree indexes, evaluates joins, and computes group-by
+            cubes, NULL-group rollups, and <code>ROW_NUMBER()</code> / <code>SUM() OVER</code>
+            window queries over tabular sales data in memory.
           </p>
         </section>
         <section>
           <h2>Why compare Wasm vs JS</h2>
           <p>
-            SQL query planning, virtual machine opcode interpretation, and B-tree page management test complex control flow and memory pointer indirection.
+            SQL parsing, query planning, bytecode VM execution, and B-tree page management test
+            real-world database engines rather than micro-loops. This compares a real pure-JS SQL
+            engine (AlaSQL) against official C-compiled SQLite 3 in WebAssembly.
           </p>
         </section>
         <section>
           <h2>Source &amp; build provenance</h2>
           <ul>
             <li><a href="/assets/sqlite-notebook/sales-1000.csv">Sales CSV dataset input</a></li>
-            <li><a href="/assets/sqlite-notebook/sqlite3.wasm">SQLite Wasm binary module</a></li>
+            <li><a href="/assets/sqlite-notebook/sqlite3.wasm">SQLite 3 Wasm binary (864 KB)</a></li>
+            <li><a href="/assets/sqlite-notebook/alasql.min.js">AlaSQL JS engine (511 KB)</a></li>
+            <li><a href="/assets/sqlite-notebook/runtime-manifest.json">Runtime SHA-256 manifest</a></li>
             <li><a href="/assets/sqlite-notebook/build-manifest.json">Build &amp; source manifest</a></li>
           </ul>
         </section>
         <section>
           <h2>Limitations &amp; scope</h2>
           <ul>
-            <li>In-memory relational database processing with exact 744-row output match check.</li>
-            <li>Runs in a Web Worker with 120-second hard timeout.</li>
+            <li>Product-choice comparison (AlaSQL vs SQLite 3), not two implementations of the exact same planner.</li>
+            <li>Runs completely in memory inside a Web Worker; every run verifies all 744 output rows against the pinned reference SHA-256.</li>
           </ul>
         </section>
       </div>

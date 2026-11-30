@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description"
+      content="Unicode 15.1 editor pipeline benchmark comparing JavaScript, C, C++, and Rust WebAssembly on NFD/NFC normalization, UAX #29 grapheme segmentation, full case folding, and multilingual substring search.">
+    <meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
+    <title>Unicode Normalization, Grapheme, and Search · Wasm vs JavaScript</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/unified-runner.js"></script>
+    <script type="module" src="/multilang-runner.js"></script>
+  </head>
+  <body
+    data-workload="text-unicode-editor"
+    data-demo="text-unicode-editor"
+    data-multilang-manifest="/benchmarks/multilang-wasm/text-unicode-editor.manifest.json"
+    data-multilang-form="#ml-form"
+    data-multilang-start="#ml-start"
+    data-multilang-cancel="#ml-cancel"
+    data-multilang-status="#ml-status"
+    data-multilang-reporting="#ml-reporting"
+    data-multilang-iterations="#ml-iterations"
+  >
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="masthead">
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="demo-title">
+        <p class="eyebrow">Text &amp; Parsing Workload · 65,536 Multilingual Code Points</p>
+        <h1 id="demo-title">Unicode Normalization, Grapheme, and Search</h1>
+        <p class="lede">
+          Normalizes, segments, case-folds, and searches 65,536 multilingual Unicode scalar values
+          using self-contained pinned Unicode 15.1 tables across JavaScript, C, C++, and Rust
+          WebAssembly.
+        </p>
+      </section>
+
+      <section class="demo-panel" aria-labelledby="run-heading">
+        <h2 id="run-heading">Run Benchmark Loop</h2>
+        <form id="demo-form">
+          <div class="controls">
+            <label for="target">
+              <span>Target Engine</span>
+              <select id="target" name="target" disabled>
+                <option value="both" selected>Compare Side-by-Side (JS vs Wasm)</option>
+                <option value="javascript">JavaScript Engine</option>
+                <option value="wasm">WebAssembly Engine</option>
+              </select>
+            </label>
+            <label for="iterations">
+              <span>Loop Iterations</span>
+              <select id="iterations" name="iterations">
+                <option value="1">1 iteration (Cold start only)</option>
+                <option value="10">10 iterations</option>
+                <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
+                <option value="50">50 iterations</option>
+                <option value="100">100 iterations (Sustained loop)</option>
+              </select>
+            </label>
+            <button id="start" type="submit" disabled>Start Benchmark Suite</button>
+            <button id="cancel" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+        <p id="status" role="status" aria-live="polite">
+          Ready. Select target and loop iterations, then click Start.
+        </p>
+        <div id="perf-reporting" class="detail-grid" hidden></div>
+      </section>
+
+      <div class="detail-cards">
+        <section aria-labelledby="what-heading">
+          <h2 id="what-heading">What it does</h2>
+          <p>
+            Runs a six-stage Unicode 15.1 pipeline over a 65,536-code-point multilingual corpus
+            spanning Latin combining marks, Turkish and Greek casing, CJK, Korean Hangul syllables
+            and Jamo, Arabic, Hebrew, Indic ZWJ conjuncts, emoji ZWJ families, skin tones, and
+            regional indicator flags: NFD decomposition, canonical combining class reordering, NFC
+            composition, UAX #29 extended grapheme cluster segmentation, full case folding, and
+            four-needle substring search.
+          </p>
+        </section>
+        <section aria-labelledby="why-heading">
+          <h2 id="why-heading">Why compare Wasm vs JS</h2>
+          <p>
+            Rich text editors and search bars frequently rely on tight table-driven code-point
+            loops, binary searches, and branch-heavy state machines. Because every engine runs the
+            exact same pinned Unicode 15.1 tables without native host shortcuts, timings isolate
+            raw integer table lookups, branch prediction, and flat-buffer memory throughput.
+          </p>
+        </section>
+      </div>
+
+      <section aria-labelledby="dimensions-title">
+        <h2 id="dimensions-title">Fixed dimensions</h2>
+        <dl class="metrics">
+          <div>
+            <dt>Workload ID</dt>
+            <dd><code>text.unicode-editor.v1</code></dd>
+          </div>
+          <div>
+            <dt>Input code points</dt>
+            <dd>65,536</dd>
+          </div>
+          <div>
+            <dt>NFD / NFC length</dt>
+            <dd>70,437 / 63,279</dd>
+          </div>
+          <div>
+            <dt>Grapheme clusters</dt>
+            <dd>51,988</dd>
+          </div>
+          <div>
+            <dt>Folded length / Hits</dt>
+            <dd>64,410 / 1,508</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="demo-panel" aria-labelledby="ml-heading">
+        <h2 id="ml-heading">Multi-Language Comparison</h2>
+        <p>
+          The identical Unicode 15.1 normalization, UAX #29 grapheme segmentation, full case
+          folding, and multi-needle search kernel implemented in JavaScript, C, C++, and Rust
+          WebAssembly. Every engine must match the bit-identical FNV-1a digest across all six
+          pipeline stages before timings are reported.
+        </p>
+        <form id="ml-form">
+          <div class="controls">
+            <label for="ml-target">
+              <span>Target Engine</span>
+              <select id="ml-target" name="target" disabled>
+                <option value="all" selected>Compare All Implementations</option>
+              </select>
+            </label>
+            <label for="ml-iterations">
+              <span>Loop Iterations</span>
+              <select id="ml-iterations" name="iterations">
+                <option value="1">1 iteration (Cold start only)</option>
+                <option value="10">10 iterations</option>
+                <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
+                <option value="50">50 iterations</option>
+                <option value="100">100 iterations (Sustained loop)</option>
+              </select>
+            </label>
+            <button id="ml-start" type="submit" disabled>Start Benchmark Suite</button>
+            <button id="ml-cancel" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+        <p id="ml-status" role="status" aria-live="polite">
+          Ready. Select loop iterations, then click Start.
+        </p>
+        <div id="ml-reporting" class="detail-grid" hidden></div>
+      </section>
+    </main>
+  </body>
+</html>

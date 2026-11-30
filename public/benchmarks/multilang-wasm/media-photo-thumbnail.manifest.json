@@ -1,0 +1,71 @@
+{
+  "workloadId": "media.photo-thumbnail.v1",
+  "kernelLabel": "Photo thumbnail pipeline (640x480 EXIF-6 -> 240x320 Lanczos-3 + unsharp + QOI)",
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "photo_thumbnail"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/media-photo-thumbnail/engine.js"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 4653056,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c"
+    },
+    {
+      "key": "c-simd",
+      "initialMemoryBytes": 4653056,
+      "label": "C SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Compiled with -msimd128 -funroll-loops using explicit wasm_simd128 intrinsics for 4x4 v128 EXIF-6 rotation transpose, 4-channel horizontal Q12 Lanczos-3, 16-byte vertical Lanczos-3 via i32x4.extmul_i16x8, and 16-byte i16x8 3x3 unsharp mask with saturating u8x16 narrowing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1) to scalar C, C++, Rust, and JS. Measured 2.38x kernel-only speedup over Track A C (1.880 ms -> 0.791 ms, arm64 macOS)."
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 4653056,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 5177344,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.rs"
+    }
+  ]
+}

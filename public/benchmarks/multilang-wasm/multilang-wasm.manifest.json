@@ -41,6 +41,25 @@
       "source": ""
     },
     {
+      "key": "c-simd",
+      "label": "C SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 1024,
+      "files": {
+        "sum": "sum_c_simd.wasm",
+        "fft": "fft_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "8-way unrolled v128 i32x4 sum (6.82x vs C) and lazily cached bit-identical Taylor twiddles with fused radix-8/radix-4 f32x4 FFT passes (7.07x vs C), 0 ULP bit-identical."
+    },
+    {
       "key": "cpp",
       "label": "C++ / Wasm",
       "kind": "linear",
@@ -55,6 +74,25 @@
       "lang": "rs",
       "offset": 1024,
       "source": ""
+    },
+    {
+      "key": "rs-simd",
+      "label": "Rust SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 1024,
+      "files": {
+        "sum": "sum_rs_simd.wasm",
+        "fft": "fft_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "8-way unrolled core::arch::wasm32 i32x4 sum (6.71x vs Rust) and fused radix-8/radix-4 f32x4 FFT passes with cached Taylor twiddles (7.41x vs Rust), 0 ULP bit-identical."
     },
     {
       "key": "dart",

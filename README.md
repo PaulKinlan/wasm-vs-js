@@ -4,7 +4,7 @@ Live site: **[wasm-vs-js.com](https://wasm-vs-js.com)**
 
 When does WebAssembly actually make a web app faster after the browser pays for download, compilation, startup, JS/Wasm boundary crossings, memory, and real DOM updates?
 
-This suite compares JavaScript, linear-memory WebAssembly, and WasmGC across 48 runnable browser benchmarks. Timings stay separated by measurement scope (delivery, Web Worker pipeline, in-memory kernel compute, and live DOM updates) so startup or worker overhead never gets mixed into inner-loop numbers.
+This suite compares JavaScript, linear-memory WebAssembly, and WasmGC across 57 runnable browser benchmarks. Timings stay separated by measurement scope (delivery, Web Worker pipeline, in-memory kernel compute, and live DOM updates) so startup or worker overhead never gets mixed into inner-loop numbers.
 
 ## What the suite measures
 
@@ -26,8 +26,8 @@ Track A and Track B are always reported separately.
 
 ## Suite inventory
 
-- **59 workloads in one unified catalog (`/benchmarks/`)**: **48 runnable browser benchmarks** (matching the homepage playground one-to-one) and **11 planned workloads** waiting on fixtures or implementations.
-- **45 multi-language kernel manifests**: side-by-side JS, WAT, C, C++, Rust, AssemblyScript, and Dart/WasmGC binaries (**343 unique `.wasm` files**).
+- **59 evaluated workloads in one unified catalog (`/benchmarks/`)**: **57 runnable browser benchmarks** (matching the homepage playground one-to-one) and **2 browser-infeasible exclusions** (`media.video-transcode.v1` and `audio.opus-stream.v1`) documented with reasons.
+- **53 multi-language kernel manifests**: side-by-side JS, WAT, C, C++, Rust, AssemblyScript, and Dart/WasmGC binaries (**405 unique `.wasm` files**), including **68 hand-tuned Track B variants across 24 manifests** (67 bit-identical, 1 reassociated).
 - **11 real-DOM iframe stages**: TodoMVC, virtualized data grid, virtual DOM diff/patch, DOM tactics grid, WasmGC document editor, keyed list mutation, nested tree mutation, table sort/filter/pagination, dependent form validation, virtualized scrolling, and DOM grid movement.
 - **Live browser runs vs. reference CLI snapshot**: the playground defaults to live runs in your current browser tab; an optional Data source toggle loads offline V8 CLI numbers captured on Apple M4 Pro (`/data/reference-snapshot.v1.json`) without mixing them into browser results.
 
@@ -36,8 +36,8 @@ Track A and Track B are always reported separately.
 The site runs on **Cloudflare Workers** (`wrangler.jsonc`, entrypoint `worker/index.ts`, `nodejs_compat`) with two bindings:
 
 1. **Workers Static Assets (`ASSETS`, `run_worker_first: true`):**
-   - `worker/scripts/build-cf-assets.mjs` reads the closed route allowlist (`worker/static-routes.manifest.json`), validates file existence and Cloudflare size caps, and stages **1,340 deduplicated files** into `dist/assets/_files/`.
-   - Emits `worker/generated/static-routes.ts` mapping **1,652 exact public routes** to staged paths and exact `Content-Type` headers (`application/wasm`, `model/gltf+json`, `application/vnd.tcpdump.pcap`, `application/schema+json`, etc.).
+   - `worker/scripts/build-cf-assets.mjs` reads the closed route allowlist (`worker/static-routes.manifest.json`), validates file existence and Cloudflare size caps, and stages **1,494 deduplicated files** into `dist/assets/_files/`.
+   - Emits `worker/generated/static-routes.ts` mapping **1,814 exact public routes** to staged paths and exact `Content-Type` headers (`application/wasm`, `model/gltf+json`, `application/vnd.tcpdump.pcap`, `application/schema+json`, etc.).
    - Unlisted routes, `/_files/*` probes, and path-traversal attempts return `404`.
    - At build time, `build-cf-assets.mjs` verifies the SHA-256 digest of `public/artifacts/sqlite-notebook/runtime-manifest.json` and every referenced runtime file, publishing the trust root at `/assets/sqlite-notebook/runtime-trust-root.json`.
    - Every response sets COOP/COEP cross-origin isolation and strict CSP (`no 'unsafe-inline'`, permits `'wasm-unsafe-eval'` and `blob:` workers).
@@ -53,9 +53,9 @@ The site runs on **Cloudflare Workers** (`wrangler.jsonc`, entrypoint `worker/in
 
 | Route | Method | Description |
 | --- | --- | --- |
-| `/` | `GET` | Interactive benchmark playground (48 benchmarks, Quick Tour, live vs. reference CLI toggle) |
-| `/benchmarks/` | `GET` | Unified benchmark catalog (48 runnable benchmarks, 11 planned workloads) |
-| `/benchmarks/track-b/` | `GET` | Track A vs. Track B optimization table |
+| `/` | `GET` | Interactive benchmark playground (57 benchmarks, Quick Tour, live vs. reference CLI toggle) |
+| `/benchmarks/` | `GET` | Unified benchmark catalog (57 runnable benchmarks, 2 browser-infeasible exclusions) |
+| `/benchmarks/track-b/` | `GET` | Track A vs. Track B optimization table (68 live variants across 24 manifests) |
 | `/methodology/` | `GET` | Measurement scopes, worker lifecycle notes, and fairness rules |
 | `/coverage/` | `GET` | Language, scope, and build provenance coverage matrix |
 | `/results/` | `GET` | Results Explorer reading `/v1/runs` and `/v1/summaries` from D1 |

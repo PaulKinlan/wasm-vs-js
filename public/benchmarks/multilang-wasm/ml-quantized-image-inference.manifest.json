@@ -1,0 +1,71 @@
+{
+  "workloadId": "ml.quantized-image-inference.v1",
+  "kernelLabel": "Quantized int8 ResNet CNN inference (200 images, 16x16x3, Conv1 + ResBlock + GAP + Dense)",
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "int8_resnet_infer"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/ml-quantized-image-inference/engine.js"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 720896,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 720896,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 1245184,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.rs"
+    },
+    {
+      "key": "c-simd",
+      "initialMemoryBytes": 720896,
+      "label": "C SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Clang -O3 -msimd128 -funroll-loops auto-vectorized int8x16 / int32x4 MAC inner loops"
+    }
+  ]
+}

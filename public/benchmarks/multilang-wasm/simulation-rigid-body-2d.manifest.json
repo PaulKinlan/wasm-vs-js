@@ -79,6 +79,45 @@
       "file": "rigid_dart.wasm",
       "glue": "rigid_dart.mjs",
       "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart"
+    },
+    {
+      "key": "c-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C SIMD128 broadphase + algebraic SAT",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "rigid_engine": "rigid_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit wasm_simd128 f32x4 update_basis() hoisted to once per timestep (angles invariant across velocity/position iterations) precomputing ground_ry, packed geom={cos,sin,hx,hy}, and self-projection radii; fused 16-wide + 8-wide scalar-guarded SIMD128 sweep-and-prune broadphase with v128_any_true fast skip and i32x4 vectorized comparison counter c[1]; algebraic 4-axis f32x4 SAT using OBB orthogonality + f32x4.pmin slop fast-path; 16-wide SIMD128 ground sweep and SIMD state quantization. Bit-identical (0x3bdf2825, runnerDigest=1005079664, all 13 counters exact). Measured 3.60x over C Track A baseline in Node 25 (160.623 ms -> 44.621 ms, arm64 macOS)."
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 1245184,
+      "stackSizeBytes": 65536,
+      "label": "Rust SIMD128 broadphase + algebraic SAT",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "rigid_engine": "rigid_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit core::arch::wasm32 f32x4 update_basis() hoisted once per timestep with packed geom/h_self buffers; fused 16-wide + 8-wide scalar-guarded SIMD128 sweep-and-prune broadphase with v128_any_true fast skip and i32x4 vectorized c[1] accumulation; algebraic 4-axis f32x4 SAT + f32x4.pmin slop fast-path; 16-wide SIMD128 ground sweep and SIMD state quantization (64 KiB stack fitting 1,245,184 B initial memory). Bit-identical (0x3bdf2825, runnerDigest=1005079664, all 13 counters exact). Measured 3.53x over Rust Track A baseline in Node 25 (165.255 ms -> 46.800 ms, arm64 macOS)."
     }
   ]
 }

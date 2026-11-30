@@ -70,6 +70,44 @@
       "file": "nbody_step_dart.wasm",
       "glue": "nbody_step_dart.mjs",
       "source": "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart"
+    },
+    {
+      "key": "c-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C SIMD128 f64x2 4×2 Newton-3rd-law",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "nbody_step": "nbody_step_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Newton's 3rd law symmetry (i < j) with 4-outer-i × 2-inner-j f64x2 SIMD128 register blocking (halving pairwise sqrt/div count and quartering body-j loads/stores while strictly preserving ascending neighbor accumulation order 0..k-1, k+1..n-1 for every body k), precomputed gm[j] = gravity * mass[j] in out scratch, and f64x2 leapfrog KDK integration (zero static data segments). Bit-identical (0 ULP, 0xcc38c1bc on both state and output). Measured 2.19x over C Track A baseline in Node 25 (0.7885 ms -> 0.3598 ms, arm64 macOS)."
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "Rust SIMD128 f64x2 4×2 Newton-3rd-law",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "nbody_step": "nbody_step_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit core::arch::wasm32 f64x2 4-outer-i × 2-inner-j Newton's 3rd law symmetric pairwise force accumulation with bounds-check-free raw pointers preserving strict ascending neighbor order per body, precomputed gm[j] in out scratch, and f64x2 leapfrog KDK integration (zero static data segments). Bit-identical (0 ULP, 0xcc38c1bc on both state and output). Measured 2.22x over Rust Track A baseline in Node 25 (0.8390 ms -> 0.3777 ms, arm64 macOS)."
     }
   ]
 }

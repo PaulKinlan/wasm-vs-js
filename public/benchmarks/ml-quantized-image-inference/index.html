@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description"
+      content="Quantized int8 ResNet-style CNN image classification benchmark comparing JavaScript, WebAssembly, and SIMD128.">
+    <title>Quantized Int8 Image Inference · Wasm vs JavaScript</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/unified-runner.js"></script>
+  </head>
+  <body data-workload="ml-quantized-image-inference"
+    data-multilang-manifest="/benchmarks/multilang-wasm/ml-quantized-image-inference.manifest.json"
+    data-multilang-form="#ml-form"
+    data-multilang-start="#ml-start"
+    data-multilang-cancel="#ml-cancel"
+    data-multilang-status="#ml-status"
+    data-multilang-reporting="#ml-reporting"
+    data-multilang-iterations="#ml-iterations" data-demo="ml-quantized-image-inference">
+    <a class="skip" href="#main">Skip to main content</a>
+    <header class="masthead">
+      <a class="brand" href="/">Wasm vs JavaScript</a>
+      <nav aria-label="Primary">
+        <a href="/">Playground</a>
+        <a href="/benchmarks/">Catalog</a>
+        <a href="/methodology/">Methodology</a>
+        <a href="/benchmarks/track-b/">Track B</a>
+        <a href="/coverage/">Coverage</a>
+        <a href="/results/">Results</a>
+        <a href="/experiments/">Experiment</a>
+        <a href="/evidence/">Evidence</a>
+      </nav>
+    </header>
+    <main id="main">
+      <header>
+        <p class="eyebrow">Machine Learning · Int8 ResNet CNN · 200 Images</p>
+        <h1>Quantized Int8 Image Inference</h1>
+        <p class="lede">
+          Classifies a deterministic batch of 200 synthetic 16x16x3 int8 images through a compact
+          ResNet-style convolutional neural network using pure int8/int32 integer arithmetic. Every
+          engine produces bit-identical logits, predicted classes, and FNV-1a verification digests
+          before timing begins.
+        </p>
+      </header>
+
+      <section class="demo-panel" aria-labelledby="run-heading">
+        <h2 id="run-heading">Run Benchmark Loop</h2>
+        <form id="demo-form">
+          <div class="controls">
+            <label for="target">
+              <span>Target Engine</span>
+              <select id="target" name="target">
+                <option value="both" selected>Compare Side-by-Side (JS vs Wasm)</option>
+                <option value="javascript">JavaScript controlled</option>
+                <option value="wasm">Linear Wasm controlled</option>
+              </select>
+            </label>
+            <label for="iterations">
+              <span>Loop Iterations</span>
+              <select id="iterations" name="iterations">
+                <option value="1">1 iteration (Cold start only)</option>
+                <option value="10">10 iterations</option>
+                <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
+                <option value="50">50 iterations</option>
+                <option value="100">100 iterations (Sustained loop)</option>
+              </select>
+            </label>
+            <button id="start" type="submit">Start Benchmark Suite</button>
+            <button id="cancel" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+        <p id="status" role="status" aria-live="polite">
+          Ready. Select target and loop iterations, then click Start.
+        </p>
+        <div id="perf-reporting" class="detail-grid" hidden></div>
+      </section>
+
+      <section aria-labelledby="what-heading">
+        <h2 id="what-heading">What it does</h2>
+        <p>
+          Runs forward inference across 200 synthetic 16x16x3 int8 images: a 3x3 stride-2 stem
+          convolution (3 to 8 channels, 8x8x8 output with int32 accumulation, fixed right shift,
+          and ReLU), a two-convolution 3x3 residual block (8 to 8 channels with residual skip
+          addition and ReLU), global average pooling across 64 spatial positions, and an 8-to-10
+          dense classifier with argmax selection.
+        </p>
+      </section>
+
+      <section aria-labelledby="why-heading">
+        <h2 id="why-heading">Why compare Wasm vs JS</h2>
+        <p>
+          Quantized int8 convolutional inner loops stress tight integer multiply-accumulate
+          throughput, contiguous weight streaming, and 128-bit SIMD vectorization in client-side
+          on-device computer vision pipelines.
+        </p>
+      </section>
+
+      <section aria-labelledby="provenance-heading">
+        <h2 id="provenance-heading">Source &amp; build provenance</h2>
+        <ul>
+          <li><a href="/benchmarks/ml-quantized-image-inference/engine.js">JavaScript reference inference engine &amp; fixture generator</a></li>
+          <li><a href="/benchmarks/ml-quantized-image-inference/worker.js">Web Worker execution harness</a></li>
+          <li><a href="/artifacts/multilang-wasm-benchmark/int8_resnet_infer_c.wasm">C WebAssembly kernel binary</a></li>
+          <li><a href="/artifacts/multilang-wasm-benchmark/int8_resnet_infer_cpp.wasm">C++ WebAssembly kernel binary</a></li>
+          <li><a href="/artifacts/multilang-wasm-benchmark/int8_resnet_infer_rs.wasm">Rust WebAssembly kernel binary</a></li>
+          <li><a href="/artifacts/multilang-wasm-benchmark/int8_resnet_infer_c_simd.wasm">C SIMD128 Track B kernel binary</a></li>
+          <li><a href="/benchmarks/multilang-wasm/ml-quantized-image-inference.manifest.json">Multi-language kernel manifest</a></li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="scope-heading">
+        <h2 id="scope-heading">Limitations &amp; scope</h2>
+        <ul>
+          <li>Deterministic synthetic 200-image batch and quantized weights generated from fixed seeds.</li>
+          <li>CPU-only linear-memory inference; WebNN and WebGPU host accelerators are excluded.</li>
+          <li>Pure int8/int32 arithmetic guarantees bit-identical logits and classes across JS, C, C++, Rust, and SIMD128.</li>
+        </ul>
+      </section>
+
+      <section class="demo-panel" aria-labelledby="ml-heading">
+        <h2 id="ml-heading">Multi-Language Comparison</h2>
+        <p>
+          The same quantized int8 ResNet kernel written in JavaScript, C, C++, Rust, and Track B C
+          SIMD128, compiled to WebAssembly where applicable and compared side by side on this
+          machine. Sources:
+          <a class="commit-link" href="/benchmarks/multilang-wasm/">multi-language kernel sources</a>.
+        </p>
+        <form id="ml-form">
+          <div class="controls">
+            <label for="ml-target"><span>Target Engine</span>
+              <select id="ml-target" name="target" disabled>
+                <option value="all" selected>Compare All Implementations</option>
+              </select></label>
+            <label for="ml-iterations"><span>Loop Iterations</span>
+              <select id="ml-iterations" name="iterations">
+                <option value="1">1 iteration (Cold start only)</option>
+                <option value="10">10 iterations</option>
+                <option value="30" selected>30 iterations (Warm-up &amp; JIT)</option>
+                <option value="50">50 iterations</option>
+                <option value="100">100 iterations (Sustained loop)</option>
+              </select></label>
+            <button id="ml-start" type="submit" disabled>Start Benchmark Suite</button>
+            <button id="ml-cancel" type="button" disabled>Cancel</button>
+          </div>
+        </form>
+        <p id="ml-status" role="status"
+          aria-live="polite">Ready. Select loop iterations, then click Start.</p>
+        <div id="ml-reporting" class="detail-grid" hidden></div>
+      </section>
+    </main>
+  </body>
+</html>

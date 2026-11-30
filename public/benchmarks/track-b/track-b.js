@@ -146,7 +146,7 @@ export async function initTrackB(selector) {
     `</div>`,
     `<p class="notice">
       <strong>Reference CLI numbers (V8 CLI, non-browser):</strong>
-      Alongside the hand-tuned Track B entries below (which run live in your browser), all 45 multi-language kernels also have pre-built <code>-O3 -msimd128 -funroll-loops</code> binaries and offline timings captured in standalone V8 CLI on Apple M4 Pro under <code>/artifacts/autoresearch/</code>. Track A baselines stay untouched, and CLI timings are never mixed with browser numbers.
+      Alongside the hand-tuned Track B entries below (which run live in your browser), 45 baseline multi-language kernels also have pre-built <code>-O3 -msimd128 -funroll-loops</code> binaries and offline timings captured in standalone V8 CLI on Apple M4 Pro under <code>/artifacts/autoresearch/</code>. Track A baselines stay untouched, and CLI timings are never mixed with browser numbers.
       See <a class="commit-link" href="/docs/autoresearch-log.md">docs/autoresearch-log.md</a> and <a class="commit-link" href="/data/autoresearch-log.v1.json">autoresearch-log.v1.json</a>, or open Group 3 on any benchmark page to measure in your browser.
     </p>`,
   ];

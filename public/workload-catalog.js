@@ -39,6 +39,7 @@ function appendExternalLink(parent, label, href) {
 
 function renderEntry(entry) {
   const isRunnable = entry.status === "runnable";
+  const isExcluded = entry.status === "excluded";
   const card = element(
     "article",
     undefined,
@@ -51,7 +52,7 @@ function renderEntry(entry) {
   badges.append(
     element(
       "span",
-      isRunnable ? "Runnable" : "Planned",
+      isRunnable ? "Runnable" : isExcluded ? "Excluded" : "Planned",
       isRunnable ? "catalog-badge-runnable" : "catalog-badge-planned",
     ),
   );
@@ -82,7 +83,11 @@ function renderEntry(entry) {
   } else {
     const badge = element(
       "span",
-      entry.route ? "Correctness demo only (timing planned)" : "Planned (not yet built)",
+      isExcluded
+        ? "Excluded from browser suite"
+        : entry.route
+        ? "Correctness demo only (timing planned)"
+        : "Planned (not yet built)",
       "badge-blocked-catalog",
     );
     actions.append(badge);
@@ -99,6 +104,11 @@ function renderEntry(entry) {
     metaLine.append(
       element("strong", "Targets: "),
       document.createTextNode(entry.languages.join(", ")),
+    );
+  } else if (entry.exclusionReason) {
+    metaLine.append(
+      element("strong", "Why excluded: "),
+      document.createTextNode(entry.exclusionReason),
     );
   } else if (entry.whyCompare) {
     metaLine.textContent = entry.whyCompare;
@@ -200,9 +210,13 @@ try {
     });
     list.replaceChildren(...visible.map(renderEntry));
     const runnableCount = visible.filter((e) => e.status === "runnable").length;
-    const plannedCount = visible.length - runnableCount;
+    const excludedCount = visible.filter((e) => e.status === "excluded").length;
+    const plannedCount = visible.length - runnableCount - excludedCount;
+    const parts = [`${runnableCount} runnable`];
+    if (excludedCount > 0) parts.push(`${excludedCount} excluded`);
+    if (plannedCount > 0) parts.push(`${plannedCount} planned`);
     statusLine.textContent =
-      `Showing ${visible.length} of ${entries.length} workloads (${runnableCount} runnable, ${plannedCount} planned).`;
+      `Showing ${visible.length} of ${entries.length} workloads (${parts.join(", ")}).`;
   };
 
   query.addEventListener("input", applyFilter);

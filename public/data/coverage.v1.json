@@ -296,6 +296,33 @@
       "standardRunner": true
     },
     {
+      "slug": "compression-zstd-roundtrip",
+      "pathKey": "compression-zstd-roundtrip",
+      "route": "/benchmarks/compression-zstd-roundtrip/",
+      "title": "Zstd-Framed LZ77 Round-Trip",
+      "engines": [
+        "js",
+        "c",
+        "cpp",
+        "rs"
+      ],
+      "missingEngines": [
+        "wat",
+        "asc",
+        "dart"
+      ],
+      "manifestPath": "/benchmarks/multilang-wasm/compression-zstd-roundtrip.manifest.json",
+      "domHost": null,
+      "scopes": [
+        "kernel",
+        "delivery",
+        "pipeline"
+      ],
+      "duplicateOf": null,
+      "measured": true,
+      "standardRunner": true
+    },
+    {
       "slug": "crypto-authenticated-stream",
       "pathKey": "crypto-authenticated-stream",
       "route": "/benchmarks/crypto-authenticated-stream/",
@@ -377,18 +404,19 @@
       "slug": "database-sqlite-notebook-v1",
       "pathKey": "database-sqlite-notebook-v1",
       "route": "/benchmarks/database-sqlite-notebook-v1/",
-      "title": "SQLite Analytical Notebook",
+      "title": "SQLite Notebook Analytics",
       "engines": [],
       "missingEngines": [],
       "manifestPath": null,
       "domHost": null,
       "scopes": [
         "delivery",
-        "pipeline"
+        "pipeline",
+        "kernel"
       ],
       "duplicateOf": null,
       "measured": true,
-      "standardRunner": false
+      "standardRunner": true
     },
     {
       "slug": "document-pdf-viewer-v1",
@@ -790,6 +818,60 @@
       "standardRunner": true
     },
     {
+      "slug": "media-image-decode-batch",
+      "pathKey": "media-image-decode-batch",
+      "route": "/benchmarks/media-image-decode-batch/",
+      "title": "Mixed Image Decode Batch",
+      "engines": [
+        "js",
+        "c",
+        "cpp",
+        "rs"
+      ],
+      "missingEngines": [
+        "wat",
+        "asc",
+        "dart"
+      ],
+      "manifestPath": "/benchmarks/multilang-wasm/media-image-decode-batch.manifest.json",
+      "domHost": null,
+      "scopes": [
+        "kernel",
+        "delivery",
+        "pipeline"
+      ],
+      "duplicateOf": null,
+      "measured": true,
+      "standardRunner": true
+    },
+    {
+      "slug": "media-photo-thumbnail",
+      "pathKey": "media-photo-thumbnail",
+      "route": "/benchmarks/media-photo-thumbnail/",
+      "title": "Photo Thumbnail Pipeline",
+      "engines": [
+        "js",
+        "c",
+        "cpp",
+        "rs"
+      ],
+      "missingEngines": [
+        "wat",
+        "asc",
+        "dart"
+      ],
+      "manifestPath": "/benchmarks/multilang-wasm/media-photo-thumbnail.manifest.json",
+      "domHost": null,
+      "scopes": [
+        "kernel",
+        "delivery",
+        "pipeline"
+      ],
+      "duplicateOf": null,
+      "measured": true,
+      "standardRunner": true
+    },
+    {
       "slug": "ml-dense-mlp",
       "pathKey": "ml-dense-mlp",
       "route": "/benchmarks/ml-dense-mlp/",
@@ -885,6 +967,33 @@
         "asc"
       ],
       "manifestPath": "/benchmarks/multilang-wasm/ml-numeric-kernels.manifest.json",
+      "domHost": null,
+      "scopes": [
+        "kernel",
+        "delivery",
+        "pipeline"
+      ],
+      "duplicateOf": null,
+      "measured": true,
+      "standardRunner": true
+    },
+    {
+      "slug": "ml-quantized-image-inference",
+      "pathKey": "ml-quantized-image-inference",
+      "route": "/benchmarks/ml-quantized-image-inference/",
+      "title": "Quantized Int8 Image Inference",
+      "engines": [
+        "js",
+        "c",
+        "cpp",
+        "rs"
+      ],
+      "missingEngines": [
+        "wat",
+        "asc",
+        "dart"
+      ],
+      "manifestPath": "/benchmarks/multilang-wasm/ml-quantized-image-inference.manifest.json",
       "domHost": null,
       "scopes": [
         "kernel",
@@ -1072,6 +1181,33 @@
       "standardRunner": true
     },
     {
+      "slug": "server-wasi-request-handler",
+      "pathKey": "server-wasi-request-handler",
+      "route": "/benchmarks/server-wasi-request-handler/",
+      "title": "Signed Edge Request Handler",
+      "engines": [
+        "js",
+        "c",
+        "cpp",
+        "rs"
+      ],
+      "missingEngines": [
+        "wat",
+        "asc",
+        "dart"
+      ],
+      "manifestPath": "/benchmarks/multilang-wasm/server-wasi-request-handler.manifest.json",
+      "domHost": null,
+      "scopes": [
+        "kernel",
+        "delivery",
+        "pipeline"
+      ],
+      "duplicateOf": null,
+      "measured": true,
+      "standardRunner": true
+    },
+    {
       "slug": "server-ssr-template-v1",
       "pathKey": "server.ssr-template.v1",
       "route": "/benchmarks/server.ssr-template.v1/",
@@ -1166,6 +1302,33 @@
       ],
       "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/sum-u32.manifest.json",
+      "domHost": null,
+      "scopes": [
+        "kernel",
+        "delivery",
+        "pipeline"
+      ],
+      "duplicateOf": null,
+      "measured": true,
+      "standardRunner": true
+    },
+    {
+      "slug": "text-unicode-editor",
+      "pathKey": "text-unicode-editor",
+      "route": "/benchmarks/text-unicode-editor/",
+      "title": "Unicode Text Editor Pipeline",
+      "engines": [
+        "js",
+        "c",
+        "cpp",
+        "rs"
+      ],
+      "missingEngines": [
+        "wat",
+        "asc",
+        "dart"
+      ],
+      "manifestPath": "/benchmarks/multilang-wasm/text-unicode-editor.manifest.json",
       "domHost": null,
       "scopes": [
         "kernel",
@@ -1274,6 +1437,60 @@
       "standardRunner": true
     },
     {
+      "slug": "tooling-minify-format",
+      "pathKey": "tooling-minify-format",
+      "route": "/benchmarks/tooling-minify-format/",
+      "title": "JS, CSS & HTML Minifier",
+      "engines": [
+        "js",
+        "c",
+        "cpp",
+        "rs"
+      ],
+      "missingEngines": [
+        "wat",
+        "asc",
+        "dart"
+      ],
+      "manifestPath": "/benchmarks/multilang-wasm/tooling-minify-format.manifest.json",
+      "domHost": null,
+      "scopes": [
+        "kernel",
+        "delivery",
+        "pipeline"
+      ],
+      "duplicateOf": null,
+      "measured": true,
+      "standardRunner": true
+    },
+    {
+      "slug": "tooling-typescript-rebuild",
+      "pathKey": "tooling-typescript-rebuild",
+      "route": "/benchmarks/tooling-typescript-rebuild/",
+      "title": "TypeScript Incremental Rebuild",
+      "engines": [
+        "js",
+        "c",
+        "cpp",
+        "rs"
+      ],
+      "missingEngines": [
+        "wat",
+        "asc",
+        "dart"
+      ],
+      "manifestPath": "/benchmarks/multilang-wasm/tooling-typescript-rebuild.manifest.json",
+      "domHost": null,
+      "scopes": [
+        "kernel",
+        "delivery",
+        "pipeline"
+      ],
+      "duplicateOf": null,
+      "measured": true,
+      "standardRunner": true
+    },
+    {
       "slug": "track-b",
       "pathKey": "track-b",
       "route": "/benchmarks/track-b/",
@@ -1317,15 +1534,15 @@
     }
   ],
   "summary": {
-    "pages": 51,
-    "withMultilang": 45,
+    "pages": 59,
+    "withMultilang": 53,
     "withoutMultilang": 6,
     "fullyCovered": 20,
     "withDomStage": 11,
     "duplicates": 0,
     "unmeasuredPages": 1,
     "bespokeRunnerPages": 3,
-    "distinctWorkloads": 51,
+    "distinctWorkloads": 59,
     "redirectedRoutes": 16
   }
 }

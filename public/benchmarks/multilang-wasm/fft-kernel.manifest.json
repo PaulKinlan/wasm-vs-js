@@ -42,6 +42,25 @@
       "source": "benchmarks/multilang-wasm/fft_kernel.c"
     },
     {
+      "key": "c-simd",
+      "initialMemoryBytes": 65536,
+      "label": "C fused radix-8/4 + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 1024,
+      "files": {
+        "fft": "fft_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 and fuses stages (1,2,4) into an 8-element SIMD128 pass plus stage pairs ((8,16), (32,64), (128,256)) into contiguous 4-wide f32x4 radix-4 passes (-msimd128 -ffp-contract=off), collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.07x over the C Track A baseline (0.00345 ms -> 0.00049 ms, 512 floats, Node v25.3.0 arm64)."
+    },
+    {
       "key": "cpp",
       "initialMemoryBytes": 65536,
       "label": "C++ / Wasm",
@@ -58,6 +77,25 @@
       "lang": "rs",
       "offset": 1024,
       "source": "benchmarks/multilang-wasm/fft_kernel.rs"
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "Rust fused radix-8/4 + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 1024,
+      "files": {
+        "fft": "fft_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 and fuses stages (1,2,4) plus radix-4 stage pairs ((8,16), (32,64), (128,256)) using core::arch::wasm32 f32x4 SIMD128 intrinsics, collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.41x over the Rust Track A baseline (0.00377 ms -> 0.00051 ms, 512 floats, Node v25.3.0 arm64)."
     },
     {
       "key": "dart",

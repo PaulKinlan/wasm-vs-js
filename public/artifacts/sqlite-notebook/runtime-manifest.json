@@ -8,8 +8,8 @@
       "id": "page",
       "source": "public/benchmarks/database-sqlite-notebook-v1/index.html",
       "path": "/benchmarks/database-sqlite-notebook-v1/",
-      "bytes": 5062,
-      "sha256": "d85c1f29ee746ab61e27b83865ff1c429110aa5e1dffd79f8b536da4e0f10451"
+      "bytes": 5193,
+      "sha256": "1a96e51c0b98b7db3a938218cd0a9f6e308d3dfa1a2de6b2f40f54f1b334b594"
     },
     {
       "id": "runner",
@@ -22,8 +22,8 @@
       "id": "worker",
       "source": "public/sqlite-notebook-worker.js",
       "path": "/sqlite-notebook-worker.js",
-      "bytes": 5046,
-      "sha256": "b37a9994fa2ec4421eec7d95664d467d44a2e45b7c28b33ea139ea3e1a75ae02"
+      "bytes": 6879,
+      "sha256": "a9a167436c87ce655b3d2dcfd8a866acf204f9fb1f81b21a3bd7ffaf7a0d04c8"
     },
     {
       "id": "contract",

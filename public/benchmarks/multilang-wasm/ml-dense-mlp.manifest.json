@@ -77,6 +77,63 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Interchanges linear layers from column-strided (bi, o, i) to row-streaming (bi, i, o) with hoisted row offsets and 4-way column unrolling, reuses pre-allocated ping-pong Float32Array activations, and replaces per-element DataView pow2 scaling in frozen GELU with a 2,047-entry IEEE-754 exponent-bit table and unrolled Horner polynomial. Preserves ascending i = 0..W-1 Math.fround accumulation and +0 normalization (0 ULP deviation, Object.is bit-identical on both 16x128x4 and 32x512x8). Measured 2.43x over the JS Track A adapter baseline (3.3908 ms -> 1.3927 ms) and 2.78x over mlpControlled (2.5533 ms -> 0.9179 ms, arm64 macOS).",
       "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_opt.js"
+    },
+    {
+      "key": "c-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C SIMD128 4×16 blocked + f64x2 GELU",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "mlp_forward": "mlp_forward_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4×16 register-blocked f32x4 GEMM in strict ascending i = 0..W-1 order with 4× i-unrolling via v128 loads and lane-splat shuffles, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter with exact Horner exp/tanh polynomial and bit-shifted 2^k, zero static data segments via v128.const immediates). Bit-identical (0 ULP, 0x02f12fdb) on 16×128×4 and non-multiple edge shapes. Measured 8.11x over C Track A baseline in Node 25 (0.5050 ms -> 0.0623 ms kernel; 7.11x with buffer copies, arm64 macOS)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C++ SIMD128 4×16 blocked + f64x2 GELU",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "mlp_forward": "mlp_forward_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4×16 register-blocked f32x4 GEMM in strict ascending i = 0..W-1 order with 4× i-unrolling via v128 loads and lane-splat shuffles, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter, zero static data segments). Bit-identical (0 ULP, 0x02f12fdb). Measured 8.33x over C++ Track A baseline in Node 25 (0.5236 ms -> 0.0629 ms kernel; 7.37x with buffer copies, arm64 macOS)."
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Rust SIMD128 4×16 blocked + f64x2 GELU",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "mlp_forward": "mlp_forward_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit core::arch::wasm32 4×16 register-blocked f32x4 GEMM in strict ascending i = 0..W-1 order with 4× i-unrolling and bounds-check-free raw pointers, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter, zero static data segments). Bit-identical (0 ULP, 0x02f12fdb). Measured 8.15x over Rust Track A baseline in Node 25 (0.5273 ms -> 0.0647 ms kernel; 7.90x with buffer copies, arm64 macOS)."
     }
   ]
 }

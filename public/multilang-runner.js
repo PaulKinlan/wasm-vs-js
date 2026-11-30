@@ -547,8 +547,10 @@ export const KERNEL_ADAPTERS = {
       };
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.render) continue;
         const inst = mods.engines[key].instances.render.instance;
         const run = () => {
           const status = Number(inst.exports.render(W, H, SPP));
@@ -731,8 +733,10 @@ export const KERNEL_ADAPTERS = {
       const oracle = runRigidBodyJavaScript(bytes, { timesteps: STEPS, checkpointEvery: EVERY });
       const oracleDigest = digest(oracle.checkpoints);
       const callables = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.rigid_engine) continue;
         const inst = mods.engines[key].instances.rigid_engine.instance;
         const mem = inst.exports.memory;
         callables[key] = {
@@ -2177,8 +2181,10 @@ export const KERNEL_ADAPTERS = {
       };
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.fft) continue;
         const cfg = mods.manifest.engines.find((e) => e.key === key);
         const inst = mods.engines[key].instances.fft.instance;
         const mem = inst.exports.memory;
@@ -2754,8 +2760,10 @@ export const KERNEL_ADAPTERS = {
 
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.olap) continue;
         const inst = mods.engines[key].instances.olap.instance;
         const mem = inst.exports.memory;
         const run = () => {
@@ -2870,8 +2878,10 @@ export const KERNEL_ADAPTERS = {
       const OUT_LEN = SAMPLES + TAPS - 1;
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.fir) continue;
         const inst = mods.engines[key].instances.fir.instance;
         const mem = inst.exports.memory;
         const run = () => {
@@ -3144,8 +3154,10 @@ export const KERNEL_ADAPTERS = {
       }
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.stft) continue;
         const inst = mods.engines[key].instances.stft.instance;
         const mem = inst.exports.memory;
         const run = () => {
@@ -3276,7 +3288,9 @@ export const KERNEL_ADAPTERS = {
       const callables = {};
       const sumProbes = {};
       const fftProbes = {};
-      for (const key of ["wat", "wat-simd", "asc", "c", "cpp", "rs"]) {
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         if (!mods.engines[key]) continue;
         const cfg = mods.manifest.engines.find((e) => e.key === key);
         if (!cfg) continue;
@@ -4222,8 +4236,10 @@ export const KERNEL_ADAPTERS = {
       };
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.nbody_step) continue;
         const inst = mods.engines[key].instances.nbody_step.instance;
         const mem = inst.exports.memory;
         const bytesPer = N * 8;
@@ -4536,8 +4552,10 @@ export const KERNEL_ADAPTERS = {
       const expected = keyOf(runEcs());
 
       const callables = {};
-      for (const key of ["wat", "c", "cpp", "rs"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.ecs_frame_update) continue;
         const inst = mods.engines[key].instances.ecs_frame_update.instance;
         const mem = inst.exports.memory;
         callables[key] = {
@@ -4652,8 +4670,10 @@ export const KERNEL_ADAPTERS = {
       }
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.mlp_forward) continue;
         const inst = mods.engines[key].instances.mlp_forward.instance;
         const mem = inst.exports.memory;
         const run = () => {
@@ -5073,32 +5093,40 @@ export const KERNEL_ADAPTERS = {
       const pipeProbes = {};
       floodProbes.js = () => fnv1aBytes(new Uint8Array(jsFlood().buffer.slice(0)));
       pipeProbes.js = () => fnv1aBytes(new Uint8Array(jsPipeline().buffer.slice(0)));
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
-        const floodInst = mods.engines[key].instances.flood_fill.instance;
-        const pipeInst = mods.engines[key].instances.luma_gaussian_pipeline.instance;
-        // The buffers are re-read on each call rather than captured once: a
-        // module that grows its memory detaches the view taken at build time.
-        const floodMem = () => new Uint8Array(floodInst.exports.memory.buffer);
-        const pipeMem = () => new Uint8Array(pipeInst.exports.memory.buffer);
-        const runFlood = () => {
-          floodMem().set(flood, SRC);
-          floodMem().set(flood, OUT);
-          floodMem().fill(0, MASK, MASK + FLOOD_W * FLOOD_H);
-          floodInst.exports.flood_fill(FLOOD_W, FLOOD_H, 10, 12);
-        };
-        const runPipe = () => {
-          pipeMem().set(photo, SRC);
-          pipeInst.exports.luma_gaussian_pipeline(PIPE_W, PIPE_H);
-        };
-        callables[key] = { flood_fill: runFlood, luma_gaussian_pipeline: runPipe };
-        floodProbes[key] = () => {
-          runFlood();
-          return fnv1aBytes(floodMem().slice(OUT, OUT + FLOOD_W * FLOOD_H * 4));
-        };
-        pipeProbes[key] = () => {
-          runPipe();
-          return fnv1aBytes(pipeMem().slice(OUT, OUT + PIPE_W * PIPE_H * 4));
-        };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const insts = mods.engines[key].instances;
+        const call = {};
+        if (insts.flood_fill) {
+          const floodInst = insts.flood_fill.instance;
+          const floodMem = () => new Uint8Array(floodInst.exports.memory.buffer);
+          const runFlood = () => {
+            floodMem().set(flood, SRC);
+            floodMem().set(flood, OUT);
+            floodMem().fill(0, MASK, MASK + FLOOD_W * FLOOD_H);
+            floodInst.exports.flood_fill(FLOOD_W, FLOOD_H, 10, 12);
+          };
+          call.flood_fill = runFlood;
+          floodProbes[key] = () => {
+            runFlood();
+            return fnv1aBytes(floodMem().slice(OUT, OUT + FLOOD_W * FLOOD_H * 4));
+          };
+        }
+        if (insts.luma_gaussian_pipeline) {
+          const pipeInst = insts.luma_gaussian_pipeline.instance;
+          const pipeMem = () => new Uint8Array(pipeInst.exports.memory.buffer);
+          const runPipe = () => {
+            pipeMem().set(photo, SRC);
+            pipeInst.exports.luma_gaussian_pipeline(PIPE_W, PIPE_H);
+          };
+          call.luma_gaussian_pipeline = runPipe;
+          pipeProbes[key] = () => {
+            runPipe();
+            return fnv1aBytes(pipeMem().slice(OUT, OUT + PIPE_W * PIPE_H * 4));
+          };
+        }
+        callables[key] = call;
       }
       const dk = mods.engines.dart.kernels;
       const dartFlood = () => {
@@ -6295,8 +6323,10 @@ export const KERNEL_ADAPTERS = {
       // on five bytes out of 22 MB and agree on every pixel.
       probes.js = () =>
         fnv1aBytes(normalizeControlledOutput(runJavaScript(mesh, texture, animation, DECODER)));
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.viewer) continue;
         const inst = mods.engines[key].instances.viewer.instance;
         const run = () => {
           const exports = inst.exports;
@@ -7013,8 +7043,10 @@ export const KERNEL_ADAPTERS = {
         return Math.ceil((digestPtr + 64) / 65536) * 65536;
       }
       const callables = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.sha256) continue;
         const inst = mods.engines[key].instances.sha256.instance;
         const mem = inst.exports.memory;
         const base = linearBase(inst);
@@ -7514,8 +7546,10 @@ export const KERNEL_ADAPTERS = {
 
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.numeric) continue;
         const inst = mods.engines[key].instances.numeric.instance;
         const exports = inst.exports;
         const mem = exports.memory;
@@ -7674,8 +7708,10 @@ export const KERNEL_ADAPTERS = {
       // would still have been timed, and timed as the fastest.
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.crypto) continue;
         const inst = mods.engines[key].instances.crypto.instance;
         const keyOff = 0, nonceOff = 64, aadOff = 96, plainOff = 256, ctOff = 8192, tagOff = 16384;
         const openOff = plainOff + 4096;
@@ -8302,6 +8338,260 @@ export const KERNEL_ADAPTERS = {
       return callables;
     },
   },
+  "compression.zstd-gzip-roundtrip.v1": {
+    kernels: ["zstd_roundtrip"],
+    async build(mods) {
+      const { generateFixture, runJs } = await import(
+        "/benchmarks/compression-zstd-roundtrip/engine.js"
+      );
+      const input = generateFixture();
+      const inputLen = input.byteLength;
+      const callables = {
+        js: { zstd_roundtrip: () => runJs(input) },
+      };
+      const probes = {
+        js: () => parseInt(runJs(input).digest, 16) >>> 0,
+      };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const inst = mods.engines[key].instances.zstd_roundtrip?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        new Uint8Array(inst.exports.memory.buffer, inPtr, inputLen).set(input);
+        const run = () => inst.exports.zstd_roundtrip(inputLen) >>> 0;
+        callables[key] = { zstd_roundtrip: run };
+        probes[key] = run;
+      }
+      requireEngineAgreement("compression.zstd-gzip-roundtrip.v1", probes, 0x5407d0ad);
+      return callables;
+    },
+  },
+  "ml.quantized-image-inference.v1": {
+    kernels: ["int8_resnet_infer"],
+    async build(mods) {
+      const { generateFixture, runJs, IMG_BYTES, WEIGHTS_BYTES } = await import(
+        "/benchmarks/ml-quantized-image-inference/engine.js"
+      );
+      const fixture = generateFixture();
+      const numImages = fixture.numImages;
+      const callables = {
+        js: { int8_resnet_infer: () => runJs(fixture) },
+      };
+      const probes = {
+        js: () => runJs(fixture).digestU32 >>> 0,
+      };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const inst = mods.engines[key].instances.int8_resnet_infer?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        const wPtr = inst.exports.get_weights_ptr() >>> 0;
+        new Int8Array(inst.exports.memory.buffer, inPtr, numImages * IMG_BYTES).set(
+          fixture.images.subarray(0, numImages * IMG_BYTES),
+        );
+        new Int8Array(inst.exports.memory.buffer, wPtr, WEIGHTS_BYTES).set(fixture.weights);
+        const run = () => inst.exports.int8_resnet_infer(numImages) >>> 0;
+        callables[key] = { int8_resnet_infer: run };
+        probes[key] = run;
+      }
+      requireEngineAgreement("ml.quantized-image-inference.v1", probes, 0x41786798);
+      return callables;
+    },
+  },
+  "media.image-decode-batch.v1": {
+    kernels: ["image_decode_batch"],
+    async build(mods) {
+      const { generateFixture, runJs } = await import(
+        "/benchmarks/media-image-decode-batch/engine.js"
+      );
+      const input = generateFixture();
+      const inputLen = input.byteLength;
+      const callables = {
+        js: { image_decode_batch: () => runJs(input) },
+      };
+      const probes = {
+        js: () => runJs(input).rgbaHash >>> 0,
+      };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const inst = mods.engines[key].instances.image_decode_batch?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        new Uint8Array(inst.exports.memory.buffer, inPtr, inputLen).set(input);
+        const run = () => inst.exports.image_decode_batch(inputLen) >>> 0;
+        callables[key] = { image_decode_batch: run };
+        probes[key] = run;
+      }
+      requireEngineAgreement("media.image-decode-batch.v1", probes, 0x2a729c6a);
+      return callables;
+    },
+  },
+  "media.photo-thumbnail.v1": {
+    kernels: ["photo_thumbnail"],
+    async build(mods) {
+      const { generateFixture, runJs } = await import(
+        "/benchmarks/media-photo-thumbnail/engine.js"
+      );
+      const fixture = generateFixture();
+      const callables = {
+        js: { photo_thumbnail: () => runJs(fixture) },
+      };
+      const probes = {
+        js: () => runJs(fixture).qoiHash >>> 0,
+      };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const inst = mods.engines[key].instances.photo_thumbnail?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        new Uint8Array(inst.exports.memory.buffer, inPtr, fixture.rgba.byteLength).set(
+          fixture.rgba,
+        );
+        const run = () =>
+          inst.exports.photo_thumbnail(fixture.width, fixture.height, fixture.orient) >>> 0;
+        callables[key] = { photo_thumbnail: run };
+        probes[key] = run;
+      }
+      requireEngineAgreement("media.photo-thumbnail.v1", probes, 0xcf0952d1);
+      return callables;
+    },
+  },
+  "text.unicode-editor.v1": {
+    kernels: ["unicode_editor"],
+    async build(mods) {
+      const { generateFixture, runJs } = await import(
+        "/benchmarks/text-unicode-editor/engine.js"
+      );
+      const codePoints = generateFixture();
+      const cpLen = codePoints.length >>> 0;
+      const callables = {
+        js: { unicode_editor: () => runJs(codePoints) },
+      };
+      const probes = {
+        js: () => runJs(codePoints).outputHash >>> 0,
+      };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const inst = mods.engines[key].instances.unicode_editor?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        new Uint32Array(inst.exports.memory.buffer, inPtr, cpLen).set(codePoints);
+        const resPtr = inst.exports.get_result_ptr() >>> 0;
+        const run = () => {
+          inst.exports.unicode_editor(cpLen);
+          return new Uint32Array(inst.exports.memory.buffer, resPtr, 6)[5] >>> 0;
+        };
+        callables[key] = { unicode_editor: run };
+        probes[key] = run;
+      }
+      requireEngineAgreement("text.unicode-editor.v1", probes, 0xf63237de);
+      return callables;
+    },
+  },
+  "server.wasi-request-handler.v1": {
+    kernels: ["request_handler"],
+    async build(mods) {
+      const { generateFixture, runJs } = await import(
+        "/benchmarks/server-wasi-request-handler/engine.js"
+      );
+      const input = generateFixture();
+      const inputLen = input.byteLength >>> 0;
+      const callables = {
+        js: { request_handler: () => runJs(input) },
+      };
+      const probes = {
+        js: () => runJs(input).responseHash >>> 0,
+      };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const inst = mods.engines[key].instances.request_handler?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        new Uint8Array(inst.exports.memory.buffer, inPtr, inputLen).set(input);
+        const resPtr = inst.exports.get_result_ptr() >>> 0;
+        const run = () => {
+          inst.exports.request_handler(inputLen);
+          return new Uint32Array(inst.exports.memory.buffer, resPtr, 6)[5] >>> 0;
+        };
+        callables[key] = { request_handler: run };
+        probes[key] = run;
+      }
+      requireEngineAgreement("server.wasi-request-handler.v1", probes, 0x919b1f4d);
+      return callables;
+    },
+  },
+  "tooling.minify-format.v1": {
+    kernels: ["minify_source"],
+    async build(mods) {
+      const { generateFixture, runJs } = await import(
+        "/benchmarks/tooling-minify-format/engine.js"
+      );
+      const input = generateFixture();
+      const inputLen = input.byteLength >>> 0;
+      const callables = {
+        js: { minify_source: () => runJs(input) },
+      };
+      const probes = {
+        js: () => runJs(input).outputHash >>> 0,
+      };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const inst = mods.engines[key].instances.minify_source?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        new Uint8Array(inst.exports.memory.buffer, inPtr, inputLen).set(input);
+        const resPtr = inst.exports.get_result_ptr() >>> 0;
+        const run = () => {
+          inst.exports.minify_source(inputLen);
+          return new Uint32Array(inst.exports.memory.buffer, resPtr, 5)[4] >>> 0;
+        };
+        callables[key] = { minify_source: run };
+        probes[key] = run;
+      }
+      requireEngineAgreement("tooling.minify-format.v1", probes, 0x30152841);
+      return callables;
+    },
+  },
+  "tooling.typescript-rebuild.v1": {
+    kernels: ["ts_rebuild"],
+    async build(mods) {
+      const { generateFixture, runJs } = await import(
+        "/benchmarks/tooling-typescript-rebuild/engine.js"
+      );
+      const input = generateFixture();
+      const inputLen = input.byteLength >>> 0;
+      const callables = {
+        js: { ts_rebuild: () => runJs(input) },
+      };
+      const probes = {
+        js: () => runJs(input).bundleHash >>> 0,
+      };
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        const inst = mods.engines[key].instances.ts_rebuild?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        new Uint8Array(inst.exports.memory.buffer, inPtr, inputLen).set(input);
+        const resPtr = inst.exports.get_result_ptr() >>> 0;
+        const run = () => {
+          inst.exports.ts_rebuild(inputLen);
+          return new Uint32Array(inst.exports.memory.buffer, resPtr, 6)[5] >>> 0;
+        };
+        callables[key] = { ts_rebuild: run };
+        probes[key] = run;
+      }
+      requireEngineAgreement("tooling.typescript-rebuild.v1", probes, 0x09e2b833);
+      return callables;
+    },
+  },
 };
 
 const cache = new Map();
@@ -8365,7 +8655,8 @@ export async function loadEngines(manifest) {
     }
   }
   for (const engine of linear) {
-    const firstK = byKernel[engine.key][manifest.kernels[0]];
+    const firstK = byKernel[engine.key][manifest.kernels[0]] ??
+      Object.values(byKernel[engine.key])[0];
     out.engines[engine.key] = {
       cfg: engine,
       instances: byKernel[engine.key],
@@ -8512,6 +8803,14 @@ const VERIFIED_INLINE_ORACLE_DIGESTS = {
   "serialization.protobuf-gateway.v1": "0x184d983e",
   "text.markdown-cms.v1": "0xe5a7f519",
   "regex-automata-duel-demo": "0xa5be957f",
+  "compression.zstd-gzip-roundtrip.v1": "0x5407d0ad",
+  "ml.quantized-image-inference.v1": "0x41786798",
+  "media.image-decode-batch.v1": "0x2a729c6a",
+  "media.photo-thumbnail.v1": "0xcf0952d1",
+  "text.unicode-editor.v1": "0xf63237de",
+  "server.wasi-request-handler.v1": "0x919b1f4d",
+  "tooling.minify-format.v1": "0x30152841",
+  "tooling.typescript-rebuild.v1": "0x09e2b833",
 };
 
 function resolveEngineOutputDigest(manifest, kernel, engine, firstOutput) {
@@ -9344,8 +9643,8 @@ function renderTables(
             })`
             : `${art.v128InstructionCount} <code>v128</code> ops`;
           return `<p class="notice">
-            <strong>Standalone CLI Reference Scope (Deno 2.9 / V8 — Non-Browser Diagnostic):</strong>
-            The pre-computed numbers below were captured offline in standalone Deno/V8 on Apple M4 Pro and are never pooled with browser-tab measurements.
+            <strong>Standalone CLI Reference Scope (V8 CLI, Non-Browser Diagnostic):</strong>
+            The pre-computed numbers below were captured offline in a standalone V8 CLI runtime on Apple M4 Pro and are never pooled with browser-tab measurements.
             Binary: <a class="commit-link" href="${
             esc(art.servedUrl)
           }" target="_blank" rel="noopener">${
@@ -9371,7 +9670,7 @@ function renderTables(
         : "";
       const bi = autoResearchLog?.buildInfrastructure;
       const envCaption = bi
-        ? `Logged on ${bi.hardware?.cpuModel} (${bi.os?.productName} ${bi.os?.productVersion}, ${bi.compilers?.clang?.version}, Deno ${bi.runtime?.denoVersion} / V8 ${bi.runtime?.v8Version}). Whiskers mark unoptimized baseline latency.`
+        ? `Logged on ${bi.hardware?.cpuModel} (${bi.os?.productName} ${bi.os?.productVersion}, ${bi.compilers?.clang?.version}, V8 ${bi.runtime?.v8Version}). Whiskers mark unoptimized baseline latency.`
         : envInfo
         ? `Logged on ${envInfo.os}/${envInfo.arch} (${envInfo.clangVersion}, V8 ${envInfo.v8Version}). Whiskers mark unoptimized baseline latency.`
         : "Logged offline against isolated -msimd128 -funroll-loops binaries. Whiskers mark unoptimized baseline latency.";
@@ -9396,11 +9695,11 @@ function renderTables(
         }</code> (Build <code>${esc(bi.os?.buildVersion)}</code>, <code>${
           esc(bi.os?.uname)
         }</code>)</td></tr>
-                  <tr><th scope="row">Execution Runtime</th><td>Deno <code>${
-          esc(bi.runtime?.denoVersion)
-        }</code> (<code>${esc(bi.runtime?.targetTriple)}</code>) · V8 <code>${
+                  <tr><th scope="row">Execution Runtime</th><td>V8 <code>${
           esc(bi.runtime?.v8Version)
-        }</code> · TypeScript <code>${esc(bi.runtime?.typescriptVersion)}</code> · Node <code>${
+        }</code> (<code>${esc(bi.runtime?.targetTriple)}</code>) · TypeScript <code>${
+          esc(bi.runtime?.typescriptVersion)
+        }</code> · Node <code>${
           esc(bi.runtime?.nodeVersion)
         }</code></td></tr>
                   <tr><th scope="row">C / C++ &amp; Linker</th><td><code>${

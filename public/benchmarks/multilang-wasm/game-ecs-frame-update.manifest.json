@@ -34,6 +34,25 @@
       "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c"
     },
     {
+      "key": "c-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C SIMD128 + sparse bitset broadphase",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "ecs_frame_update": "ecs_frame_update_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hoists per-frame control velocity updates (step-by-257, zero per-entity modulo), fuses 4-entity i32x4 SIMD128 kinematics with unsigned >65535 bounce detection and grid cell hashing, replaces the 16,384-cell full grid clear and empty-cell scan with a 2 KiB row-oriented 128-bit occupied bitset (2 u64 words/row, SIMD128 128-cell skip, register bitmask pruning of all 4 forward neighbors before touching compact i16 heads[], and immediate in-order heads[cell]=-1 reset), and vectorizes animation updates 16 entities/iter in i8x16 SIMD128. Bit-identical digests, counters (901ffd22:63e7c852:79718:9:307200:2392:924104), and all 6,272 result words (0xa2a5d89e). Measured 5.30x over C Track A in Node 25 (8.2952 ms -> 1.5648 ms, arm64 macOS)."
+    },
+    {
       "key": "cpp",
       "initialMemoryBytes": 16777216,
       "label": "C++ / Wasm",
@@ -50,6 +69,25 @@
       "lang": "rs",
       "offset": 0,
       "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs"
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Rust SIMD128 + sparse bitset broadphase",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "ecs_frame_update": "ecs_frame_update_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hoists step-by-257 control velocity updates, fuses core::arch::wasm32 i32x4 kinematics + unsigned >65535 bounce check + grid insertion, replaces the 16,384-cell grid scan/clear with a 2 KiB row-oriented 128-bit occupied bitset (v128_any_true row skip, register bitmask pruning of forward neighbors before reading compact .bss i16 HEADS/NEXT, and immediate in-order HEADS[cell]=-1 reset), and vectorizes animation updates 16 entities/iter in i8x16 SIMD128. Bit-identical digests, counters (901ffd22:63e7c852:79718:9:307200:2392:924104), and all 6,272 result words (0xa2a5d89e). Measured 18.25x over Rust Track A in Node 25 (29.8701 ms -> 1.6365 ms, arm64 macOS)."
     },
     {
       "key": "dart",

@@ -68,6 +68,43 @@
       },
       "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
       "label": "AssemblyScript / Wasm"
+    },
+    {
+      "key": "c-simd",
+      "initialMemoryBytes": 7864320,
+      "label": "C SIMD128 DS-CNN + FFT",
+      "kind": "linear",
+      "lang": "c",
+      "files": {
+        "kws_run": "kws_kernel_c_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.c",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "c",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit wasm_simd128 end-to-end KWS pipeline: precomputed bitrev swap table, contiguous stage twiddles, i64x2.extmul SIMD FFT, i32x4.abs mel band sums + clz ilog2; rolling zero-padded 58×16 context window eliminating modulo/bounds checks; 5-column register-blocked Conv0 and 2-pixel pointwise blocks via i32x4.dot_i16x8_s; sliding 3-row i8x16 depthwise blocks via i16x8.extmul_i8x16 with branchless i32x4.abs + u64x2 requantization; hoisted i16x8 global average pool. Bit-identical across all 3 FNV digests (5d815c70/ee979533/86652900) and all 17 exact counters. Measured 4.25x over C Track A baseline in Node 25 (10.465 ms -> 2.460 ms, arm64 macOS)."
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 7864320,
+      "stackSizeBytes": 65536,
+      "label": "Rust SIMD128 DS-CNN + FFT",
+      "kind": "linear",
+      "lang": "rs",
+      "files": {
+        "kws_run": "kws_kernel_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit core::arch::wasm32 SIMD128 end-to-end KWS pipeline with 64 KiB stack (-zstack-size=65536) matching PCM_OFFSET layout: i64x2.extmul SIMD FFT + i32x4.abs mel band sums; rolling zero-padded 58×16 context window; 5-column Conv0 and 2-pixel pointwise i32x4.dot_i16x8_s blocks; sliding 3-row i8x16 depthwise i16x8.extmul_i8x16 blocks with branchless requantization; hoisted i16x8 global average pool. Bit-identical across all 3 FNV digests (5d815c70/ee979533/86652900) and all 17 counters. Measured 5.38x over Rust Track A baseline in Node 25 (13.752 ms -> 2.557 ms, arm64 macOS)."
     }
   ]
 }

@@ -232,7 +232,7 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(flatSvg).not.toContain(">0 ms<");
   });
 
-  it("unified public/data/catalog.json reconciles 1-to-1 with all 48 playground benchmarks plus 11 planned workloads", () => {
+  it("unified public/data/catalog.json reconciles 1-to-1 with all 57 playground benchmarks plus 2 excluded workloads", () => {
     const catalog = JSON.parse(readFileSync(join(REPO_ROOT, "public/data/catalog.json"), "utf8"));
     const pgSrc = readFileSync(join(REPO_ROOT, "public/playground.js"), "utf8");
     const pgBlock = pgSrc.match(/const PLAYGROUND_WORKLOADS = \[([\s\S]*?)\n\];/)?.[1] ?? "";
@@ -240,9 +240,10 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
 
     expect(catalog.summary).toEqual({
       total: 59,
-      runnable: 48,
-      planned: 11,
-      withMultilang: 45,
+      runnable: 57,
+      excluded: 2,
+      planned: 0,
+      withMultilang: 53,
       withRealDom: 11,
     });
     expect(catalog.entries.length).toBe(59);
@@ -256,7 +257,24 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
       if (entry.status === "runnable") {
         expect(typeof entry.route).toBe("string");
         expect(entry.route.startsWith("/benchmarks/")).toBe(true);
+      } else {
+        expect(entry.status).toBe("excluded");
+        expect(typeof entry.exclusionReason).toBe("string");
+        expect(entry.exclusionReason.length).toBeGreaterThan(20);
       }
     }
+  });
+
+  it("public/data/track-b.v1.json matches all 53 manifests with 68 validated Track B variants across 24 workloads", async () => {
+    const { buildRegistry } = await import("../scripts/build-track-b-registry.mjs");
+    const built = buildRegistry();
+    const committed = JSON.parse(
+      readFileSync(join(REPO_ROOT, "public/data/track-b.v1.json"), "utf8"),
+    );
+    expect(committed).toEqual(built);
+    expect(committed.summary.workloads).toBe(53);
+    expect(committed.summary.workloadsWithVariants).toBe(24);
+    expect(committed.summary.variantRows).toBe(68);
+    expect(committed.summary.workloadsWithoutRoute).toBe(0);
   });
 });

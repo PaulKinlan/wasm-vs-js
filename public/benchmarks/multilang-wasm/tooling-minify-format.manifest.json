@@ -1,0 +1,55 @@
+{
+  "workloadId": "tooling.minify-format.v1",
+  "kernelLabel": "72-file (~507 KiB) JS, CSS, and HTML byte-level lexer and minifier",
+  "kernelLabels": {
+    "minify_source": "Minify Source: 72-file JS, CSS, and HTML byte-level lexer, comment stripper, and whitespace normalizer"
+  },
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "minify_source"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/tooling-minify-format/engine.js"
+    },
+    {
+      "key": "c",
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "minify_source": "minify_source_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.c",
+      "initialMemoryBytes": 2162688
+    },
+    {
+      "key": "cpp",
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "minify_source": "minify_source_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.cpp",
+      "initialMemoryBytes": 2162688
+    },
+    {
+      "key": "rs",
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "minify_source": "minify_source_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.rs",
+      "initialMemoryBytes": 2686976
+    }
+  ]
+}
