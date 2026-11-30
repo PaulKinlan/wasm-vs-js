@@ -186,6 +186,18 @@ h2 {
   border-left: 5px solid var(--warning);
   background: var(--surface);
   padding: 1rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: 100%;
+  min-width: 0;
+}
+.notice code,
+.results-table code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.wvj-nowrap {
+  white-space: nowrap;
 }
 :where(.button-link, button) {
   display: inline-flex;
@@ -1594,6 +1606,7 @@ dialog.run-detail-dialog::backdrop {
 :root {
   --series-js: #b45309;
   --series-wasm: #1d4ed8;
+  --series-track-b: #047857;
   --series-0: #1d4ed8;
   --series-1: #b45309;
   --series-2: #047857;
@@ -1609,6 +1622,7 @@ dialog.run-detail-dialog::backdrop {
   :root {
     --series-js: #f0a868;
     --series-wasm: #7aa2f7;
+    --series-track-b: #6ee7b7;
     --series-0: #7aa2f7;
     --series-1: #f0a868;
     --series-2: #6ee7b7;
@@ -1730,6 +1744,9 @@ dialog.run-detail-dialog::backdrop {
 .wvj-swatch-wasm {
   background: var(--series-wasm);
 }
+.wvj-swatch-track-b {
+  background: var(--series-track-b);
+}
 .wvj-group-band {
   fill: var(--surface);
   opacity: 0.65;
@@ -1766,6 +1783,9 @@ dialog.run-detail-dialog::backdrop {
 }
 .wvj-bar-wasm {
   fill: var(--series-wasm);
+}
+.wvj-bar-track-b {
+  fill: var(--series-track-b);
 }
 .wvj-ci {
   stroke: var(--ink);
@@ -2460,6 +2480,9 @@ button[type="button"].btn-ov-table-run:hover {
 }
 .playground-cards-grid .playground-metrics {
   flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .pg-kpi-row {
   display: grid;
@@ -2476,6 +2499,7 @@ button[type="button"].btn-ov-table-run:hover {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  min-width: 0;
 }
 .pg-kpi span {
   font-size: 0.7rem;

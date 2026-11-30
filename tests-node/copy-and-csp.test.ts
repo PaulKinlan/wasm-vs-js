@@ -339,9 +339,63 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     });
     expect(html).toContain('data-scope="track-b"');
     expect(html).toContain("Track A Baseline vs Track B Optimized");
+    expect(html).toContain("wvj-bar-track-b");
+    expect(html).toContain("wvj-swatch-track-b");
     expect(html).toContain("fir_simd.c");
     expect(html).toContain("fir.c");
     expect(html).toContain("/benchmarks/track-b/");
     expect(html).toContain("vs C / Wasm");
+  });
+
+  it("groupedBarChartSvg supports mixed 2-bar and 3-bar JS/Track A/Track B series and styles prevent SHA-256 overflow", async () => {
+    const { groupedBarChartSvg } = await import("/benchmark-report.js");
+    const svgHtml = groupedBarChartSvg(
+      [
+        {
+          title: "Batched Matrix Multiply (GEMM)",
+          subtitle: "A: 1.4× · B: 11.4× vs JS",
+          bars: [
+            { tag: "JS", label: "JavaScript (Track A)", valueMs: 5.14, kind: "js" },
+            { tag: "A · Rust", label: "Rust / Wasm (Track A)", valueMs: 3.59, kind: "wasm" },
+            { tag: "B · C", label: "C (i-k-j + SIMD128) (Track B)", valueMs: 0.45, kind: "track-b" },
+          ],
+        },
+        {
+          title: "Markdown CMS Render",
+          subtitle: "A: 2.6× vs JS (no Track B)",
+          bars: [
+            { tag: "JS", label: "JavaScript (Track A)", valueMs: 56.12, kind: "js" },
+            { tag: "A · Rust", label: "Rust / Wasm (Track A)", valueMs: 21.16, kind: "wasm" },
+          ],
+        },
+      ],
+      {
+        title: "Workload Execution: JS vs Fastest Track A vs Fastest Track B",
+        legend: [
+          { label: "JavaScript", kind: "js" },
+          { label: "Fastest Track A Wasm", kind: "wasm" },
+          { label: "Fastest Track B Wasm", kind: "track-b" },
+        ],
+      },
+    );
+    expect(svgHtml).toContain("wvj-bar-js");
+    expect(svgHtml).toContain("wvj-bar-wasm");
+    expect(svgHtml).toContain("wvj-bar-track-b");
+    expect(svgHtml).toContain("wvj-swatch-track-b");
+    expect(svgHtml).toContain("A · Rust");
+    expect(svgHtml).toContain("B · C");
+    expect(svgHtml).toContain("Fastest Track B Wasm");
+
+    const css = readFileSync(join(REPO_ROOT, "public/styles.css"), "utf8");
+    expect(css).toContain("--series-track-b:");
+    expect(css).toContain(".wvj-bar-track-b");
+    expect(css).toContain(".wvj-swatch-track-b");
+    expect(css).toContain(".wvj-nowrap");
+    expect(css).toMatch(/\.notice\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+
+    const pg = readFileSync(join(REPO_ROOT, "public/playground.js"), "utf8");
+    expect(pg).toContain("function formatDigestHtml");
+    expect(pg).toContain("function getFastestTrackBWasm");
+    expect(pg).toContain("Workload Execution: JS vs Fastest Track A vs Fastest Track B");
   });
 });

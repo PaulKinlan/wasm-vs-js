@@ -245,16 +245,25 @@ export function groupedBarChartSvg(
   const barH = 12;
   const barGap = 4;
   const groupPadY = 10;
-  const maxBarsPerGroup = Math.max(...groups.map((g) => (g.bars?.length ?? 0)), 2);
-  const groupH = groupPadY * 2 + maxBarsPerGroup * barH + Math.max(0, maxBarsPerGroup - 1) * barGap;
-
-  const labelW = 204;
-  const plotW = 280;
-  const valueW = 126;
   const padTop = 8;
   const padBottom = 26;
+
+  // Dynamic per-group height so mixed 2-bar (JS + Track A) and 3-bar (JS + Track A + Track B)
+  // charts have tight, even spacing without blank gaps.
+  const groupLayouts = [];
+  let cursorY = padTop;
+  for (const g of groups) {
+    const count = Math.max(g.bars?.length ?? 0, 2);
+    const h = groupPadY * 2 + count * barH + Math.max(0, count - 1) * barGap;
+    groupLayouts.push({ y: cursorY, h });
+    cursorY += h;
+  }
+
+  const labelW = 204;
+  const plotW = 264;
+  const valueW = 162;
   const width = labelW + plotW + valueW;
-  const plotBottom = padTop + groups.length * groupH;
+  const plotBottom = cursorY;
   const height = plotBottom + padBottom;
 
   const x = (v) => {
@@ -267,9 +276,9 @@ export function groupedBarChartSvg(
   const ticks = useLog ? logAxisTicks(logMin, max) : axisTicks(max);
 
   const bands = groups.map((_g, gi) => {
-    const gy = padTop + gi * groupH;
+    const { y: gy, h: gh } = groupLayouts[gi];
     const zebra = gi % 2 === 1
-      ? `<rect class="wvj-group-band" x="0" y="${gy}" width="${width}" height="${groupH}" rx="4"/>`
+      ? `<rect class="wvj-group-band" x="0" y="${gy}" width="${width}" height="${gh}" rx="4"/>`
       : "";
     const sep = gi > 0
       ? `<line class="wvj-group-sep" x1="4" y1="${gy}" x2="${width - 4}" y2="${gy}"/>`
@@ -288,9 +297,10 @@ export function groupedBarChartSvg(
     `<line class="wvj-axis-spine" x1="${labelW}" y1="${padTop}" x2="${labelW}" y2="${plotBottom}"/>`;
 
   const body = groups.map((g, gi) => {
-    const gy = padTop + gi * groupH;
-    const titleY = gy + groupPadY + barH / 2;
-    const subY = gy + groupPadY + barH + barGap + barH / 2;
+    const { y: gy, h: gh } = groupLayouts[gi];
+    const midY = gy + gh / 2;
+    const titleY = g.subtitle ? midY - 7 : midY;
+    const subY = midY + 9;
     const titleEl = `<text class="wvj-group-title" x="${labelW - 12}" y="${titleY}" ` +
       `text-anchor="end" dominant-baseline="middle"><title>${esc(g.title)}</title>${
         esc(truncateLabel(g.title, 24))
@@ -843,13 +853,13 @@ export function trackBComparisonHtml({ trackARows = [], trackBRows = [], iterati
           tag: "Track A",
           label: `${baseRow.label} (Track A baseline)`,
           valueMs: baseRow.summary.p50Ms,
-          kind: "js",
+          kind: baseRow.kind === "js" ? "js" : "wasm",
         },
         {
           tag: "Track B",
           label: `${r.label} (Track B optimized)`,
           valueMs: r.summary.p50Ms,
-          kind: "wasm",
+          kind: "track-b",
         },
       ],
     });
@@ -862,8 +872,8 @@ export function trackBComparisonHtml({ trackARows = [], trackBRows = [], iterati
         caption:
           "Each pair compares a Track B optimization directly against its own Track A baseline measured in this tab.",
         legend: [
-          { label: "Track A (controlled baseline)", kind: "js" },
-          { label: "Track B (target-specific optimization)", kind: "wasm" },
+          { label: "Track A (controlled baseline)", kind: "wasm" },
+          { label: "Track B (target-specific optimization)", kind: "track-b" },
         ],
       })
     }</div></div>`
