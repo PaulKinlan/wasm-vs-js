@@ -71,5 +71,34 @@ describe("Worker harness dispatch and digest validation", () => {
     expect(mlSrc).not.toContain("abort: () => {}");
     expect(mlSrc).toContain("URL.revokeObjectURL(url)");
     expect(mlSrc).toContain("output_ptr()");
+    expect(mlSrc).toContain("yieldToPaint");
+  });
+
+  it("marks single-use workers oneShot to avoid 120s reuse-probe hangs and exposes live progress timers", () => {
+    const runnerSrc = fs.readFileSync(path.join(ROOT, "public/unified-runner.js"), "utf8");
+    for (
+      const slug of [
+        "vdom-diff-patch-demo",
+        "image-editing-demo",
+        "image-flood-fill-demo",
+        "regex-automata-duel-demo",
+      ]
+    ) {
+      const re = new RegExp(`"${slug}":\\s*\\{[^}]*oneShot:\\s*true`, "s");
+      expect(runnerSrc, `${slug} must declare oneShot: true`).toMatch(re);
+    }
+    expect(runnerSrc).toContain("if (config.oneShot)");
+    expect(runnerSrc).toContain('i === 1 ? probeTimeoutMs : iterationTimeoutMs');
+    expect(runnerSrc).toContain('phase: "warmup"');
+    expect(runnerSrc).toContain("formatElapsedClock");
+
+    const indexHtml = fs.readFileSync(path.join(ROOT, "public/index.html"), "utf8");
+    expect(indexHtml).toContain('id="pg-progress-timer"');
+    expect(indexHtml).toContain('id="pg-progress-detail"');
+    expect(indexHtml).toContain('id="pg-stop-batch"');
+
+    const pgSrc = fs.readFileSync(path.join(ROOT, "public/playground.js"), "utf8");
+    expect(pgSrc).toContain("function createBatchProgressController");
+    expect(pgSrc).toContain("function formatElapsedClock");
   });
 });

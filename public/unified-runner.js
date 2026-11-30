@@ -71,21 +71,25 @@ export const WORKLOAD_CONFIGS = {
     workerScript: "/benchmarks/vdom-diff-patch-demo/worker.js",
     protocol: "traditional-vdom",
     tokenType: "string",
+    oneShot: true,
   },
   "image-editing-demo": {
     tokenType: "string",
     workerScript: "/benchmarks/image-demo-worker.js",
     protocol: "image-editing",
+    oneShot: true,
   },
   "image-flood-fill-demo": {
     workerScript: "/benchmarks/image-demo-worker.js",
     protocol: "image-flood-fill",
     tokenType: "string",
+    oneShot: true,
   },
   "regex-automata-duel-demo": {
     workerScript: "/benchmarks/regex-automata-duel-demo/worker.js",
     protocol: "traditional-regex",
     tokenType: "string",
+    oneShot: true,
   },
   "game-canvas-arcade": {
     workerScript: "/benchmarks/game-family/worker.js",
@@ -720,35 +724,48 @@ async function executeWorkerLoop(
   // given room against that observation rather than against a constant, and a
   // probe failure now degrades to respawn-per-iteration exactly as a later
   // failure does.
+  // A worker with oneShot: true is a known single-use contract worker
+  // (accepted = true): skip the reuse probe so we never hang waiting for a
+  // dropped second message, and respawn a fresh worker per iteration directly.
   const probeTimeoutMs = Math.min(
     iterationTimeoutMs,
     Math.max(
-      REUSE_PROBE_TIMEOUT_MS,
-      Math.ceil((firstUseMs ?? 0) * 2) + REUSE_PROBE_TIMEOUT_MS,
+      3000,
+      Math.ceil((firstUseMs ?? 0) * 3) + 2000,
     ),
   );
   const warmWindow = await withResourceWindow(async () => {
     let worker = spawnWorker(config);
     try {
-      for (let i = 0; i < WARMUP_RUNS; i++) {
-        try {
-          await postTask(
-            worker,
-            payload,
-            config,
-            i === 0 ? probeTimeoutMs : iterationTimeoutMs,
-            i === 0 ? "reuse probe" : "warm-up",
-          );
-        } catch (err) {
-          // A worker that will not serve a second task is a one-shot worker.
-          // Fall back to a fresh worker per iteration and say so in the report
-          // rather than silently reporting boot cost as steady-state cost.
-          workerReuse = "respawned-per-iteration";
-          reuseProbeFailure = err instanceof Error ? err.message : String(err);
-          break;
+      if (config.oneShot) {
+        workerReuse = "respawned-per-iteration";
+        onProgress({ phase: "warmup", iteration: 1, total: 1, target });
+        await postTask(worker, payload, config, iterationTimeoutMs, "warm-up");
+      } else {
+        for (let i = 0; i < WARMUP_RUNS; i++) {
+          onProgress({ phase: "warmup", iteration: i + 1, total: WARMUP_RUNS, target });
+          try {
+            // i === 0 is the 1st message to the fresh worker; i === 1 is the 2nd
+            // message on the SAME worker (the actual reuse probe).
+            await postTask(
+              worker,
+              payload,
+              config,
+              i === 1 ? probeTimeoutMs : iterationTimeoutMs,
+              i === 1 ? "reuse probe" : "warm-up",
+            );
+          } catch (err) {
+            // A worker that will not serve a second task is a one-shot worker.
+            // Fall back to a fresh worker per iteration and say so in the report
+            // rather than silently reporting boot cost as steady-state cost.
+            workerReuse = "respawned-per-iteration";
+            reuseProbeFailure = err instanceof Error ? err.message : String(err);
+            break;
+          }
         }
       }
       for (let i = 0; i < timedRuns; i++) {
+        onProgress({ phase: "steady", iteration: i + 1, total: timedRuns, target });
         if (workerReuse === "respawned-per-iteration") {
           worker.terminate();
           worker = spawnWorker(config);
@@ -768,7 +785,6 @@ async function executeWorkerLoop(
             computeDurations.push(computeTime);
           }
         }
-        onProgress({ phase: "steady", iteration: i + 1, total: timedRuns, target });
       }
     } finally {
       worker.terminate();
@@ -2539,6 +2555,15 @@ function initUnifiedRunner() {
   }
 
   let activeRun = false;
+  let statusTimerId = null;
+
+  const formatElapsedClock = (ms) => {
+    const totalSec = Math.max(0, ms / 1000);
+    if (totalSec < 60) return `${totalSec.toFixed(1)}s`;
+    const mins = Math.floor(totalSec / 60);
+    const secs = Math.floor(totalSec % 60);
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  };
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -2552,8 +2577,39 @@ function initUnifiedRunner() {
 
     const chosenTarget = targetSelect ? targetSelect.value : "both";
     const iterations = iterationsSelect ? parseInt(iterationsSelect.value, 10) : 30;
-
-    statusEl.textContent = `Running benchmark suite (${iterations}× loop)...`;
+    const runStartedAt = performance.now();
+    let liveStageMsg = `Running benchmark suite (${iterations}× loop)...`;
+    const renderLiveStatus = () => {
+      statusEl.textContent = `${liveStageMsg} · Elapsed ${
+        formatElapsedClock(performance.now() - runStartedAt)
+      }`;
+    };
+    const setLiveStatus = (msg) => {
+      liveStageMsg = String(msg || "");
+      renderLiveStatus();
+    };
+    const statusProxy = {
+      get textContent() {
+        return liveStageMsg;
+      },
+      set textContent(val) {
+        setLiveStatus(val);
+      },
+    };
+    const workerProgress = (label) => ({ phase, iteration, total }) => {
+      if (phase === "first-use") {
+        setLiveStatus(`${label}: cold first run...`);
+      } else if (phase === "warmup") {
+        setLiveStatus(`${label}: warm-up ${iteration}/${total}...`);
+      } else {
+        setLiveStatus(`${label}: iteration ${iteration}/${total}...`);
+      }
+    };
+    renderLiveStatus();
+    if (statusTimerId) clearInterval(statusTimerId);
+    statusTimerId = setInterval(() => {
+      if (activeRun) renderLiveStatus();
+    }, 200);
 
     try {
       const hasWorkerPair = Boolean(WORKLOAD_CONFIGS[workloadSlug]?.workerScript);
@@ -2566,16 +2622,18 @@ function initUnifiedRunner() {
             `${workloadSlug} has neither a worker pair nor a multi-language manifest`,
           );
         }
-        statusEl.textContent = `Running the kernel comparison (${iterations} samples)...`;
+        setLiveStatus(`Running the kernel comparison (${iterations} samples)...`);
       } else if (chosenTarget.startsWith("ml:")) {
         // Target the multi-language comparison directly (Paul: the target
         // framework should include the multilang engines).
         const engineFilter = chosenTarget === "ml:all" ? null : chosenTarget.slice(3);
         const manifestPath = document.body?.dataset?.multilangManifest;
         if (!manifestPath) throw new Error("no multi-language manifest for this page");
-        statusEl.textContent = engineFilter
-          ? `Running ${engineFilter} engine (${iterations}× loop)...`
-          : `Running all multi-language engines (${iterations}× loop)...`;
+        setLiveStatus(
+          engineFilter
+            ? `Running ${engineFilter} engine (${iterations}× loop)...`
+            : `Running all multi-language engines (${iterations}× loop)...`,
+        );
         const { runMultilangComparison } = await import("./multilang-runner.js");
         const previous = reportingEl?.querySelector(`[data-stage="multilang"]`);
         if (previous) previous.remove();
@@ -2594,19 +2652,22 @@ function initUnifiedRunner() {
         await runMultilangComparison(manifestPath, {
           iterations,
           engineFilter,
-          onStatus: (m) => {
-            statusEl.textContent = m;
-          },
+          onStatus: setLiveStatus,
           reportingEl: box,
         });
-        statusEl.textContent = "Multi-language comparison complete.";
+        setLiveStatus("Multi-language comparison complete.");
       } else if (chosenTarget === "javascript") {
-        statusEl.textContent = `Running JavaScript (${iterations}× loop)...`;
-        const jsStats = await executeWorkerLoop(workloadSlug, "javascript", iterations);
+        setLiveStatus(`Running JavaScript (${iterations}× loop)...`);
+        const jsStats = await executeWorkerLoop(
+          workloadSlug,
+          "javascript",
+          iterations,
+          workerProgress("Worker JS"),
+        );
         lastJsStats = jsStats;
-        statusEl.textContent = `JavaScript completed in ${
-          jsStats.warmMedianMs.toFixed(2)
-        } ms (median).`;
+        setLiveStatus(
+          `JavaScript completed in ${jsStats.warmMedianMs.toFixed(2)} ms (median).`,
+        );
         if (reportingEl) {
           reportingEl.innerHTML =
             `<p class="notice"><strong>JavaScript Result:</strong> Warm Median = ${
@@ -2615,12 +2676,17 @@ function initUnifiedRunner() {
           reportingEl.hidden = false;
         }
       } else if (chosenTarget === "wasm" || chosenTarget === "wasm-linear") {
-        statusEl.textContent = `Running WebAssembly (${iterations}× loop)...`;
-        const wasmStats = await executeWorkerLoop(workloadSlug, "wasm", iterations);
+        setLiveStatus(`Running WebAssembly (${iterations}× loop)...`);
+        const wasmStats = await executeWorkerLoop(
+          workloadSlug,
+          "wasm",
+          iterations,
+          workerProgress("Worker Wasm"),
+        );
         lastWasmStats = wasmStats;
-        statusEl.textContent = `WebAssembly completed in ${
-          wasmStats.warmMedianMs.toFixed(2)
-        } ms (median).`;
+        setLiveStatus(
+          `WebAssembly completed in ${wasmStats.warmMedianMs.toFixed(2)} ms (median).`,
+        );
         if (reportingEl) {
           reportingEl.innerHTML =
             `<p class="notice"><strong>WebAssembly Result:</strong> Warm Median = ${
@@ -2630,15 +2696,25 @@ function initUnifiedRunner() {
         }
       } else {
         // Compare Side-by-Side (JS vs Wasm)
-        statusEl.textContent = `Running JavaScript benchmark (${iterations}× loop)...`;
-        const jsStats = await executeWorkerLoop(workloadSlug, "javascript", iterations);
+        setLiveStatus(`Running JavaScript benchmark (${iterations}× loop)...`);
+        const jsStats = await executeWorkerLoop(
+          workloadSlug,
+          "javascript",
+          iterations,
+          workerProgress("Worker JS"),
+        );
         lastJsStats = jsStats;
 
-        statusEl.textContent = `Running WebAssembly benchmark (${iterations}× loop)...`;
-        const wasmStats = await executeWorkerLoop(workloadSlug, "wasm", iterations);
+        setLiveStatus(`Running WebAssembly benchmark (${iterations}× loop)...`);
+        const wasmStats = await executeWorkerLoop(
+          workloadSlug,
+          "wasm",
+          iterations,
+          workerProgress("Worker Wasm"),
+        );
         lastWasmStats = wasmStats;
 
-        statusEl.textContent = `Benchmark suite completed across ${iterations} iterations.`;
+        setLiveStatus(`Worker pipeline done; running Track A & Track B kernels...`);
         if (reportingEl) {
           const specForReport = await loadBenchmarkCatalogSpec(workloadSlug);
           renderPerformanceReport(reportingEl, jsStats, wasmStats, specForReport);
@@ -2654,24 +2730,31 @@ function initUnifiedRunner() {
           await runComposedStages({
             workloadSlug,
             iterations,
-            statusEl,
+            statusEl: statusProxy,
             reportingEl,
             primaryStats: { jsStats: lastJsStats, wasmStats: lastWasmStats },
           });
         } catch (composedErr) {
-          statusEl.textContent = `Additional stages error: ${
-            composedErr instanceof Error ? composedErr.message : String(composedErr)
-          }`;
+          setLiveStatus(
+            `Additional stages error: ${
+              composedErr instanceof Error ? composedErr.message : String(composedErr)
+            }`,
+          );
           // The composed-stage failure must not be masked by a success banner.
           throw composedErr;
         }
       }
+      const totalElapsed = formatElapsedClock(performance.now() - runStartedAt);
       statusEl.textContent = chosenTarget.startsWith("ml:")
-        ? "Benchmark suite complete."
-        : "Full benchmark suite complete.";
+        ? `Benchmark suite complete (${totalElapsed}).`
+        : `Full benchmark suite complete (${totalElapsed}).`;
     } catch (err) {
       statusEl.textContent = `Error: ${err.message || String(err)}`;
     } finally {
+      if (statusTimerId) {
+        clearInterval(statusTimerId);
+        statusTimerId = null;
+      }
       activeRun = false;
       startBtn.disabled = false;
       if (targetSelect) targetSelect.disabled = false;

@@ -47,6 +47,113 @@ function formatDigestHtml(digest) {
   return `<code title="Verified output digest: ${escHtml(full)}">${escHtml(short)}</code>`;
 }
 
+function formatElapsedClock(ms) {
+  const totalSec = Math.max(0, ms / 1000);
+  if (totalSec < 60) return `${totalSec.toFixed(1)}s`;
+  const mins = Math.floor(totalSec / 60);
+  const secs = Math.floor(totalSec % 60);
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function createBatchProgressController({ total, label, iterations }) {
+  const progressWrap = document.getElementById("pg-progress-wrap");
+  const progressBar = document.getElementById("pg-progress-bar");
+  const progressText = document.getElementById("pg-progress-text");
+  const progressTimer = document.getElementById("pg-progress-timer");
+  const progressDetail = document.getElementById("pg-progress-detail");
+  const stopBtn = document.getElementById("pg-stop-batch");
+
+  const suiteStart = performance.now();
+  let itemStart = suiteStart;
+  let completed = 0;
+  let currentSubFraction = 0;
+  let cancelled = false;
+  let active = true;
+
+  if (progressWrap) progressWrap.hidden = false;
+  if (progressBar) progressBar.style.width = "0%";
+  if (progressDetail) progressDetail.textContent = "Starting…";
+
+  const onStopClick = () => {
+    cancelled = true;
+    if (stopBtn) {
+      stopBtn.disabled = true;
+      stopBtn.textContent = "Stopping…";
+    }
+    if (progressDetail) {
+      progressDetail.textContent = "Stopping after current step…";
+    }
+  };
+  if (stopBtn) {
+    stopBtn.hidden = false;
+    stopBtn.disabled = false;
+    stopBtn.textContent = "Stop";
+    stopBtn.addEventListener("click", onStopClick);
+  }
+
+  const renderTimer = () => {
+    if (!active || !progressTimer) return;
+    const now = performance.now();
+    progressTimer.textContent = `Elapsed ${formatElapsedClock(now - suiteStart)} · Current ${
+      formatElapsedClock(now - itemStart)
+    }`;
+  };
+  const renderBar = () => {
+    if (!progressBar || total <= 0) return;
+    const frac = Math.min(1, Math.max(0, (completed + currentSubFraction) / total));
+    progressBar.style.width = `${(frac * 100).toFixed(1)}%`;
+  };
+
+  renderTimer();
+  const timerId = setInterval(renderTimer, 200);
+
+  return {
+    isCancelled: () => cancelled,
+    elapsedText: () => formatElapsedClock(performance.now() - suiteStart),
+    startItem(index, title) {
+      itemStart = performance.now();
+      currentSubFraction = 0;
+      if (progressText) {
+        progressText.textContent = `${label} ${index} of ${total}: ${title} (${iterations}× loop)`;
+      }
+      if (progressDetail) {
+        progressDetail.textContent = "Starting worker…";
+      }
+      renderBar();
+      renderTimer();
+    },
+    updateStage({ detail, fraction }) {
+      if (typeof fraction === "number" && Number.isFinite(fraction)) {
+        currentSubFraction = Math.max(currentSubFraction, Math.min(0.98, fraction));
+      }
+      if (detail && progressDetail) {
+        progressDetail.textContent = detail;
+      }
+      renderBar();
+      renderTimer();
+    },
+    completeItem(doneCount) {
+      completed = doneCount;
+      currentSubFraction = 0;
+      renderBar();
+      renderTimer();
+    },
+    finish(summaryMessage, detailMessage = "") {
+      active = false;
+      clearInterval(timerId);
+      if (stopBtn) {
+        stopBtn.removeEventListener("click", onStopClick);
+        stopBtn.hidden = true;
+      }
+      if (progressText) progressText.textContent = summaryMessage;
+      if (progressTimer) {
+        progressTimer.textContent = `Total ${formatElapsedClock(performance.now() - suiteStart)}`;
+      }
+      if (progressDetail) progressDetail.textContent = detailMessage;
+    },
+  };
+}
+
 // Every workload card with a multi-language comparison lane: slug -> manifest.
 // Cards absent from this map have no multilang core (vendored/platform/meta).
 const MULTILANG_MANIFESTS = {
@@ -1334,34 +1441,51 @@ function ensureOverviewShell(container) {
       overviewState.dataSource = "live";
       const iterSelect = document.getElementById("pg-iterations");
       const iterations = Number(iterSelect ? iterSelect.value : 30);
-      runFilteredBtn.disabled = true;
-      const progressWrap = document.getElementById("pg-progress-wrap");
-      const progressBar = document.getElementById("pg-progress-bar");
-      const progressText = document.getElementById("pg-progress-text");
-      if (progressWrap) progressWrap.hidden = false;
-
       const runnable = latestOverviewList.filter((w) => !w.manual);
+      if (runnable.length === 0) return;
+
+      const batchBtns = [
+        runFilteredBtn,
+        document.getElementById("pg-run-tour"),
+        document.getElementById("pg-run-all"),
+        document.getElementById("ov-run-tour"),
+      ].filter(Boolean);
+      batchBtns.forEach((b) => {
+        b.disabled = true;
+      });
+
+      const progress = createBatchProgressController({
+        total: runnable.length,
+        label: "Running filtered",
+        iterations,
+      });
       let completed = 0;
-      for (const item of runnable) {
-        if (progressText) {
-          progressText.textContent = `Running ${
-            completed + 1
-          } of ${runnable.length}: ${item.title}...`;
+      try {
+        for (const item of runnable) {
+          if (progress.isCancelled()) break;
+          progress.startItem(completed + 1, item.title);
+          const cfg = PLAYGROUND_WORKLOADS.find((w) => w.slug === item.workKey);
+          const card = document.querySelector(`.playground-card[data-slug="${item.workKey}"]`);
+          if (cfg && card) {
+            const res = await runBenchmarkForCard(cfg, card, iterations, {
+              onStage: (info) => progress.updateStage(info),
+              shouldCancel: () => progress.isCancelled(),
+            });
+            if (res.cancelled) break;
+          }
+          completed++;
+          progress.completeItem(completed);
         }
-        const cfg = PLAYGROUND_WORKLOADS.find((w) => w.slug === item.workKey);
-        const card = document.querySelector(`.playground-card[data-slug="${item.workKey}"]`);
-        if (cfg && card) {
-          await runBenchmarkForCard(cfg, card, iterations);
-        }
-        completed++;
-        if (progressBar) {
-          progressBar.style.width = `${Math.round((completed / runnable.length) * 100)}%`;
-        }
+        progress.finish(
+          progress.isCancelled()
+            ? `Filtered run stopped after ${completed}/${runnable.length} workloads (${progress.elapsedText()}).`
+            : `Filtered run complete: ${completed}/${runnable.length} workloads measured in ${progress.elapsedText()}.`,
+        );
+      } finally {
+        batchBtns.forEach((b) => {
+          b.disabled = false;
+        });
       }
-      if (progressText) {
-        progressText.textContent = `Filtered run complete: ${runnable.length} workloads executed.`;
-      }
-      runFilteredBtn.disabled = false;
     });
   }
 
@@ -2127,7 +2251,12 @@ function isTrackBVariant(label, track) {
     l.includes("reassociated") || l.includes("i/k/j") || l.includes("tiled");
 }
 
-async function runBenchmarkForCard(config, cardEl, iterations = 30) {
+async function runBenchmarkForCard(
+  config,
+  cardEl,
+  iterations = 30,
+  { onStage = null, shouldCancel = () => false } = {},
+) {
   const statusEl = cardEl.querySelector(".playground-status");
   const metricsEl = cardEl.querySelector(".playground-metrics");
 
@@ -2139,40 +2268,115 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
     return { ["slug"]: config.slug, title: config.title, passed: true, skipped: true };
   }
 
-  statusEl.textContent = "Running JS: starting...";
+  const mlManifest = MULTILANG_MANIFESTS[config.slug];
+  const totalStages = mlManifest ? 3 : 2;
+  const cardStart = performance.now();
+  let currentStageText = "Worker JS: starting…";
+
+  const renderCardStatus = () => {
+    statusEl.textContent = `${currentStageText} · ${
+      formatElapsedClock(performance.now() - cardStart)
+    }`;
+  };
+  const emitStage = (cardText, detailText, fraction) => {
+    currentStageText = cardText;
+    renderCardStatus();
+    if (typeof onStage === "function") {
+      onStage({ detail: detailText, fraction });
+    }
+  };
+
   statusEl.className = "playground-status running";
+  renderCardStatus();
+  const cardTimerId = setInterval(renderCardStatus, 200);
 
   try {
     let jsStats;
     let wasmStats;
-    const report = (label) => ({ iteration, total }) => {
-      statusEl.textContent = `Running ${label}: iteration ${iteration}/${total}...`;
+    const report = (label, stageIdx, baseFrac, spanFrac) => ({ phase, iteration, total }) => {
+      let stepLabel;
+      let stepFrac;
+      if (phase === "first-use") {
+        stepLabel = "cold first run";
+        stepFrac = 0.08;
+      } else if (phase === "warmup") {
+        stepLabel = `warm-up ${iteration}/${total}`;
+        stepFrac = 0.1 + 0.15 * (iteration / Math.max(1, total));
+      } else {
+        stepLabel = `iter ${iteration}/${total}`;
+        stepFrac = 0.25 + 0.75 * (iteration / Math.max(1, total));
+      }
+      emitStage(
+        `${label}: ${stepLabel}`,
+        `Stage ${stageIdx}/${totalStages} · ${label}: ${stepLabel}`,
+        baseFrac + spanFrac * stepFrac,
+      );
     };
+    const jsSpan = mlManifest ? 0.30 : 0.48;
+    const wasmBase = mlManifest ? 0.30 : 0.50;
+    const wasmSpan = mlManifest ? 0.30 : 0.48;
+
+    if (shouldCancel()) throw new Error("cancelled");
     if (config.slug === "dom-virtualized-grid-v1") {
       try {
-        jsStats = await executeWorkerLoop(config.slug, "javascript", iterations, report("JS"));
-        wasmStats = await executeWorkerLoop(config.slug, "wasm", iterations, report("Wasm"));
-      } catch {
-        jsStats = await executeWorkerLoop(config.slug, "javascript", iterations, report("JS"));
-        wasmStats = await executeWorkerLoop(config.slug, "wasm", iterations, report("Wasm"));
+        jsStats = await executeWorkerLoop(
+          config.slug,
+          "javascript",
+          iterations,
+          report("Worker JS", 1, 0, jsSpan),
+        );
+        if (shouldCancel()) throw new Error("cancelled");
+        wasmStats = await executeWorkerLoop(
+          config.slug,
+          "wasm",
+          iterations,
+          report("Worker Wasm", 2, wasmBase, wasmSpan),
+        );
+      } catch (err) {
+        if (err?.message === "cancelled") throw err;
+        jsStats = await executeWorkerLoop(
+          config.slug,
+          "javascript",
+          iterations,
+          report("Worker JS", 1, 0, jsSpan),
+        );
+        if (shouldCancel()) throw new Error("cancelled");
+        wasmStats = await executeWorkerLoop(
+          config.slug,
+          "wasm",
+          iterations,
+          report("Worker Wasm", 2, wasmBase, wasmSpan),
+        );
       }
     } else {
-      jsStats = await executeWorkerLoop(config.slug, "javascript", iterations, report("JS"));
-      wasmStats = await executeWorkerLoop(config.slug, "wasm", iterations, report("Wasm"));
+      jsStats = await executeWorkerLoop(
+        config.slug,
+        "javascript",
+        iterations,
+        report("Worker JS", 1, 0, jsSpan),
+      );
+      if (shouldCancel()) throw new Error("cancelled");
+      wasmStats = await executeWorkerLoop(
+        config.slug,
+        "wasm",
+        iterations,
+        report("Worker Wasm", 2, wasmBase, wasmSpan),
+      );
     }
 
     // Multi-language comparison stage
-    const mlManifest = MULTILANG_MANIFESTS[config.slug];
     let mlResult = { passed: true, skipped: !mlManifest };
     let mlData = null;
     let mlBox = null;
 
     if (mlManifest) {
+      if (shouldCancel()) throw new Error("cancelled");
       const tbMeta = trackBByManifest.get(mlManifest);
       const tbCount = tbMeta?.variants?.length ?? 0;
-      statusEl.textContent = tbCount > 0
-        ? `Running Track A & ${tbCount} Track B kernels…`
-        : "Running multi-language Track A kernels…";
+      const mlStartMsg = tbCount > 0
+        ? `Track A & ${tbCount} Track B kernels…`
+        : "Track A multi-language kernels…";
+      emitStage(mlStartMsg, `Stage 3/${totalStages} · ${mlStartMsg}`, 0.62);
       try {
         mlBox = document.createElement("div");
         mlBox.className = "playground-multilang";
@@ -2184,8 +2388,13 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
         const { runMultilangComparison } = await import("/multilang-runner.js");
         mlData = await runMultilangComparison(mlManifest, {
           iterations: iterations <= 1 ? 1 : Math.min(iterations, 15),
+          shouldCancel,
           onStatus: (m) => {
-            statusEl.textContent = m;
+            const match = String(m || "").match(/\((\d+)\/(\d+)\)/);
+            const mlFrac = match
+              ? 0.64 + 0.34 * (Number(match[1]) / Math.max(1, Number(match[2])))
+              : 0.65;
+            emitStage(m, `Stage 3/${totalStages} · Kernels: ${m}`, mlFrac);
           },
           reportingEl: mlReporting,
           heading: false,
@@ -2195,6 +2404,7 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
         const mlRunner = await import("/multilang-runner.js");
         if (typeof mlRunner.clearEngineCache === "function") mlRunner.clearEngineCache();
       } catch (mlErr) {
+        if (mlErr?.message === "cancelled") throw mlErr;
         mlResult = { passed: false, skipped: false, error: mlErr.message || String(mlErr) };
       }
     }
@@ -2611,13 +2821,14 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
     metricsEl.prepend(consistencyBanner);
     metricsEl.appendChild(deepDetails);
 
+    const elapsedLabel = formatElapsedClock(performance.now() - cardStart);
     if (hasConsistencyFailure) {
       statusEl.textContent = workerDigestMismatch || mlDigestMismatch
-        ? "✕ Output mismatch"
-        : "✕ Verification failed";
+        ? `✕ Output mismatch (${elapsedLabel})`
+        : `✕ Verification failed (${elapsedLabel})`;
       statusEl.className = "playground-status failed";
     } else {
-      statusEl.textContent = "Complete";
+      statusEl.textContent = `Complete (${elapsedLabel})`;
       statusEl.className = "playground-status passed";
     }
 
@@ -2635,6 +2846,16 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
       mlResult,
     };
   } catch (err) {
+    if (err?.message === "cancelled") {
+      statusEl.textContent = "Stopped";
+      statusEl.className = "playground-status idle";
+      return {
+        ["slug"]: config.slug,
+        title: config.title,
+        passed: false,
+        cancelled: true,
+      };
+    }
     console.error(`Benchmark error [${config.slug}]:`, err);
     statusEl.textContent = "✕ Error";
     statusEl.className = "playground-status failed";
@@ -2645,15 +2866,14 @@ async function runBenchmarkForCard(config, cardEl, iterations = 30) {
       passed: false,
       error: err.message || String(err),
     };
+  } finally {
+    clearInterval(cardTimerId);
   }
 }
 
 async function runQuickTour(triggerBtn) {
   const container = document.getElementById("playground-cards");
   const iterSelect = document.getElementById("pg-iterations");
-  const progressWrap = document.getElementById("pg-progress-wrap");
-  const progressBar = document.getElementById("pg-progress-bar");
-  const progressText = document.getElementById("pg-progress-text");
   if (!container) return;
 
   const iterations = Number(iterSelect ? iterSelect.value : 10);
@@ -2661,50 +2881,64 @@ async function runQuickTour(triggerBtn) {
     triggerBtn,
     document.getElementById("pg-run-tour"),
     document.getElementById("pg-run-all"),
+    document.getElementById("ov-run-tour"),
+    document.getElementById("ov-run-filtered"),
   ].filter(Boolean);
   tourBtns.forEach((b) => {
     b.disabled = true;
   });
-  if (progressWrap) progressWrap.hidden = false;
 
   const tourConfigs = QUICK_TOUR_SLUGS
     .map((slug) => PLAYGROUND_WORKLOADS.find((w) => w.slug === slug))
     .filter(Boolean);
 
+  const progress = createBatchProgressController({
+    total: tourConfigs.length,
+    label: "Quick Tour",
+    iterations,
+  });
+
   let completed = 0;
   let passedCount = 0;
-  for (const cfg of tourConfigs) {
-    if (progressText) {
-      progressText.textContent = `Quick Tour (${
-        completed + 1
-      }/${tourConfigs.length}): ${cfg.title} (${iterations}× loop)...`;
+  try {
+    for (const cfg of tourConfigs) {
+      if (progress.isCancelled()) break;
+      progress.startItem(completed + 1, cfg.title);
+      const card = container.querySelector(`[data-slug="${cfg.slug}"]`);
+      if (card) {
+        const res = await runBenchmarkForCard(cfg, card, iterations, {
+          onStage: (info) => progress.updateStage(info),
+          shouldCancel: () => progress.isCancelled(),
+        });
+        if (res.cancelled) break;
+        if (res.passed && res.mlResult?.passed !== false) passedCount++;
+      }
+      completed++;
+      progress.completeItem(completed);
     }
-    const card = container.querySelector(`[data-slug="${cfg.slug}"]`);
-    if (card) {
-      const res = await runBenchmarkForCard(cfg, card, iterations);
-      if (res.passed && res.mlResult?.passed !== false) passedCount++;
-    }
-    completed++;
-    if (progressBar) {
-      progressBar.style.width = `${Math.round((completed / tourConfigs.length) * 100)}%`;
-    }
-  }
 
-  overviewState.archetype = "all";
-  overviewState.category = "all";
-  renderHolisticOverview();
+    overviewState.archetype = "all";
+    overviewState.category = "all";
+    renderHolisticOverview();
 
-  if (progressText) {
-    progressText.textContent =
-      `Quick Tour complete: ${passedCount}/${tourConfigs.length} workloads measured across ${iterations} iterations. Scroll down to view the updated charts and table.`;
+    progress.finish(
+      progress.isCancelled()
+        ? `Quick Tour stopped after ${completed}/${tourConfigs.length} workloads (${progress.elapsedText()}).`
+        : `Quick Tour complete: ${passedCount}/${tourConfigs.length} workloads measured across ${iterations} iterations in ${progress.elapsedText()}.`,
+      progress.isCancelled() ? "" : "Scroll down to inspect the updated charts and table.",
+    );
+
+    if (!progress.isCancelled()) {
+      const overviewEl = document.getElementById("playground-overview");
+      if (overviewEl) {
+        overviewEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  } finally {
+    tourBtns.forEach((b) => {
+      b.disabled = false;
+    });
   }
-  const overviewEl = document.getElementById("playground-overview");
-  if (overviewEl) {
-    overviewEl.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-  tourBtns.forEach((b) => {
-    b.disabled = false;
-  });
 }
 
 function initPlaygroundUI() {
@@ -2712,9 +2946,6 @@ function initPlaygroundUI() {
   const runTourBtn = document.getElementById("pg-run-tour");
   const runAllBtn = document.getElementById("pg-run-all");
   const iterSelect = document.getElementById("pg-iterations");
-  const progressWrap = document.getElementById("pg-progress-wrap");
-  const progressBar = document.getElementById("pg-progress-bar");
-  const progressText = document.getElementById("pg-progress-text");
 
   if (!container) return;
 
@@ -2795,40 +3026,54 @@ function initPlaygroundUI() {
   if (runAllBtn) {
     runAllBtn.addEventListener("click", async () => {
       const iterations = Number(iterSelect ? iterSelect.value : 30);
-      runAllBtn.disabled = true;
-      if (progressWrap) progressWrap.hidden = false;
+      const batchBtns = [
+        runAllBtn,
+        runTourBtn,
+        document.getElementById("ov-run-tour"),
+        document.getElementById("ov-run-filtered"),
+      ].filter(Boolean);
+      batchBtns.forEach((b) => {
+        b.disabled = true;
+      });
+
+      const progress = createBatchProgressController({
+        total: PLAYGROUND_WORKLOADS.length,
+        label: "Running benchmark",
+        iterations,
+      });
 
       let completed = 0;
       let passedCount = 0;
       let skippedCount = 0;
-      const resultsSummary = [];
 
-      for (const config of PLAYGROUND_WORKLOADS) {
-        if (progressText) {
-          progressText.textContent = `Running benchmark ${
-            completed + 1
-          } of ${PLAYGROUND_WORKLOADS.length}: ${config.title} (${iterations}× loop)...`;
+      try {
+        for (const config of PLAYGROUND_WORKLOADS) {
+          if (progress.isCancelled()) break;
+          progress.startItem(completed + 1, config.title);
+          const card = container.querySelector(`[data-slug="${config.slug}"]`);
+          const res = await runBenchmarkForCard(config, card, iterations, {
+            onStage: (info) => progress.updateStage(info),
+            shouldCancel: () => progress.isCancelled(),
+          });
+          if (res.cancelled) break;
+
+          if (res.skipped) skippedCount++;
+          else if (res.passed && res.mlResult?.passed !== false) passedCount++;
+          completed++;
+          progress.completeItem(completed);
         }
-        const card = container.querySelector(`[data-slug="${config.slug}"]`);
-        const res = await runBenchmarkForCard(config, card, iterations);
 
-        resultsSummary.push(res);
-        if (res.skipped) skippedCount++;
-        else if (res.passed && res.mlResult?.passed !== false) passedCount++;
-        completed++;
-
-        if (progressBar) {
-          const pct = Math.round((completed / PLAYGROUND_WORKLOADS.length) * 100);
-          progressBar.style.width = `${pct}%`;
-        }
+        progress.finish(
+          progress.isCancelled()
+            ? `Benchmark suite stopped after ${completed} / ${PLAYGROUND_WORKLOADS.length} workloads (${passedCount} passed, ${progress.elapsedText()}).`
+            : `Full Benchmark Suite Complete: ${passedCount} / ${PLAYGROUND_WORKLOADS.length} workloads executed across ${iterations} iterations in ${progress.elapsedText()}` +
+              (skippedCount > 0 ? ` (${skippedCount} manual-only demo skipped)` : "") + ".",
+        );
+      } finally {
+        batchBtns.forEach((b) => {
+          b.disabled = false;
+        });
       }
-
-      if (progressText) {
-        progressText.textContent =
-          `Full Benchmark Suite Complete: ${passedCount} / ${PLAYGROUND_WORKLOADS.length} workloads executed across ${iterations} iterations` +
-          (skippedCount > 0 ? ` (${skippedCount} manual-only demo skipped)` : "") + "!";
-      }
-      runAllBtn.disabled = false;
     });
   }
 

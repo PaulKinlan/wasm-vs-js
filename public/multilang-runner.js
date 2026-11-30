@@ -8730,7 +8730,9 @@ const WARMUP_MAX_RUNS = 50;
 const WARMUP_MIN_RUNS = 3;
 const WARMUP_BUDGET_MS = 400;
 
-async function benchmarkOne(fn, iterations) {
+const yieldToPaint = () => new Promise((r) => setTimeout(r, 0));
+
+async function benchmarkOne(fn, iterations, onIter = null) {
   // 1st run (cold): the first invocation on the freshly-instantiated engine,
   // matching the primary runner's cold-start column.
   let t0 = performance.now();
@@ -8780,7 +8782,15 @@ async function benchmarkOne(fn, iterations) {
     } else {
       for (let r = 0; r < batchReps; r++) fn();
     }
-    samples.push((performance.now() - t0) / batchReps);
+    const sampleElapsed = performance.now() - t0;
+    samples.push(sampleElapsed / batchReps);
+    // For heavy kernels (>= 40ms/sample, e.g. WasmGC or path tracer), yield
+    // strictly outside the timed window so progress indicators and elapsed
+    // clocks keep repainting instead of freezing the tab.
+    if (sampleElapsed >= 40 && i + 1 < iterations) {
+      if (typeof onIter === "function") onIter(i + 1, iterations);
+      await yieldToPaint();
+    }
   }
   const sorted = [...samples].sort((a, b) => a - b);
   const p25 = sorted[Math.floor(sorted.length * 0.25)] ?? sorted[0] ?? 0;
@@ -8929,6 +8939,7 @@ export async function runWorkload(
   iterations,
   onProgress,
   engineFilter = null,
+  shouldCancel = () => false,
 ) {
   const mods = await loadEngines(manifest);
   const adapter = KERNEL_ADAPTERS[manifest.workloadId];
@@ -8936,14 +8947,21 @@ export async function runWorkload(
     throw new Error(`no adapter for ${manifest.workloadId}/${kernel}`);
   }
   const callables = await adapter.build(mods);
+  const runnableEngines = manifest.engines.filter((engine) =>
+    (!engineFilter || engine.key === engineFilter) && Boolean(callables[engine.key]?.[kernel])
+  );
   const results = [];
-  for (const engine of manifest.engines) {
-    if (engineFilter && engine.key !== engineFilter) continue; // target the one engine
-    const fn = callables[engine.key]?.[kernel];
-    if (!fn) continue; // engine not applicable to this kernel (e.g. WAT sum-only)
+  for (let idx = 0; idx < runnableEngines.length; idx++) {
+    if (shouldCancel()) throw new Error("cancelled");
+    const engine = runnableEngines[idx];
+    const fn = callables[engine.key][kernel];
     const trackTag = (engine.track ?? "A") === "B" ? "Track B" : "Track A";
-    onProgress(`${trackTag} · ${engine.label}: ${kernel}...`);
-    const stats = await benchmarkOne(fn, iterations);
+    const enginePrefix = `${trackTag} (${idx + 1}/${runnableEngines.length}) · ${engine.label}`;
+    onProgress(`${enginePrefix}: ${kernel}…`);
+    await yieldToPaint();
+    const stats = await benchmarkOne(fn, iterations, (doneIter, totalIter) => {
+      onProgress(`${enginePrefix}: iter ${doneIter}/${totalIter}…`);
+    });
     const resolvedSource = resolveEngineSource(manifest, engine, kernel);
     const kInst = mods.engines[engine.key]?.instances?.[kernel];
     const wasmBytes = kInst?.bytes?.byteLength ?? mods.engines[engine.key]?.bytes?.byteLength ?? 0;
@@ -9986,6 +10004,8 @@ export async function runMultilangComparison(manifestPath, {
     loadAutoResearchLog(),
   ]);
   manifest._path = manifestPath;
+  onStatus(`Loading & compiling ${manifest.engines?.length ?? ""} Track A & Track B engines…`);
+  await yieldToPaint();
   await loadEngines(manifest);
   const results = {};
   const adapterKernels = KERNEL_ADAPTERS[manifest.workloadId].kernels;
@@ -9995,7 +10015,14 @@ export async function runMultilangComparison(manifestPath, {
   for (const kernel of kernelsToRun) {
     if (shouldCancel()) throw new Error("cancelled");
     onStatus(`Running ${kernel} Track A & Track B (${iterations}× loop)...`);
-    results[kernel] = await runWorkload(manifest, kernel, iterations, onStatus, engineFilter);
+    results[kernel] = await runWorkload(
+      manifest,
+      kernel,
+      iterations,
+      onStatus,
+      engineFilter,
+      shouldCancel,
+    );
     if (shouldCancel()) throw new Error("cancelled");
   }
   if (reportingEl) {

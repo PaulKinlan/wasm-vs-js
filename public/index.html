@@ -135,7 +135,14 @@
           <div class="progress-bar-bg">
             <div id="pg-progress-bar" class="progress-bar-fill"></div>
           </div>
-          <p id="pg-progress-text" role="status" aria-live="polite">Preparing benchmarks...</p>
+          <div class="progress-meta">
+            <p id="pg-progress-text" role="status" aria-live="polite">Preparing benchmarks...</p>
+            <div class="progress-controls">
+              <span id="pg-progress-timer" class="progress-timer" aria-live="off"></span>
+              <button type="button" id="pg-stop-batch" class="btn-pg-stop" hidden>Stop</button>
+            </div>
+          </div>
+          <p id="pg-progress-detail" class="progress-detail muted" aria-live="off"></p>
         </div>
 
         <div id="playground-overview" class="holistic-overview"

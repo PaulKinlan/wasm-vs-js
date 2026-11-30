@@ -844,6 +844,10 @@ html.js .js-only[hidden] {
 .batch-progress-wrap {
   width: 100%;
   margin-top: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
 }
 .progress-bar-bg {
   width: 100%;
@@ -858,6 +862,48 @@ html.js .js-only[hidden] {
   width: 0%;
   background: var(--accent);
   transition: width 0.2s ease;
+}
+.progress-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+.progress-meta p {
+  margin: 0;
+  font-weight: 600;
+}
+.progress-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.progress-timer {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.progress-detail {
+  margin: 0.25rem 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.btn-pg-stop {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  min-height: 1.75rem;
+  border: 1px solid var(--warning);
+  color: var(--warning);
+  border-radius: 3px;
+  background: transparent;
+}
+.btn-pg-stop:hover:not(:disabled) {
+  background: var(--error-bg);
 }
 .benchmark-card-grid {
   display: grid;
