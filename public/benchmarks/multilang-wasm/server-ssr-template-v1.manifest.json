@@ -74,6 +74,16 @@
         "ssr_render": "server_ssr_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript pre-encoded templates + byte LUTs (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces per-field DataView and TextEncoder/TextDecoder allocations with pre-encoded static template byte slices, reusable 4 MiB output scratch, inline RFC 3629 fatal UTF-8 validation, 256-entry HTML/attribute/URL escape LUTs, and allocation-free 2-digit LUT decimal/date/price formatting. Verified bit-identical 426,192-byte output (FNV-1a 0x7c5fa247) and all 10 counters; measured 10.43x in Node 25 (3.9989 ms -> 0.3833 ms).",
+      "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_opt.js"
     }
   ]
 }

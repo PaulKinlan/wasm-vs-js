@@ -275,7 +275,7 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     }
   });
 
-  it("public/data/track-b.v1.json matches all 53 manifests with 68 validated Track B variants and side-by-side Track A/B source links", async () => {
+  it("public/data/track-b.v1.json matches all 53 manifests with validated Track B variants and side-by-side Track A/B source links", async () => {
     const { buildRegistry } = await import("../scripts/build-track-b-registry.mjs");
     const built = buildRegistry();
     const committed = JSON.parse(
@@ -283,9 +283,14 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     );
     expect(committed).toEqual(built);
     expect(committed.summary.workloads).toBe(53);
-    expect(committed.summary.workloadsWithVariants).toBe(24);
-    expect(committed.summary.variantRows).toBe(68);
+    expect(committed.summary.workloadsWithVariants).toBe(52);
+    expect(committed.summary.variantRows).toBe(114);
     expect(committed.summary.workloadsWithoutRoute).toBe(0);
+
+    const staticManifest = JSON.parse(
+      readFileSync(join(REPO_ROOT, "worker/static-routes.manifest.json"), "utf8"),
+    );
+    const routeSet = new Set(staticManifest.routes.map((r: [string, string, string]) => r[0]));
 
     for (const w of committed.workloads) {
       for (const v of w.variants) {
@@ -295,6 +300,11 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
         expect(typeof v.baselineGithubUrl, `${w.workloadId}/${v.key} baselineGithubUrl`).toBe(
           "string",
         );
+        if (v.key === "js-opt" && v.source.startsWith("/benchmarks/multilang-wasm/")) {
+          expect(routeSet.has(v.source), `${v.source} must be in static-routes.manifest.json`).toBe(
+            true,
+          );
+        }
       }
     }
 
@@ -345,6 +355,15 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(html).toContain("fir.c");
     expect(html).toContain("/benchmarks/track-b/");
     expect(html).toContain("vs C / Wasm");
+
+    const emptyHtml = trackBComparisonHtml({
+      trackARows: [],
+      trackBRows: [],
+      iterations: 5,
+      showEmptyNotice: true,
+    });
+    expect(emptyHtml).toContain("Track B: none for this workload");
+    expect(emptyHtml).toContain("/benchmarks/track-b/");
   });
 
   it("groupedBarChartSvg supports mixed 2-bar and 3-bar JS/Track A/Track B series and styles prevent SHA-256 overflow", async () => {
@@ -457,6 +476,7 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(indexHtml).toContain("Track A: Default LLM / First-Pass Output");
     expect(indexHtml).toContain("Track B: Target-Optimized (Wasm &amp; JS)");
     expect(indexHtml).toContain("js-opt");
+    expect(indexHtml).not.toContain("Four things that decide JS vs Wasm speed");
 
     const pg = readFileSync(join(REPO_ROOT, "public/playground.js"), "utf8");
     expect(pg).toContain("medianTrackBVsJs");

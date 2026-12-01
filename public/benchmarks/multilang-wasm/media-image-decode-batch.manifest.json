@@ -47,6 +47,16 @@
         "image_decode_batch": "image_decode_batch_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.rs"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript LUT-inflate + slicing CRC + butterfly IDCT (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Accelerates all 3 codecs in pure JS: slicing-by-4 CRC-32, 9-bit table-driven Fixed-Huffman DEFLATE + 5-bit reversed distance LUT + inline bit-buffer refill (eliminating per-bit closure calls), 4x-unrolled Adler-32, and branch-split PNG scanline unfiltering; packed Uint32Array(64) QOI cache + Uint32 pixel stores + fast run fill; even/odd butterfly Q12 8x8 IDCT (22 muls/line vs 64) with row-sparsity skipping + packed RGBA32 YCbCr output; and 4x-unrolled Uint32Array FNV-1a hashing. Bit-identical RGBA digest (0x2a729c6a, 25 images, 230,400 px). Measured 1.83x over JS Track A in Node v25.3.0 (5.5537 ms -> 3.0402 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_opt.js"
     }
   ]
 }

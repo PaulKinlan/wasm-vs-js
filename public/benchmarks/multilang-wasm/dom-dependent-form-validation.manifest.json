@@ -74,6 +74,16 @@
         "form_validate_trace": "form_validate_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript flat byte buffers + incremental rules (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces dynamic formState/errors objects, V8-deoptimizing `delete errors.*`, per-step regex email tests, and double parseInt() calls with scalar/flat Uint8Array field buffers, zero-allocation ASCII rule validators, bitmask error tracking, and incremental dirty-rule updates (providing both formValidateTraceOpt matching the Wasm trace scope and drop-in runFormValidationOpt). Bit-identical (totalErrors=449, activeErrorCount=1, totalValidations=240). Measured 9.75x over Track A JS in Node 25 for formValidateTraceOpt (0.0490 ms -> 0.0050 ms) and 1.96x for runFormValidationOpt(generateFormActions()) (0.0490 ms -> 0.0250 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_opt.js"
     }
   ]
 }

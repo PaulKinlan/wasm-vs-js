@@ -88,6 +88,16 @@
       "baseline": "c",
       "equivalence": "bit-identical",
       "optimizationLog": "Rust no_std cdylib using core::arch::wasm32 f64x2 exact vertex rotation/projection, precomputed per-vertex RGBA shading, upfront bulk memory.fill + dirty-bbox SIMD128 depthbuf resets, fused single-pass triangle culling + incremental 32-bit edge stepping with branchless sign-bit tests and i32x4 SIMD spans. Attached to Track A C baseline (no Track A Rust engine in this manifest). Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 3.49x over C Track A in Node 25 (12.219 ms -> 3.506 ms, arm64 macOS)."
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript precomputed RGBA32 + incremental edges (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes frame-invariant per-vertex shaded packed RGBA32 colors and SoA positions once, fuses backface culling + picking + rasterization into a single triangle pass, writes RGBA32 words directly into a reusable output workspace with dirty-bbox framebuffer/depthBuffer resets (eliminating per-frame 36 KiB clear+copy), uses exact 2^-20 rotation scaling, and steps incremental 32-bit edge functions with branchless sign-bit tests (((e0-1)&(e1-1)&(e2-1))<0). Bit-identical across all 22,137,712 output bytes (raw 0x8e3fe225, normalized 0xa594d4dd). Measured 2.52x over JS Track A in Node v25.3.0 (14.1645 ms -> 5.6264 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.js"
     }
   ]
 }

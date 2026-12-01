@@ -84,6 +84,16 @@
       "glue": "gc_document_kernel_dart.mjs",
       "source": "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.dart",
       "representation": "managed object graph on the WasmGC heap (3,590 node allocations, 3,333 dropped) — the linear-memory kernels use non-allocating slot arrays. Same parse, same edits, same traversal, bit-identical counters and digest."
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript flat slot arena + ASCII scanner (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces split(\"\\n\"), O(N^2) lines.shift(), per-field regex parseInt32, per-label TextDecoder/Uint8Array decoding, Map<id, {children:[]}> object graph, and Array.splice/indexOf with a single-pass zero-allocation ASCII scanner and reusable flat Int32Array/Uint32Array/Uint16Array doubly-linked slot arena with O(1) head/tail child insertion, lazy surviving-node label decoding, and direct FNV-1a traversal. Bit-identical (0x6acfb345, all 7 counters [3334, 3333, 3333, 257, 6922, 6666, 10255], and exact 7,775-byte canonical string matching reference.json). Measured 26.09x over Track A JS in Node 25 for gcDocumentEditTraceOpt (5.5195 ms -> 0.2116 ms) and 8.67x for full-canonical executeFixtureOpt (5.5195 ms -> 0.6364 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_opt.js"
     }
   ]
 }

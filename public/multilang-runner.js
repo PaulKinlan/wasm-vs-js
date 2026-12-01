@@ -406,8 +406,17 @@ export const KERNEL_ADAPTERS = {
       const callables = {
         js: { kws_run: runKwsJs300 },
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { createKwsOptState, runKwsOpt } = await import(
+          "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.js"
+        );
+        const kwsOptState = createKwsOptState(C);
+        callables["js-opt"] = { kws_run: () => runKwsOpt(pcm, kwsOptState) };
+      }
 
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js")) {
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.kws_run.instance;
         callables[key] = {
           kws_run: () => {
@@ -452,7 +461,7 @@ export const KERNEL_ADAPTERS = {
   },
   "archive.zip-workspace.v1": {
     kernels: ["zip_build"],
-    build(mods) {
+    async build(mods) {
       const RES_OFFSET = 3145728;
       const callables = {
         js: {
@@ -480,7 +489,30 @@ export const KERNEL_ADAPTERS = {
           },
         },
       };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const {
+          createZipOptWorkspace,
+          runJavaScriptOpt,
+          fnv1a32Opt,
+          BOUNDED_ENTRY_COUNT,
+        } = await import("/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_opt.js");
+        const zipWs = createZipOptWorkspace(BOUNDED_ENTRY_COUNT);
+        callables["js-opt"] = {
+          zip_build: () => {
+            const res = runJavaScriptOpt(BOUNDED_ENTRY_COUNT, zipWs);
+            const arcFnv = fnv1a32Opt(res.archive);
+            const extFnv = fnv1a32Opt(res.extracted);
+            if (arcFnv !== 0xe0265a32 || extFnv !== 0x3e7ffce3) {
+              throw new Error(
+                `archive js-opt FNV drift: ${arcFnv.toString(16)}/${extFnv.toString(16)}`,
+              );
+            }
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.zip_build.instance;
         callables[key] = {
           zip_build: () => {
@@ -580,6 +612,22 @@ export const KERNEL_ADAPTERS = {
         checkCounters("js", counterNames.map((name) => result.counters[name]));
         return fnv1aBytes(result.framebuffer);
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { renderPathTracerOpt, createPathTracerOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.js"
+        );
+        const ws = createPathTracerOptWorkspace(W, H);
+        callables["js-opt"] = {
+          render: () => {
+            renderPathTracerOpt(W, H, SPP, ws);
+          },
+        };
+        probes["js-opt"] = () => {
+          const result = renderPathTracerOpt(W, H, SPP, ws);
+          checkCounters("js-opt", counterNames.map((name) => result.counters[name]));
+          return fnv1aBytes(result.framebuffer);
+        };
+      }
       const pathFb = new Uint8Array(W * H * 4);
       const pathCt = new Int32Array(9);
       callables.dart = {
@@ -780,13 +828,31 @@ export const KERNEL_ADAPTERS = {
           return d;
         },
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runRigidBodyOpt, createRigidBodyOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.js"
+        );
+        const ws = createRigidBodyOptWorkspace(BODIES, CFG.joints, Math.ceil(STEPS / EVERY));
+        callables["js-opt"] = {
+          rigid_engine: () => {
+            const result = runRigidBodyOpt(
+              bytes,
+              { timesteps: STEPS, checkpointEvery: EVERY },
+              ws,
+            );
+            const d = digest(result.checkpoints);
+            if (d !== oracleDigest) throw new Error("rigid js-opt output mismatch vs oracle");
+            return d;
+          },
+        };
+      }
       return callables;
     },
   },
 
   "document.pdf-viewer.v1": {
     kernels: ["pdf_parse"],
-    build(mods) {
+    async build(mods) {
       // Sync JS mirror of the frozen parser (same algorithm as pdf-engine.c).
       // `out`, when supplied, receives the results on success. The mirror
       // kept everything in a local state object and returned only an error
@@ -2140,6 +2206,23 @@ export const KERNEL_ADAPTERS = {
         if (err !== 0) throw new Error(`pdf js parse failed (${err})`);
         return parseDigest(out.counters, out.pageCount, out.hitPages);
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { pdfParseOpt } = await import(
+          "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_opt.js"
+        );
+        callables["js-opt"] = {
+          pdf_parse: () => {
+            const err = pdfParseOpt(pdfBytes());
+            if (err !== 0) throw new Error(`pdf js-opt parse failed (${err})`);
+          },
+        };
+        probes["js-opt"] = () => {
+          const out = {};
+          const err = pdfParseOpt(pdfBytes(), out);
+          if (err !== 0) throw new Error(`pdf js-opt parse failed (${err})`);
+          return parseDigest(out.counters, out.pageCount, out.hitPages);
+        };
+      }
       callables.dart = {
         pdf_parse: () => {
           const pdf = pdfBytes();
@@ -2154,7 +2237,7 @@ export const KERNEL_ADAPTERS = {
 
   "audio.fft.v1": {
     kernels: ["fft"],
-    build(mods) {
+    async build(mods) {
       const LEN = 512;
       function inputs() {
         const real = new Float32Array(LEN), imag = new Float32Array(LEN);
@@ -2211,6 +2294,22 @@ export const KERNEL_ADAPTERS = {
         jsFft(real, imag);
         return spectrumDigest(real, imag);
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { fftButterflyOptF32 } = await import(
+          "/benchmarks/multilang-wasm/fft_kernel_opt.js"
+        );
+        callables["js-opt"] = {
+          fft: () => {
+            const { real, imag } = inputs();
+            fftButterflyOptF32(real, imag, LEN);
+          },
+        };
+        probes["js-opt"] = () => {
+          const { real, imag } = inputs();
+          fftButterflyOptF32(real, imag, LEN);
+          return spectrumDigest(real, imag);
+        };
+      }
       callables.dart = {
         fft: () => {
           const { real, imag } = inputs();
@@ -2299,6 +2398,21 @@ export const KERNEL_ADAPTERS = {
         const output = runControlledCore(fixture());
         return fnv1aBytes(new Uint8Array(output.buffer, output.byteOffset, output.byteLength));
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runBracketOpt, createBracketOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_opt.js"
+        );
+        const ws = createBracketOptWorkspace();
+        callables["js-opt"] = {
+          bracket: () => {
+            runBracketOpt(fixture(), ws);
+          },
+        };
+        probes["js-opt"] = () => {
+          const output = runBracketOpt(fixture(), ws);
+          return fnv1aBytes(new Uint8Array(output.buffer, output.byteOffset, output.byteLength));
+        };
+      }
       // The manifest declares Dart and the artifact plus glue exist, but the
       // adapter never built a callable, so Dart was listed and never run.
       if (mods.engines.dart) {
@@ -2321,7 +2435,7 @@ export const KERNEL_ADAPTERS = {
   //     repairMeshJavaScript + the frozen mesh-repair.c)
   "cad.mesh-repair.v1": {
     kernels: ["mesh_repair"],
-    build(mods) {
+    async build(mods) {
       const SCALE = Math.fround(10000);
       const HEADER_WORDS = 20;
       function quantize(value) {
@@ -2578,6 +2692,25 @@ export const KERNEL_ADAPTERS = {
           return expectedFnv;
         },
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { repairMeshOpt, createMeshRepairOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js"
+        );
+        const ws = createMeshRepairOptWorkspace(4096);
+        let verifiedOpt = false;
+        callables["js-opt"] = {
+          mesh_repair: () => {
+            const out = repairMeshOpt(meshInput, ws);
+            if (!verifiedOpt) {
+              verifyWords("js-opt", out, out.length);
+              verifiedOpt = true;
+            } else if (out.length !== expectedWords.length) {
+              throw new Error(`mesh_repair js-opt length mismatch (${out.length})`);
+            }
+            return expectedFnv;
+          },
+        };
+      }
       if (mods.engines.dart) {
         const outWords = new Int32Array(Math.max(65536, expectedWords.length));
         let verifiedDart = false;
@@ -2604,7 +2737,7 @@ export const KERNEL_ADAPTERS = {
   //     category aggregates, FNV-1a filter digest; 5 queries over 10,000 rows)
   "database.olap-chart.v1": {
     kernels: ["olap"],
-    build(mods) {
+    async build(mods) {
       const ROWS = 10000, QUERIES = 5, CATEGORIES = 16, TOP = 8, ROW_WORDS = 6, QUERY_WORDS = 6;
       const HEADER_WORDS = 8, OUTPUT_WORDS_PER_QUERY = 112;
       const OUTPUT_WORDS = OUTPUT_WORDS_PER_QUERY * QUERIES;
@@ -2797,6 +2930,21 @@ export const KERNEL_ADAPTERS = {
         const { output } = runOlap(fixture);
         return fnv1aBytes(new Uint8Array(output.buffer, output.byteOffset, output.byteLength));
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { createOlapOptWorkspace, runOlapOpt } = await import(
+          "/benchmarks/multilang-wasm/database-olap-chart/olap_opt.js"
+        );
+        const ws = createOlapOptWorkspace();
+        callables["js-opt"] = {
+          olap: () => {
+            runOlapOpt(fixture, ws);
+          },
+        };
+        probes["js-opt"] = () => {
+          const { output } = runOlapOpt(fixture, createOlapOptWorkspace());
+          return fnv1aBytes(new Uint8Array(output.buffer, output.byteOffset, output.byteLength));
+        };
+      }
       callables.dart = {
         olap: () => {
           const kernels = mods.engines.dart.kernels;
@@ -3037,7 +3185,7 @@ export const KERNEL_ADAPTERS = {
   // --- audio-stft: STFT (mirrors audio-stft/workload.ts stftInto + fftRadix2)
   "audio.stft.v1": {
     kernels: ["stft"],
-    build(mods) {
+    async build(mods) {
       // Canonical dimensions: benchmarks/audio-stft/workload.ts
       // SAMPLES/FRAME_SIZE/HOP_SIZE.
       const SAMPLES = 96000, FRAME = 1024, HOP = 256;
@@ -3226,6 +3374,19 @@ export const KERNEL_ADAPTERS = {
         const spec = jsStft(signal(), window(), twiddle());
         return fnv1aBytes(new Uint8Array(spec.buffer, spec.byteOffset, spec.byteLength));
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { createStftOptWorkspace, stftOptF32 } = await import(
+          "/benchmarks/multilang-wasm/audio-stft/stft_opt.js"
+        );
+        const stftWs = createStftOptWorkspace(FRAMES, FRAME);
+        callables["js-opt"] = {
+          stft: () => stftOptF32(signal(), window(), twiddle(), FRAME, HOP, stftWs),
+        };
+        probes["js-opt"] = () => {
+          const spec = stftOptF32(signal(), window(), twiddle(), FRAME, HOP, stftWs);
+          return fnv1aBytes(new Uint8Array(spec.buffer, spec.byteOffset, spec.byteLength));
+        };
+      }
       callables.dart = {
         stft: () =>
           mods.engines.dart.kernels.stft(
@@ -3264,7 +3425,7 @@ export const KERNEL_ADAPTERS = {
   // --- multilang-wasm reference kernels: sum_u32 (1M) + fft_butterfly -------
   "multilang-wasm": {
     kernels: ["sum", "fft"],
-    build(mods) {
+    async build(mods) {
       const manifestKernels = mods.manifest.kernels ?? ["sum", "fft"];
       const wantSum = manifestKernels.includes("sum");
       const wantFft = manifestKernels.includes("fft");
@@ -3357,23 +3518,29 @@ export const KERNEL_ADAPTERS = {
         };
       }
       callables.js = jsCall;
-      if (wantSum && sumData && mods.manifest.engines.some((e) => e.key === "js-opt")) {
-        callables["js-opt"] = {
-          sum: () => {
-            let s0 = 0, s1 = 0, s2 = 0, s3 = 0;
-            const n = COUNT & ~3;
-            for (let i = 0; i < n; i += 4) {
-              s0 = (s0 + sumData[i]) >>> 0;
-              s1 = (s1 + sumData[i + 1]) >>> 0;
-              s2 = (s2 + sumData[i + 2]) >>> 0;
-              s3 = (s3 + sumData[i + 3]) >>> 0;
-            }
-            let total = (((s0 + s1) >>> 0) + ((s2 + s3) >>> 0)) >>> 0;
-            for (let i = n; i < COUNT; i++) total = (total + sumData[i]) >>> 0;
-            return total >>> 0;
-          },
-        };
-        sumProbes["js-opt"] = () => callables["js-opt"].sum() >>> 0;
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { fftButterflyOptF32, sumU32Opt } = await import(
+          "/benchmarks/multilang-wasm/fft_kernel_opt.js"
+        );
+        const optCall = {};
+        if (wantSum && sumData) {
+          optCall.sum = () => sumU32Opt(sumData);
+          sumProbes["js-opt"] = () => optCall.sum() >>> 0;
+        }
+        if (wantFft) {
+          const optR = new Float32Array(LEN);
+          const optI = new Float32Array(LEN);
+          optCall.fft = () => {
+            optR.set(fftBaseReal);
+            optI.set(fftBaseImag);
+            fftButterflyOptF32(optR, optI, LEN);
+          };
+          fftProbes["js-opt"] = () => {
+            optCall.fft();
+            return spectrumDigest(optR, optI);
+          };
+        }
+        callables["js-opt"] = optCall;
       }
       if (mods.engines.dart) {
         const dartCall = {};
@@ -3407,7 +3574,7 @@ export const KERNEL_ADAPTERS = {
   // --- text-diff-patch: Myers O(ND) diff (mirrors v2 workload.js myersDiff) ----
   "text.diff-patch.v1": {
     kernels: ["myers_diff"],
-    build(mods) {
+    async build(mods) {
       const LEN = 512, EDITS = 30;
       function inputs() {
         const base = new Uint32Array(LEN);
@@ -3608,6 +3775,20 @@ export const KERNEL_ADAPTERS = {
         const r = jsRun();
         return diffDigest(r.count, r.outOp, r.outX, r.outY, r.ed);
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { myersDiffOpt } = await import(
+          "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js"
+        );
+        const jsOptRun = () => {
+          const { base, target } = inputs();
+          return myersDiffOpt(base, target);
+        };
+        callables["js-opt"] = { myers_diff: jsOptRun };
+        probes["js-opt"] = () => {
+          const r = jsOptRun();
+          return diffDigest(r.count, r.outOp, r.outX, r.outY, r.ed);
+        };
+      }
       const dartRun = () => {
         const { base, target } = inputs();
         const { max, vstride, cap } = layout(base, target);
@@ -3646,7 +3827,7 @@ export const KERNEL_ADAPTERS = {
   // --- text-regex-log-scan: log pattern matcher (mirrors workload.js scanControlled)
   "text.regex-log-scan.v1": {
     kernels: ["scan_log"],
-    build(mods) {
+    async build(mods) {
       const RECORDS = 640, EVENT_INTERVAL = 10;
       const PREFIXES = [
         "http://",
@@ -3921,6 +4102,25 @@ export const KERNEL_ADAPTERS = {
           r.tailComparisons,
         );
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { scanLogOpt } = await import(
+          "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js"
+        );
+        const jsOptRun = () => scanLogOpt(corpus());
+        callables["js-opt"] = { scan_log: jsOptRun };
+        probes["js-opt"] = () => {
+          const r = jsOptRun();
+          return scanDigest(
+            r.count,
+            r.outId,
+            r.outStart,
+            r.outEnd,
+            r.candidateStarts,
+            r.prefixComparisons,
+            r.tailComparisons,
+          );
+        };
+      }
       const dartRun = () => {
         const bytes = corpus();
         const id = new Uint32Array(CAP), st = new Uint32Array(CAP), en = new Uint32Array(CAP);
@@ -3957,7 +4157,7 @@ export const KERNEL_ADAPTERS = {
   // --- serialization-json-telemetry: JSON telemetry parser (mirrors v1 telemetry.c)
   "serialization.json-telemetry.v1": {
     kernels: ["telemetry"],
-    build(mods) {
+    async build(mods) {
       const RECORDS = 1000;
       const ENC = new TextEncoder();
       const regions = ["ap", "eu", "na", "sa"], kinds = ["click", "purchase", "view"];
@@ -4131,6 +4331,13 @@ export const KERNEL_ADAPTERS = {
       }
       callables.js = { telemetry: () => jsParse(fixture()) };
       probes.js = () => fnv1aBytes(ENC.encode(jsParse(fixture()).summary));
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { telemetryParseOpt } = await import(
+          "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js"
+        );
+        callables["js-opt"] = { telemetry: () => telemetryParseOpt(fixture()) };
+        probes["js-opt"] = () => fnv1aBytes(ENC.encode(telemetryParseOpt(fixture()).summary));
+      }
       callables.dart = {
         telemetry: () =>
           mods.engines.dart.kernels.process(fixture(), RECORDS * 100, new Uint8Array(4096), 4096),
@@ -4155,7 +4362,7 @@ export const KERNEL_ADAPTERS = {
   // --- simulation-nbody-cloth: O(N²) gravitational leapfrog (mirrors engine.js simulate)
   "simulation.nbody-cloth.v1": {
     kernels: ["nbody_step"],
-    build(mods) {
+    async build(mods) {
       // Reduced fixed shape for fast warm medians (full contract is 1024x120).
       const N = 128, STEPS = 30, DT = 0.01, GRAVITY = 0.0001, SOFT2 = 0.0001;
       // First N bodies of the workload's frozen xorshift32(0x31c0ffee) stream
@@ -4310,6 +4517,20 @@ export const KERNEL_ADAPTERS = {
         jsStep(f);
         return stateDigest(f.px, f.py, f.pz, f.vx, f.vy, f.vz);
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { nbodyStepOptF64, createNbodyOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.js"
+        );
+        const ws = createNbodyOptWorkspace(N);
+        callables["js-opt"] = {
+          nbody_step: () => nbodyStepOptF64(makeFixture(), N, STEPS, DT, GRAVITY, SOFT2, ws),
+        };
+        probes["js-opt"] = () => {
+          const f = makeFixture();
+          nbodyStepOptF64(f, N, STEPS, DT, GRAVITY, SOFT2, ws);
+          return stateDigest(f.px, f.py, f.pz, f.vx, f.vy, f.vz);
+        };
+      }
       callables.dart = {
         nbody_step: () => {
           const f = makeFixture();
@@ -4367,7 +4588,7 @@ export const KERNEL_ADAPTERS = {
   //     collision, animation speed-class, FNV-1a state/checkpoint digests)
   "game.ecs-frame-update.v1": {
     kernels: ["ecs_frame_update"],
-    build(mods) {
+    async build(mods) {
       const ENTITIES = 1024, FRAMES = 300;
       const GRID_WIDTH = 128, GRID_CELLS = 16384, CELL_SHIFT = 9;
       const CHECKPOINT_INTERVAL = 100;
@@ -4590,6 +4811,15 @@ export const KERNEL_ADAPTERS = {
       callables.js = {
         ecs_frame_update: () => keyOf(runEcs()),
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runEcsOpt, createEcsOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.js"
+        );
+        const ws = createEcsOptWorkspace(ENTITIES);
+        callables["js-opt"] = {
+          ecs_frame_update: () => keyOf(runEcsOpt(fixture, ws)),
+        };
+      }
       callables.dart = {
         ecs_frame_update: () => {
           const result = new Uint32Array(128 + ENTITIES * 6);
@@ -4919,7 +5149,7 @@ export const KERNEL_ADAPTERS = {
   // pinned repo fixtures, exact oracle semantics, counters included) -------
   "image-editing.v1": {
     kernels: ["flood_fill", "luma_gaussian_pipeline"],
-    build(mods) {
+    async build(mods) {
       const FLOOD_W = 64, FLOOD_H = 48, PIPE_W = 40, PIPE_H = 30;
       const SRC = 0, OUT = 16384, MASK = 32768;
       function nextXor(state) {
@@ -5104,6 +5334,17 @@ export const KERNEL_ADAPTERS = {
       const pipeProbes = {};
       floodProbes.js = () => fnv1aBytes(new Uint8Array(jsFlood().buffer.slice(0)));
       pipeProbes.js = () => fnv1aBytes(new Uint8Array(jsPipeline().buffer.slice(0)));
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { floodFillOpt, lumaGaussianPipelineOpt, createImageEditingOptWorkspace } =
+          await import("/benchmarks/multilang-wasm/image-editing/image_kernels_opt.js");
+        const ws = createImageEditingOptWorkspace(FLOOD_W, FLOOD_H, PIPE_W, PIPE_H);
+        const runFloodOpt = () =>
+          floodFillOpt(flood, FLOOD_W, FLOOD_H, 10, 12, 34, 139, 230, 191, 12, ws);
+        const runPipeOpt = () => lumaGaussianPipelineOpt(photo, PIPE_W, PIPE_H, ws);
+        callables["js-opt"] = { flood_fill: runFloodOpt, luma_gaussian_pipeline: runPipeOpt };
+        floodProbes["js-opt"] = () => fnv1aBytes(runFloodOpt());
+        pipeProbes["js-opt"] = () => fnv1aBytes(runPipeOpt());
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -5224,7 +5465,9 @@ export const KERNEL_ADAPTERS = {
         return entities.reduce((acc, e) => acc + e.x + e.y * 64, 0);
       };
       const callables = { js: { grid_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.grid_trace.instance;
         const mem = new Int32Array(inst.exports.memory.buffer);
         callables[key] = {
@@ -5292,7 +5535,7 @@ export const KERNEL_ADAPTERS = {
 
   "audio.webaudio-effects.v1": {
     kernels: ["audio_dsp"],
-    build(mods) {
+    async build(mods) {
       const RES_OFFSET = 3145728;
       const callables = {
         js: {
@@ -5321,7 +5564,22 @@ export const KERNEL_ADAPTERS = {
           },
         },
       };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { createAudioDspOptWorkspace, runAudioDspOpt } = await import(
+          "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.js"
+        );
+        const dspWs = createAudioDspOptWorkspace(48000);
+        callables["js-opt"] = {
+          audio_dsp: () => {
+            const hash = runAudioDspOpt(48000, dspWs);
+            if (hash !== 3299433303) throw new Error("JS-opt FNV drift");
+            return hash;
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.audio_dsp.instance;
         const mem = new Uint32Array(inst.exports.memory.buffer);
         callables[key] = {
@@ -5351,7 +5609,7 @@ export const KERNEL_ADAPTERS = {
   // 0x1a2b3c4d) ------------------------------------------------------------
   "dom.keyed-list-mutation.v1": {
     kernels: ["keyed_list_trace"],
-    build(mods) {
+    async build(mods) {
       const RES_OFFSET = 16384;
       const jsCallable = () => {
         // JS reference (runKeyedListMutationJS) — returns the oracle for sanity.
@@ -5395,7 +5653,27 @@ export const KERNEL_ADAPTERS = {
         return items.reduce((acc, it) => acc + it.key, 0);
       };
       const callables = { js: { keyed_list_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { keyedListTraceOpt } = await import(
+          "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_opt.js"
+        );
+        const optOut = new Uint32Array(4);
+        callables["js-opt"] = {
+          keyed_list_trace: () => {
+            const sum = keyedListTraceOpt(optOut);
+            if (
+              optOut[0] !== 1853 || optOut[1] !== 375 ||
+              optOut[2] !== 1059 || optOut[3] !== 520890 || sum !== 520890
+            ) {
+              throw new Error("keyed_list_trace js-opt drifted from the frozen oracle");
+            }
+            return sum;
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.keyed_list_trace.instance;
         const mem = new Int32Array(inst.exports.memory.buffer);
         callables[key] = {
@@ -5427,7 +5705,7 @@ export const KERNEL_ADAPTERS = {
   // each kernel from seed 0x5e6f7788) --------------------------------------
   "dom.nested-tree-mutation.v1": {
     kernels: ["nested_tree_trace"],
-    build(mods) {
+    async build(mods) {
       const RES_OFFSET = 16384;
       const jsCallable = () => {
         // JS reference (runNestedTreeMutationJS) — returns the oracle for sanity.
@@ -5480,7 +5758,27 @@ export const KERNEL_ADAPTERS = {
         return idSum;
       };
       const callables = { js: { nested_tree_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { nestedTreeTraceOpt } = await import(
+          "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_opt.js"
+        );
+        const optOut = new Uint32Array(4);
+        callables["js-opt"] = {
+          nested_tree_trace: () => {
+            const sum = nestedTreeTraceOpt(optOut);
+            if (
+              optOut[0] !== 644 || optOut[1] !== 199 ||
+              optOut[2] !== 495 || optOut[3] !== 272047 || sum !== 272047
+            ) {
+              throw new Error("nested_tree_trace js-opt drifted from the frozen oracle");
+            }
+            return sum;
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.nested_tree_trace.instance;
         const mem = new Int32Array(inst.exports.memory.buffer);
         callables[key] = {
@@ -5528,7 +5826,26 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { table_sort_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { tableSortTraceOpt } = await import(
+          "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_opt.js"
+        );
+        callables["js-opt"] = {
+          table_sort_trace: () => {
+            const r = tableSortTraceOpt();
+            if (
+              r.filteredCount !== 1000 || r.totalSorts !== 44 || r.totalFilters !== 40 ||
+              r.pageSize !== 50 || r.pageScoreSum !== 24888
+            ) {
+              throw new Error("table_sort_trace js-opt counters drifted from the frozen oracle");
+            }
+            return r.pageScoreSum;
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.table_sort_trace.instance;
         const mem = new Int32Array(inst.exports.memory.buffer);
         callables[key] = {
@@ -5574,7 +5891,23 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { form_validate_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { formValidateTraceOpt } = await import(
+          "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_opt.js"
+        );
+        callables["js-opt"] = {
+          form_validate_trace: () => {
+            const r = formValidateTraceOpt();
+            if (r.totalErrors !== 449 || r.activeErrorCount !== 1 || r.totalValidations !== 240) {
+              throw new Error("form_validate_trace js-opt counters drifted from the frozen oracle");
+            }
+            return r.totalErrors;
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.form_validate_trace.instance;
         const mem = new Int32Array(inst.exports.memory.buffer);
         callables[key] = {
@@ -5744,7 +6077,23 @@ export const KERNEL_ADAPTERS = {
         return oraclePatchFnv;
       };
       const callables = { js: { vdom_diff_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { vdomDiffFnvOpt } = await import(
+          "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_opt.js"
+        );
+        callables["js-opt"] = {
+          vdom_diff_trace: () => {
+            const r = vdomDiffFnvOpt(fixture.treeA, fixture.treeB);
+            if (r.patchCount !== patchesExpected || r.patchFnv !== oraclePatchFnv) {
+              throw new Error("vdom_diff_trace js-opt drifted from the oracle");
+            }
+            return r.patchFnv;
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.vdom_diff_trace.instance;
         const mem = new Uint32Array(inst.exports.memory.buffer);
         callables[key] = {
@@ -5828,7 +6177,30 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { gc_document_edit_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { gcDocumentEditTraceOpt } = await import(
+          "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_opt.js"
+        );
+        const optOut = new Uint32Array(8);
+        callables["js-opt"] = {
+          gc_document_edit_trace: () => {
+            const ret = gcDocumentEditTraceOpt(fixtureBytes, fixtureBytes.byteLength, optOut);
+            if (
+              optOut[0] !== ORACLE.inserts || optOut[1] !== ORACLE.deletes ||
+              optOut[2] !== ORACLE.reparents || optOut[3] !== ORACLE.finalNodes ||
+              optOut[4] !== ORACLE.childInsertions || optOut[5] !== ORACLE.childRemovals ||
+              optOut[6] !== ORACLE.parentWrites || (optOut[7] >>> 0) !== ORACLE.canonicalFnv ||
+              ret !== ORACLE.finalNodes
+            ) {
+              throw new Error("gc_document_edit_trace js-opt drifted from the frozen oracle");
+            }
+            return optOut[7] >>> 0;
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.gc_document_edit_trace.instance;
         callables[key] = {
           gc_document_edit_trace: () => {
@@ -5965,7 +6337,9 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { arcade_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.arcade_trace.instance;
         callables[key] = {
           arcade_trace: () => {
@@ -6076,7 +6450,30 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { pathfinding_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runPathfindingOpt, createPathfindingOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_opt.js"
+        );
+        const ws = createPathfindingOptWorkspace();
+        callables["js-opt"] = {
+          pathfinding_trace: () => {
+            const r = runPathfindingOpt(fixtureBytes, ws);
+            if (
+              r.counters.systemUpdates !== ORACLE.systemUpdates ||
+              r.counters.pathNodesExpanded !== ORACLE.pathNodesExpanded ||
+              r.counters.frontierOperations !== ORACLE.frontierOperations ||
+              r.counters.drawCommands !== ORACLE.drawCommands ||
+              r.counters.audioEvents !== ORACLE.audioEvents ||
+              r.semanticDigest !== ORACLE.semantic
+            ) {
+              throw new Error(
+                `pathfinding_trace js-opt drifted from the frozen oracle`,
+              );
+            }
+          },
+        };
+      }
+      for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.pathfinding_trace.instance;
         callables[key] = {
           pathfinding_trace: () => {
@@ -6209,7 +6606,26 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { grid_trace: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runJavaScriptOpt } = await import(
+          "/benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace_kernel_opt.js"
+        );
+        callables["js-opt"] = {
+          grid_trace: () => {
+            const r = runJavaScriptOpt(fixtureBytes);
+            if (
+              r.commandDigest !== "83889fa4" || r.counters.comparisons !== ORACLE.comparisons ||
+              r.counters.rowsScanned !== ORACLE.rowsScanned || r.counters.commands !== ORACLE.commands ||
+              r.final.start !== ORACLE.finalStart || r.final.focused !== ORACLE.focused
+            ) {
+              throw new Error("grid_trace js-opt drifted from the frozen oracle");
+            }
+          },
+        };
+      }
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
         const inst = mods.engines[key].instances.grid_trace.instance;
         callables[key] = {
           grid_trace: () => {
@@ -6334,6 +6750,23 @@ export const KERNEL_ADAPTERS = {
       // on five bytes out of 22 MB and agree on every pixel.
       probes.js = () =>
         fnv1aBytes(normalizeControlledOutput(runJavaScript(mesh, texture, animation, DECODER)));
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runGltfViewerOpt, createGltfViewerOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.js"
+        );
+        const ws = createGltfViewerOptWorkspace(vertexCount);
+        callables["js-opt"] = {
+          viewer: () => {
+            runGltfViewerOpt(mesh, texture, animation, DECODER, ws);
+          },
+        };
+        probes["js-opt"] = () =>
+          fnv1aBytes(
+            normalizeControlledOutput(
+              runGltfViewerOpt(mesh, texture, animation, DECODER, ws),
+            ),
+          );
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -6575,7 +7008,30 @@ export const KERNEL_ADAPTERS = {
       };
       const callables = { js: { tactics_trace: jsCallable } };
       const probes = {};
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runTacticsOpt, createTacticsOptWorkspace } = await import(
+          "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_opt.js"
+        );
+        const ws = createTacticsOptWorkspace();
+        const jsOptCallable = () => {
+          const words = runTacticsOpt(fixtureBytes, ws);
+          if (
+            words[0] !== ORACLE.semantic || words[1] !== ORACLE.unit ||
+            words[2] !== ORACLE.occupancy || words[3] !== ORACLE.initiative ||
+            words[4] !== ORACLE.objective || words[5] !== ORACLE.dom ||
+            words[6] !== ORACLE.focus || words[7] !== ORACLE.accessibility ||
+            words[8] !== ORACLE.turns || words[9] !== ORACLE.pathNodesExpanded ||
+            words[10] !== ORACLE.lineOfSightTests || words[11] !== ORACLE.stateUpdates ||
+            words[12] !== ORACLE.domMutations
+          ) {
+            throw new Error(`tactics_trace js-opt drifted from the frozen oracle`);
+          }
+          return words;
+        };
+        callables["js-opt"] = { tactics_trace: jsOptCallable };
+        probes["js-opt"] = () => traceDigest(jsOptCallable());
+      }
+      for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.tactics_trace.instance;
         callables[key] = {
           tactics_trace: () => {
@@ -6862,7 +7318,7 @@ export const KERNEL_ADAPTERS = {
   // --- crypto.file-integrity.v1 (SHA-256) ----------------------------------
   "crypto.file-integrity.v1": {
     kernels: ["sha256"],
-    build(mods) {
+    async build(mods) {
       const FIXTURE_BYTES = 1 << 20; // 1 MiB — smallest registered fixture size
       const CHUNK = 65536; // 64 KiB — registered mid schedule
       const FIXTURE_SEED = 0x6d2b79f5;
@@ -7078,6 +7534,14 @@ export const KERNEL_ADAPTERS = {
       callables.js = {
         sha256: () => hexBytes(jsSha256(fixture)),
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { sha256OptHex } = await import(
+          "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.js"
+        );
+        callables["js-opt"] = {
+          sha256: () => sha256OptHex(fixture),
+        };
+      }
       callables.dart = {
         sha256: () => {
           const kernels = mods.engines.dart.kernels;
@@ -7370,7 +7834,7 @@ export const KERNEL_ADAPTERS = {
   //     runs in a worker — the real DOM journey is the page-level runner) -----
   "dom.todomvc-journey.v1": {
     kernels: ["todomvc_engine"],
-    build(mods) {
+    async build(mods) {
       const TODO_COUNT = 100;
       const ACTION = { ADD: 1, TOGGLE: 2, FILTER: 3, EDIT: 4, REMOVE: 5 };
       const FILTER = { ALL: 0, ACTIVE: 1, COMPLETED: 2 };
@@ -7496,6 +7960,21 @@ export const KERNEL_ADAPTERS = {
         state[TODO_COUNT * 2] = r.filter;
         return journeyDigest(r.commands, state);
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { createTodoOptWorkspace, runTodoEngineOpt } = await import(
+          "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js"
+        );
+        const ws = createTodoOptWorkspace(600);
+        callables["js-opt"] = { todomvc_engine: () => runTodoEngineOpt(fixture(), ws) };
+        probes["js-opt"] = () => {
+          const r = runTodoEngineOpt(fixture(), createTodoOptWorkspace(600));
+          const state = new Uint8Array(STATE_BYTES);
+          state.set(r.flags, 0);
+          state.set(r.versions, TODO_COUNT);
+          state[TODO_COUNT * 2] = r.filter;
+          return journeyDigest(r.commands, state);
+        };
+      }
       const dartRun = () => {
         const encoded = fixture();
         const count = encoded.length / 4;
@@ -7615,6 +8094,21 @@ export const KERNEL_ADAPTERS = {
         const result = runAll(generateFixtures());
         return concatDigest(KERNEL_ORDER.map((name) => result[name]));
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { createNumericKernelsOptWorkspace, runAllOpt } = await import(
+          "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.js"
+        );
+        const numWs = createNumericKernelsOptWorkspace();
+        callables["js-opt"] = {
+          numeric: () => {
+            runAllOpt(generateFixtures(), numWs);
+          },
+        };
+        probes["js-opt"] = () => {
+          const result = runAllOpt(generateFixtures(), numWs);
+          return concatDigest(KERNEL_ORDER.map((name) => result[name]));
+        };
+      }
 
       const dartRun = () => {
         const fx = generateFixtures();
@@ -7795,6 +8289,32 @@ export const KERNEL_ADAPTERS = {
         jsRun((bytes) => parts.push(bytes));
         return concatDigest(parts);
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { sealJavaScriptOpt, openJavaScriptOpt } = await import(
+          "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.js"
+        );
+        const jsOptRun = (collect) => {
+          for (const idx of FRAMES) {
+            const f = frameAt(idx);
+            const { ciphertext, tag } = sealJavaScriptOpt(KEY, f.nonce, f.aad, f.plaintext);
+            const opened = openJavaScriptOpt(KEY, f.nonce, f.aad, ciphertext, tag);
+            if (opened === null) {
+              throw new Error(`crypto js-opt failed to authenticate frame ${idx}`);
+            }
+            if (collect) {
+              collect(ciphertext);
+              collect(tag);
+              collect(opened);
+            }
+          }
+        };
+        callables["js-opt"] = { crypto: () => jsOptRun(null) };
+        probes["js-opt"] = () => {
+          const parts = [];
+          jsOptRun((bytes) => parts.push(bytes));
+          return concatDigest(parts);
+        };
+      }
       const dartRun = (collect) => {
         for (const idx of FRAMES) {
           const f = frameAt(idx);
@@ -7915,7 +8435,43 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { ssr_render: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { renderSsrOpt } = await import(
+          "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_opt.js"
+        );
+        callables["js-opt"] = {
+          ssr_render: () => {
+            const r = renderSsrOpt(fixtureBytes);
+            if (
+              r.counters.responses !== ORACLE.responses ||
+              r.counters["parsed-fields"] !== ORACLE.parsedFields ||
+              r.counters["template-tokens"] !== ORACLE.templateTokens ||
+              r.counters["text-escapes"] !== ORACLE.textEscapes ||
+              r.counters["attribute-escapes"] !== ORACLE.attributeEscapes ||
+              r.counters["url-escapes"] !== ORACLE.urlEscapes ||
+              r.counters["integer-formats"] !== ORACLE.integerFormats ||
+              r.counters["date-formats"] !== ORACLE.dateFormats ||
+              r.counters["input-bytes"] !== ORACLE.inputBytes ||
+              r.counters["output-bytes"] !== ORACLE.outputBytes
+            ) {
+              throw new Error(
+                `ssr_render js-opt counters drifted from the frozen oracle`,
+              );
+            }
+            let fnv = 0x811c9dc5 >>> 0;
+            for (let i = 0; i < r.output.length; i++) {
+              fnv = (fnv ^ r.output[i]) >>> 0;
+              fnv = Math.imul(fnv, 0x01000193) >>> 0;
+            }
+            if (fnv !== ORACLE.outputFnv1a) {
+              throw new Error(
+                `ssr_render js-opt output FNV-1a drifted from the frozen oracle`,
+              );
+            }
+          },
+        };
+      }
+      for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.ssr_render.instance;
         callables[key] = {
           ssr_render: () => {
@@ -8015,7 +8571,29 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { protobuf_gateway: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runProtobufOpt } = await import(
+          "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_opt.js"
+        );
+        callables["js-opt"] = {
+          protobuf_gateway: () => {
+            const r = runProtobufOpt(fixtureBytes);
+            if (
+              r.counters.messages !== ORACLE.messages ||
+              r.counters.fields !== ORACLE.fields ||
+              r.counters.varintBytes !== ORACLE.varintBytes ||
+              r.counters.unknownFields !== ORACLE.unknownFields ||
+              r.counters.filteredMessages !== ORACLE.filtered ||
+              r.counters.wireBytes !== ORACLE.wireBytes
+            ) {
+              throw new Error(
+                `protobuf_gateway js-opt counters drifted from the frozen oracle`,
+              );
+            }
+          },
+        };
+      }
+      for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.protobuf_gateway.instance;
         callables[key] = {
           protobuf_gateway: () => {
@@ -8140,7 +8718,58 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { markdown_cms_render: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { renderMarkdownOpt } = await import(
+          "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_opt.js"
+        );
+        callables["js-opt"] = {
+          markdown_cms_render: () => {
+            const { documents } = generateMarkdownFixture();
+            let totalInputBytes = 0;
+            let totalTokens = 0;
+            let totalAstNodes = 0;
+            let totalTransforms = 0;
+            let totalSanitizer = 0;
+            let totalOutputBytes = 0;
+            let totalRejected = 0;
+            let fnv = 0x811c9dc5 >>> 0;
+            for (const doc of documents) {
+              const r = renderMarkdownOpt(doc);
+              totalInputBytes += r.counters["input-bytes"];
+              totalTokens += r.counters.tokens;
+              totalAstNodes += r.counters["ast-nodes"];
+              totalTransforms += r.counters.transforms;
+              totalSanitizer += r.counters["sanitizer-checks"];
+              totalOutputBytes += r.counters["output-bytes"];
+              totalRejected += r.rejected;
+              for (let i = 0; i < r.outputBytes.length; i++) {
+                fnv = (fnv ^ r.outputBytes[i]) >>> 0;
+                fnv = Math.imul(fnv, 0x01000193) >>> 0;
+              }
+            }
+            if (
+              documents.length !== ORACLE.documents ||
+              totalInputBytes !== ORACLE.inputBytes ||
+              totalTokens !== ORACLE.tokens ||
+              totalAstNodes !== ORACLE.astNodes ||
+              totalTransforms !== ORACLE.transforms ||
+              totalSanitizer !== ORACLE.sanitizerChecks ||
+              totalOutputBytes !== ORACLE.outputBytes ||
+              totalRejected !== ORACLE.rejected
+            ) {
+              throw new Error(
+                `markdown_cms_render js-opt counters drifted from the frozen oracle`,
+              );
+            }
+            if (fnv !== ORACLE.outputFnv1a) {
+              throw new Error(
+                `markdown_cms_render js-opt output FNV-1a drifted from the frozen oracle`,
+              );
+            }
+          },
+        };
+      }
+      for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.markdown_cms_render.instance;
         callables[key] = {
           markdown_cms_render: () => {
@@ -8252,7 +8881,46 @@ export const KERNEL_ADAPTERS = {
         }
       };
       const callables = { js: { regex_scan: jsCallable } };
-      for (const key of Object.keys(mods.engines).filter((k) => k !== "js" && k !== "dart")) {
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { scanJSAutomataOpt } = await import(
+          "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_opt.js"
+        );
+        callables["js-opt"] = {
+          regex_scan: async () => {
+            const jsFixture = generateRegexFixture();
+            const r = await scanJSAutomataOpt(jsFixture);
+            if (
+              r.matchesFound !== ORACLE.matchesFound ||
+              r.patternsExecuted !== ORACLE.patternsExecuted ||
+              r.codePointsSearched !== ORACLE.codePointsSearched ||
+              r.capturesExtracted !== ORACLE.capturesExtracted
+            ) {
+              throw new Error(
+                `regex_scan js-opt counters drifted from the frozen oracle`,
+              );
+            }
+            const bytes = new Uint8Array(r.matches.length * 12);
+            const view = new DataView(bytes.buffer);
+            for (let i = 0; i < r.matches.length; i++) {
+              const m = r.matches[i];
+              view.setUint32(i * 12, m.patternId, true);
+              view.setUint32(i * 12 + 4, m.startCP, true);
+              view.setUint32(i * 12 + 8, m.endCP, true);
+            }
+            let fnv = 0x811c9dc5 >>> 0;
+            for (let i = 0; i < bytes.length; i++) {
+              fnv = (fnv ^ bytes[i]) >>> 0;
+              fnv = Math.imul(fnv, 0x01000193) >>> 0;
+            }
+            if (fnv !== ORACLE.tupleFnv1a) {
+              throw new Error(
+                `regex_scan js-opt tuple FNV-1a drifted from the frozen oracle`,
+              );
+            }
+          },
+        };
+      }
+      for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.regex_scan.instance;
         callables[key] = {
           regex_scan: () => {
@@ -8318,6 +8986,20 @@ export const KERNEL_ADAPTERS = {
         },
       };
       probes.js = () => fnv1aBytes(runPcapJavaScript(fixture).bytes);
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runPcapOpt } = await import(
+          "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js"
+        );
+        callables["js-opt"] = {
+          pcap_decode: () => {
+            const out = runPcapOpt(fixture).bytes;
+            if (out.length !== EXPECTED_LEN || fnv1aBytes(out) !== EXPECTED_FNV) {
+              throw new Error("pcap_decode js-opt output drifted from reference-output.bin");
+            }
+          },
+        };
+        probes["js-opt"] = () => fnv1aBytes(runPcapOpt(fixture).bytes);
+      }
 
       for (const key of ["wat", "c", "cpp", "rs"]) {
         if (!mods.engines[key]) continue;
@@ -8363,6 +9045,13 @@ export const KERNEL_ADAPTERS = {
       const probes = {
         js: () => parseInt(runJs(input).digest, 16) >>> 0,
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runJsOpt } = await import(
+          "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_opt.js"
+        );
+        callables["js-opt"] = { zstd_roundtrip: () => runJsOpt(input) };
+        probes["js-opt"] = () => parseInt(runJsOpt(input).digest, 16) >>> 0;
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -8392,6 +9081,14 @@ export const KERNEL_ADAPTERS = {
       const probes = {
         js: () => runJs(fixture).digestU32 >>> 0,
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { createResnetOptWorkspace, runJsOpt } = await import(
+          "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js"
+        );
+        const resnetWs = createResnetOptWorkspace(numImages);
+        callables["js-opt"] = { int8_resnet_infer: () => runJsOpt(fixture, resnetWs) };
+        probes["js-opt"] = () => runJsOpt(fixture, resnetWs).digestU32 >>> 0;
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -8425,6 +9122,13 @@ export const KERNEL_ADAPTERS = {
       const probes = {
         js: () => runJs(input).rgbaHash >>> 0,
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runImageDecodeBatchOpt } = await import(
+          "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_opt.js"
+        );
+        callables["js-opt"] = { image_decode_batch: () => runImageDecodeBatchOpt(input) };
+        probes["js-opt"] = () => runImageDecodeBatchOpt(input).rgbaHash >>> 0;
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -8453,6 +9157,13 @@ export const KERNEL_ADAPTERS = {
       const probes = {
         js: () => runJs(fixture).qoiHash >>> 0,
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runPhotoThumbnailOpt } = await import(
+          "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js"
+        );
+        callables["js-opt"] = { photo_thumbnail: () => runPhotoThumbnailOpt(fixture) };
+        probes["js-opt"] = () => runPhotoThumbnailOpt(fixture).qoiHash >>> 0;
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -8485,6 +9196,13 @@ export const KERNEL_ADAPTERS = {
       const probes = {
         js: () => runJs(codePoints).outputHash >>> 0,
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runUnicodeEditorOpt } = await import(
+          "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_opt.js"
+        );
+        callables["js-opt"] = { unicode_editor: () => runUnicodeEditorOpt(codePoints) };
+        probes["js-opt"] = () => runUnicodeEditorOpt(codePoints).outputHash >>> 0;
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -8518,6 +9236,13 @@ export const KERNEL_ADAPTERS = {
       const probes = {
         js: () => runJs(input).responseHash >>> 0,
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runRequestHandlerOpt } = await import(
+          "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_opt.js"
+        );
+        callables["js-opt"] = { request_handler: () => runRequestHandlerOpt(input) };
+        probes["js-opt"] = () => runRequestHandlerOpt(input).responseHash >>> 0;
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -8551,6 +9276,13 @@ export const KERNEL_ADAPTERS = {
       const probes = {
         js: () => runJs(input).outputHash >>> 0,
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runMinifySourceOpt } = await import(
+          "/benchmarks/multilang-wasm/tooling-minify-format/minify_source_opt.js"
+        );
+        callables["js-opt"] = { minify_source: () => runMinifySourceOpt(input) };
+        probes["js-opt"] = () => runMinifySourceOpt(input).outputHash >>> 0;
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -8584,6 +9316,13 @@ export const KERNEL_ADAPTERS = {
       const probes = {
         js: () => runJs(input).bundleHash >>> 0,
       };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runTsRebuildOpt } = await import(
+          "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_opt.js"
+        );
+        callables["js-opt"] = { ts_rebuild: () => runTsRebuildOpt(input) };
+        probes["js-opt"] = () => runTsRebuildOpt(input).bundleHash >>> 0;
+      }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {

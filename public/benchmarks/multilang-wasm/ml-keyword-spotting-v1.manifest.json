@@ -105,6 +105,16 @@
       "baseline": "rs",
       "equivalence": "bit-identical",
       "optimizationLog": "Explicit core::arch::wasm32 SIMD128 end-to-end KWS pipeline with 64 KiB stack (-zstack-size=65536) matching PCM_OFFSET layout: i64x2.extmul SIMD FFT + i32x4.abs mel band sums; rolling zero-padded 58×16 context window; 5-column Conv0 and 2-pixel pointwise i32x4.dot_i16x8_s blocks; sliding 3-row i8x16 depthwise i16x8.extmul_i8x16 blocks with branchless requantization; hoisted i16x8 global average pool. Bit-identical across all 3 FNV digests (5d815c70/ee979533/86652900) and all 17 counters. Measured 5.38x over Rust Track A baseline in Node 25 (13.752 ms -> 2.557 ms, arm64 macOS)."
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript TypedArrays + 5-col blocked DS-CNN (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Packs all boxed constants.v1.js arrays once into flat TypedArrays with precomputed 9-bit bitrev, contiguous stage twiddles, and exact Int32 saturation thresholds; fuses Hann Q15 windowing+bitrev with clz32 ilog2; replaces modulo-49 context indexing with a rolling zero-padded 58x12 buffer and 5-column register-blocked, row-clipped Conv0 writing into zero-padded 27x7x8 padA; runs channel-outer unrolled 5-col Depthwise 3x3, 2-channel-blocked Pointwise 1x1, exact Int32 (Math.imul+8388608)>>24 requantization (zero Float64/Math.floor), and hoisted Global Average Pool (12x fewer sums). Bit-identical across all 3 FNV digests (0x5d815c70/0xee979533/0x86652900). Measured 3.62x over JS Track A in Node v25.3.0 arm64 (37.23 ms -> 10.30 ms).",
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.js"
     }
   ]
 }

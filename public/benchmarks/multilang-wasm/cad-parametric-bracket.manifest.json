@@ -58,6 +58,16 @@
       "file": "bracket_dart.wasm",
       "glue": "bracket_dart.mjs",
       "source": "benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript flat TypedArray + direct f64 emit (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces object-graph B-rep construction, Set/Array.from/filter/spread allocations, per-triangle [x,y,z] tuples, and DataView/BigInt output encoding with a reusable flat TypedArray workspace, exact boolean-cut containment validation, binary-searched sorted scan-band cuts, and direct Float64Array output emission. Bit-identical across all 419,744 output bytes (digest 0x63e06c3b). Measured 26.17x over JS Track A in Node v25.3.0 (1.3218 ms -> 0.0505 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_opt.js"
     }
   ]
 }

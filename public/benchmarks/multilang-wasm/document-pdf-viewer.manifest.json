@@ -65,6 +65,16 @@
       "file": "pdf_engine_dart.wasm",
       "glue": "pdf_engine_dart.mjs",
       "source": "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript zero-box scalar parser + LUTs + flat workspace (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates thousands of boxed `{v}` cursor/value objects, per-call pattern Array literals, per-byte `inp()` closure calls, and per-run nested array allocations using pre-allocated static Uint8Array keyword patterns, 256-entry character-class and hex lookup tables, 2-byte-prefixed bounded scans, scalar parser cursor state, and flat reusable workspace buffers (flat 256x7 glyph bitmap and 128x96 page text buffers). Bit-identical (parseDigest=0xe24e0325, exact return codes, all 9 counters, pageCount=100, and hitPages=[10..100]). Measured 3.13x over Track A JS in Node 25 (0.4417 ms -> 0.1412 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_opt.js"
     }
   ]
 }

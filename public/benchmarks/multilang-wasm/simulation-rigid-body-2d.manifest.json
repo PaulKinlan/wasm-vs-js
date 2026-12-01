@@ -118,6 +118,16 @@
       "baseline": "rs",
       "equivalence": "bit-identical",
       "optimizationLog": "Explicit core::arch::wasm32 f32x4 update_basis() hoisted once per timestep with packed geom/h_self buffers; fused 16-wide + 8-wide scalar-guarded SIMD128 sweep-and-prune broadphase with v128_any_true fast skip and i32x4 vectorized c[1] accumulation; algebraic 4-axis f32x4 SAT + f32x4.pmin slop fast-path; 16-wide SIMD128 ground sweep and SIMD state quantization (64 KiB stack fitting 1,245,184 B initial memory). Bit-identical (0x3bdf2825, runnerDigest=1005079664, all 13 counters exact). Measured 3.53x over Rust Track A baseline in Node 25 (165.255 ms -> 46.800 ms, arm64 macOS)."
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript hoisted trig + algebraic SAT + SoA (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hoists updateBasis() to once per timestep (angles invariant across all 6 velocity and 64 position iterations, cutting trig evaluations 199x) while precomputing groundRx/groundRy, hSelfU/hSelfV, and rotated joint anchors; eliminates per-call TypedArray and per-SAT testAxis closure allocations; cache-packs sorted sweep-and-prune broadphase arrays; uses algebraic 4-axis OBB SAT exploiting orthogonality with early exit, skipping dead cx/cy support math and <=0.001 slop pairs in position passes; and restricts quantizeState to modified fields with -0 normalization. Bit-identical (0 ULP Object.is exact across all 6,000 checkpoint floats, raw digest 0x3bdf2825, runnerDigest 1005079664, all 13 counters exact). Measured 4.42x over JS Track A in Node v25.3.0 (849.9501 ms -> 192.4283 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.js"
     }
   ]
 }

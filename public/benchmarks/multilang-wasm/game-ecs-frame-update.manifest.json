@@ -96,6 +96,16 @@
       "file": "ecs_frame_update_dart.wasm",
       "glue": "ecs_frame_update_dart.mjs",
       "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript sparse bitset broadphase + SoA (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Reuses a pre-allocated SoA TypedArray workspace, hoists per-frame control velocity updates to a step-by-257 loop (zero per-entity modulo), fuses movement + unsigned >65535 bounce detection + grid insertion, replaces the 16,384-cell grid clear and empty-cell scan with a 512-word occupied bitset scanned via Math.clz32(word&-word) with register-shifted lower-row neighbor pruning and immediate in-order head[cell]=-1 reset, and inlines signed-int32 FNV-1a canonical hashing. Bit-identical digests and counters (901ffd22:63e7c852:79718:9:307200:2392:924104). Measured 11.02x over JS Track A in Node v25.3.0 (38.6523 ms -> 3.5069 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.js"
     }
   ]
 }

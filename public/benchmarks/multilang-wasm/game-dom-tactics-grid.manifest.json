@@ -83,6 +83,16 @@
       "file": "tactics_kernel_dart.wasm",
       "glue": "tactics_kernel_dart.mjs",
       "source": "benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript unrolled BFS + PRIME^2 digest fold (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Reuses a flat TypedArray workspace with persistent generation-stamped BFS seen[] marks, unrolls 4-neighbor BFS expansion (eliminating 95,614 candidate array allocations), inlines signed-int32 FNV-1a hashing, and folds zero-XOR empty-cell FNV-1a steps via exact mod-2^32 PRIME^2 multiplication across the 60x4,096 turn-end grid digest sweeps. Bit-identical across all 8 digests (semantic 0x5081f3e4, dom 0xea6127a1) and all 5 counters. Measured 1.80x over JS Track A in Node v25.3.0 (3.0180 ms -> 1.6751 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_opt.js"
     }
   ]
 }

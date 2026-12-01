@@ -74,6 +74,16 @@
         "protobuf_gateway": "protobuf_gateway_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript 32-bit varint + direct UTF-8 ProtoJSON (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces BigInt varint decoding, per-varint tuple arrays, per-message Map/DataView/string allocations, and TextEncoder map-key sorting with 32-bit (lo, hi) varints, exact mod-3 filter via ((hi % 3) + (lo % 3)) % 3, inline RFC 3629 UTF-8 validation, raw UTF-8 span map deduplication/sorting, and direct streaming ProtoJSON emission into a reusable Uint8Array. Verified bit-identical 354,976-byte ProtoJSON (FNV-1a 0x03f1b8a7), text, and all wire counters; measured 9.37x in Node 25 (30.56 ms -> 3.26 ms).",
+      "source": "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_opt.js"
     }
   ]
 }

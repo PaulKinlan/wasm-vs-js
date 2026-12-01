@@ -74,6 +74,16 @@
         "table_sort_trace": "table_sort_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript columnar TypedArrays + O(N) stable radix/counting sort (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces 5,000 JS row objects, template strings, polymorphic Array.prototype.sort, Array.filter, and O(N) Array.find with columnar TypedArrays, precomputed exact lexicographic name/category/status rank tables, O(1) cell edits, stride-5 category filtering, and O(N) stable counting sort (category/status/score) + 2-pass 8-bit LSD stable radix sort (id/name) preserving exact ES2019 stable sort order. Bit-identical (pageScoreSum=24888, counters [1000, 44, 40, 50, 24888]). Measured 47.21x over Track A JS in Node 25 for tableSortTraceOpt (8.8246 ms -> 0.1869 ms) and 45.92x for runTableSortFilterOpt(generateTableActions()) (8.8246 ms -> 0.1922 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_opt.js"
     }
   ]
 }

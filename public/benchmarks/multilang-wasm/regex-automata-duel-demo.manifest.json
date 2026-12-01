@@ -74,6 +74,16 @@
         "regex_scan": "regex_scan_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript ASCII DFA + SIMD prefix skip (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Compiles patterns from the safe regex subset to flat Int16Array ASCII DFAs instead of running the backtracking-free NFA set simulator per character, extracts mandatory deterministic literal prefixes/bottleneck bytes for native SIMD indexOf skipping, and encodes the SHA-256 oracle JSON directly into a reusable Uint8Array. Verified bit-identical across all 141,605 matches, 1,623 captures, tuple FNV-1a 0xa5be957f, and SHA-256 oracleHash; measured 48.04x in Node 25 (1255.14 ms -> 26.13 ms).",
+      "source": "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_opt.js"
     }
   ]
 }

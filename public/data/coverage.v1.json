@@ -299,7 +299,7 @@
       "slug": "compression-zstd-roundtrip",
       "pathKey": "compression-zstd-roundtrip",
       "route": "/benchmarks/compression-zstd-roundtrip/",
-      "title": "Zstd-Framed LZ77 Round-Trip",
+      "title": "Zstd Round-Trip Codec",
       "engines": [
         "js",
         "c",
@@ -404,15 +404,14 @@
       "slug": "database-sqlite-notebook-v1",
       "pathKey": "database-sqlite-notebook-v1",
       "route": "/benchmarks/database-sqlite-notebook-v1/",
-      "title": "SQLite Notebook Analytics",
+      "title": "SQLite Analytical Notebook",
       "engines": [],
       "missingEngines": [],
       "manifestPath": null,
       "domHost": null,
       "scopes": [
         "delivery",
-        "pipeline",
-        "kernel"
+        "pipeline"
       ],
       "duplicateOf": null,
       "measured": true,
@@ -821,7 +820,7 @@
       "slug": "media-image-decode-batch",
       "pathKey": "media-image-decode-batch",
       "route": "/benchmarks/media-image-decode-batch/",
-      "title": "Mixed Image Decode Batch",
+      "title": "Modern Image Decode Batch",
       "engines": [
         "js",
         "c",
@@ -1184,7 +1183,7 @@
       "slug": "server-wasi-request-handler",
       "pathKey": "server-wasi-request-handler",
       "route": "/benchmarks/server-wasi-request-handler/",
-      "title": "Signed Edge Request Handler",
+      "title": "WASI Order Request Handler",
       "engines": [
         "js",
         "c",
@@ -1316,7 +1315,7 @@
       "slug": "text-unicode-editor",
       "pathKey": "text-unicode-editor",
       "route": "/benchmarks/text-unicode-editor/",
-      "title": "Unicode Text Editor Pipeline",
+      "title": "Unicode Normalization, Grapheme, and Search",
       "engines": [
         "js",
         "c",
@@ -1440,7 +1439,7 @@
       "slug": "tooling-minify-format",
       "pathKey": "tooling-minify-format",
       "route": "/benchmarks/tooling-minify-format/",
-      "title": "JS, CSS & HTML Minifier",
+      "title": "Minify and Format Source",
       "engines": [
         "js",
         "c",
@@ -1491,20 +1490,6 @@
       "standardRunner": true
     },
     {
-      "slug": "track-b",
-      "pathKey": "track-b",
-      "route": "/benchmarks/track-b/",
-      "title": "Track B optimizations",
-      "engines": [],
-      "missingEngines": [],
-      "manifestPath": null,
-      "domHost": null,
-      "scopes": [],
-      "duplicateOf": null,
-      "measured": false,
-      "standardRunner": false
-    },
-    {
       "slug": "vdom-diff-patch-demo",
       "pathKey": "vdom-diff-patch-demo",
       "route": "/benchmarks/vdom-diff-patch-demo/",
@@ -1534,15 +1519,15 @@
     }
   ],
   "summary": {
-    "pages": 59,
+    "pages": 58,
     "withMultilang": 53,
-    "withoutMultilang": 6,
+    "withoutMultilang": 5,
     "fullyCovered": 20,
     "withDomStage": 11,
     "duplicates": 0,
-    "unmeasuredPages": 1,
-    "bespokeRunnerPages": 3,
-    "distinctWorkloads": 59,
+    "unmeasuredPages": 0,
+    "bespokeRunnerPages": 2,
+    "distinctWorkloads": 58,
     "redirectedRoutes": 16
   }
 }

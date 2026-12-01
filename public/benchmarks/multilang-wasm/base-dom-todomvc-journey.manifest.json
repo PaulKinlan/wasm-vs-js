@@ -54,6 +54,16 @@
       "file": "todomvc_engine_dart.wasm",
       "glue": "todomvc_engine_dart.mjs",
       "source": "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript zero-alloc scalar writes + workspace (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates per-action temporary [opcode, id, value, focus] array allocations + TypedArray.set() calls, per-filter array.includes() allocation, object counter mutations, and per-run TypedArray allocations using direct indexed Int32Array writes, unsigned range validation, scalar counters, and a reusable workspace. Bit-identical (journey FNV-1a 0xf0a3643a, exact commands/flags/versions/filter and all 8 counters). Measured 1.84x over Track A JS including fixture() (0.0060 ms -> 0.0032 ms) and 7.49x engine-only (3.08 us -> 0.41 us) in Node 25 (arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js"
     }
   ]
 }

@@ -74,6 +74,16 @@
         "vdom_diff_trace": "vdom_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript dense-ID single-pass diff + inline FNV (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates dual `new Map(tree.map(...))` allocations, `.every()` closure comparisons, and `patches.sort(...)` via an inline-verified dense-ID fast path (with generation-stamped flat index table / Map general fallback), direct per-opcode patch bucketing, and single-pass inline FNV-1a patch hashing. Bit-identical (patchFnv=0x7a3771a0, 250 patches: 50 op-1 / 100 op-2 / 100 op-6). Measured 8.88x over Track A JS in Node 25 for vdomDiffFnvOpt (0.0811 ms -> 0.0091 ms) and 7.13x for createVDOMPatchesOpt + hashPatchesFnvOpt (0.0811 ms -> 0.0114 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_opt.js"
     }
   ]
 }

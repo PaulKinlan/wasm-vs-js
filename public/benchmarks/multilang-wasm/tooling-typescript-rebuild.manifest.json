@@ -50,6 +50,16 @@
       },
       "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.rs",
       "initialMemoryBytes": 3342336
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript lex-time keyword enum + scratch workspace (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Pre-allocates all 18 graph/symbol/token/output TypedArrays (clearing only active counts and tracked symbol slots), classifies all 8 TS keywords once during lexing into tokAux and caches punctuation bytes in tokAux (replacing up to 12 tokEq byte-loops per token), uses a 256-entry char-class LUT, allocation-free banner emission, and 4x-unrolled int32 FNV-1a. Verified bit-identical 270 rebuilt modules and 158,841-byte bundle (bundleHash 0x09e2b833); measured 2.10x in Node 25 (2.0823 ms -> 0.9935 ms).",
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_opt.js"
     }
   ]
 }

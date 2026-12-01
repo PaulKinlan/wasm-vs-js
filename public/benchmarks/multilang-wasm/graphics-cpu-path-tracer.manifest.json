@@ -117,6 +117,16 @@
       "file": "path_tracer_dart.wasm",
       "glue": "path_tracer_dart.mjs",
       "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript zero-alloc scalar f32 + compact BVH (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates all per-ray, per-bounce, and per-intersection array/object allocations by keeping all vectors in scalar Math.fround registers, precomputes per-ray reciprocal directions once per bounce, traverses the flat Float32/Int8 SoA BVH in a compact V8 TurboFan-friendly loop with a pre-allocated Int8Array stack reusing Node 0's identical AABB hit result for Node 1, and reuses a pre-allocated framebuffer. Bit-identical framebuffer digest (0x509d4baf) and all 7 oracle counters [3378, 3248, 35866, 6531, 1024, 10287, 1024]. Measured 5.04x over JS Track A in Node v25.3.0 (1.6168 ms -> 0.3208 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.js"
     }
   ]
 }

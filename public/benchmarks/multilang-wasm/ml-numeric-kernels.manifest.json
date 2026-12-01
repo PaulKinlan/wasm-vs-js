@@ -105,6 +105,16 @@
       "baseline": "rs",
       "equivalence": "bit-identical",
       "optimizationLog": "Explicit core::arch::wasm32 SIMD128 across all 6 frozen kernels with bounds-check-free raw pointers: v128 finite checks; preloaded B-row f32x4 and i16x8/i32x4.extmul GEMM; 8-pixel row-register-blocked f32x4 and i32x4 Conv; 4-way ILP f32x4 Softmax; full i8x16.swizzle LUT + f32x4 Softmax-i8 with zero static data segments. Bit-identical (0 ULP, 0x82cbdd1f). Measured 9.61x over Rust Track A baseline in Node 25 (5.59 us -> 0.58 us pure steady-state; 6.38x with buffer copies, arm64 macOS)."
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript register-blocked + workspace kernels (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Pre-allocates all 6 output TypedArrays in a reusable workspace (zero per-call allocations); uses branchless sum-of-(x-x) finite checks; 7-column register-blocked row-streaming GEMM f32/i8 in strict ascending k=0..8 order; 4-channel register-accumulated Conv f32/i8 with hoisted ky/kx padding bounds and unrolled c=0..2 in strict (ky,kx,c) order; inlined 8-squaring Softmax f32 with exact * 2^-8; row-cached LUT Softmax i8 (0 ULP, Object.is bit-identical, NaN/Inf rejection verified, digest 0x82cbdd1f). Measured 5.40x pure (0.03322 ms -> 0.00615 ms) and 4.07x including generateFixtures() (0.03610 ms -> 0.00886 ms) in Node v25.3.0 arm64.",
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.js"
     }
   ]
 }

@@ -74,6 +74,16 @@
         "nested_tree_trace": "nested_tree_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript flat Int32Array parent table (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces Map<id, {id, parentId}>, per-node JS object allocations, and string opcode dispatch with a reusable flat Int32Array parent table indexed directly by node ID (-2 absent, -1 root, >=0 parentId) and integer opcodes. Bit-identical (finalNodeIdSum=272047, counters [644, 199, 495, 272047]). Measured 7.53x over Track A JS in Node 25 (0.0728 ms -> 0.0097 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_opt.js"
     }
   ]
 }

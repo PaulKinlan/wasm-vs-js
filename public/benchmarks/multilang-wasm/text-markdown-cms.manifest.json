@@ -74,6 +74,16 @@
         "markdown_cms_render": "markdown_cms_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript SIMD line-split + direct UTF-8 emit (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Splits lines via native SIMD String.prototype.indexOf('\\n'), encodes only small structural lines into a reusable scratch buffer for byte-level URL/raw-HTML allowlist checks and UTF-8 slug emission (zero regexes/TextDecoder), and streams clean paragraph lines directly into the reusable UTF-8 output Uint8Array via TextEncoder.encodeInto(). Verified bit-identical across all 500 documents (11,057,325 bytes, FNV-1a 0xe5a7f519); measured 2.68x render+FNV (60.03 ms -> 22.39 ms) and 1.96x including generateMarkdownFixture() (76.46 ms -> 39.05 ms) in Node 25.",
+      "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_opt.js"
     }
   ]
 }

@@ -58,6 +58,16 @@
       "file": "scan_log_dart.wasm",
       "glue": "scan_log_dart.mjs",
       "source": "benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript flat buckets + 4-byte skip (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces per-call JS bucket array construction, empty-bucket iterators, and charCodeAt prefix loops with static flat typed bucket/pattern tables, a 256-entry URL-tail LUT, 4-byte non-trigger fast skipping, and fast-path second-byte rejection while preserving exact candidateStarts, prefixComparisons, and tailComparisons counts. Verified bit-identical 64 matches and all counters (cs=10569, pc=24424, tc=1330, digest 0x398e37ee); measured 3.15x kernel (0.3236 ms -> 0.1027 ms) and 2.09x including corpus() (0.4486 ms -> 0.2147 ms) in Node 25.",
+      "source": "benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js"
     }
   ]
 }

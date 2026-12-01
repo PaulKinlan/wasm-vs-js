@@ -74,6 +74,16 @@
         "keyed_list_trace": "keyed_list_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript flat Int32Array + key frequency table (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces JS {key, text} object array, per-op template strings, closure findIndex(), and Array.splice() with a reusable flat Int32Array key buffer, O(1) per-key frequency table skipping failed full-array scans, 4x-unrolled hit search, integer opcodes, and TypedArray.copyWithin memmove shifts. Bit-identical (finalKeySum=520890, counters [1853, 375, 1059, 520890]). Measured 6.28x over Track A JS in Node 25 (0.7306 ms -> 0.1163 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_opt.js"
     }
   ]
 }

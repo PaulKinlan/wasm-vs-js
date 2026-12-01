@@ -70,6 +70,16 @@
       "file": "myers_diff_dart.wasm",
       "glue": "myers_diff_dart.mjs",
       "source": "benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript triangular trace + flat outputs (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces per-step Int32Array.slice() full-V copies and per-edit [op, x, y] tuple arrays with a triangularly packed Int32Array trace storing only the active d+1 diagonals and direct reverse writes into pre-allocated Uint32Array output scratch followed by an in-place reverse. Verified bit-identical 535 edit ops, ed=30 (digest 0xc040d82f); measured 10.20x kernel (0.0349 ms -> 0.0034 ms) and 5.86x including inputs() (0.0374 ms -> 0.0064 ms) in Node 25.",
+      "source": "benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js"
     }
   ]
 }

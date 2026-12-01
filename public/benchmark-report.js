@@ -859,9 +859,28 @@ function renderSourcePair(sourceUrl, githubUrl) {
  * directly against its own Track A baseline, with links to both source files
  * and a paired Track A vs Track B bar chart.
  */
-export function trackBComparisonHtml({ trackARows = [], trackBRows = [], iterations = 0 }) {
+export function trackBComparisonHtml({
+  trackARows = [],
+  trackBRows = [],
+  iterations = 0,
+  showEmptyNotice = false,
+}) {
   const presentB = trackBRows.filter((r) => r.summary);
-  if (presentB.length === 0) return "";
+  if (presentB.length === 0) {
+    if (!showEmptyNotice) return "";
+    return `<div class="scope-block" data-scope="track-b" data-track-b-status="none">
+      <div class="scope-head">
+        <h3 class="scope-title">Track B Optimizations</h3>
+      </div>
+      <p class="notice">
+        <strong>Track B: none for this workload (Track A baselines only).</strong>
+        No bit-identical Track B optimization (Wasm SIMD/tiling or JS <code>js-opt</code>)
+        is registered for this workload. All kernel numbers above compare Track A default-output
+        baselines fairly across languages.
+        <a class="commit-link" href="/benchmarks/track-b/">Browse all Track B implementations →</a>
+      </p>
+    </div>`;
+  }
   const byKey = new Map(trackARows.map((r) => [r.key, r]));
 
   const chartGroups = [];
@@ -965,7 +984,7 @@ export function trackBComparisonHtml({ trackARows = [], trackBRows = [], iterati
         Track A holds the algorithm constant across languages for fair JS vs Wasm comparisons.
         Track B keeps Track A untouched, optimizes one target at a time while passing the same
         output oracle, and runs automatically in the same pass. Inspect both source files side by
-        side below, or view all 68 variants on <a class="commit-link" href="/benchmarks/track-b/">the Track B index</a>.
+        side below, or view all Track B variants on <a class="commit-link" href="/benchmarks/track-b/">the Track B index</a>.
       </p>
     </div>
     ${chartHtml}

@@ -104,6 +104,16 @@
       "file": "fft_dart.wasm",
       "glue": "fft_dart.mjs",
       "source": "benchmarks/multilang-wasm/fft_kernel.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript cached twiddles + fused radix-8/4 (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Lazily caches the exact four-term f32 Taylor twiddle recurrence in flat Float32Arrays for stages 1..256, fuses stages (1,2,4) into a single 8-element register-resident pass, and fuses stage pairs ((8,16), (32,64), (128,256)) into radix-4 passes collapsing 9 memory passes into 4 (0 ULP deviation, Object.is bit-identical, digest 0x9244318b). Measured 2.56x with pre-allocated scratch (0.01120 ms -> 0.00437 ms) and 2.29x with fresh Float32Array copies (0.01120 ms -> 0.00490 ms) in Node v25.3.0 arm64.",
+      "source": "benchmarks/multilang-wasm/fft_kernel_opt.js"
     }
   ]
 }

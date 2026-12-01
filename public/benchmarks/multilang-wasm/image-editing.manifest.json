@@ -121,6 +121,16 @@
       "file": "image_kernels_dart.wasm",
       "glue": "image_kernels_dart.mjs",
       "source": "benchmarks/multilang-wasm/image-editing/image_kernels.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript fused luma+blur + stamped Uint32 flood fill (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Reuses a pre-allocated TypedArray workspace with cached Uint32Array views. flood_fill uses generation-stamped Uint16Array visited marks (zero per-call visited clear), packed (y<<16)|x stack entries (zero div/mod), Uint32Array bulk copy + packed RGBA32 fill, and inlined unsigned range threshold checks (((c-lo)>>>0)<=span). luma_gaussian_pipeline fuses RGB->luma and horizontal [1,2,1] blur into a single sliding-register row pass (eliminating intermediate luma buffer traffic and %/Math.floor) and packs vertical [1,2,1] output + alpha into Uint32Array stores. Bit-identical digests (flood_fill 0x6cc3bbf1, luma_gaussian_pipeline 0x39c67cac). Measured in Node v25.3.0 (arm64 macOS): flood_fill 2.65x (0.0319 ms -> 0.0121 ms), luma_gaussian_pipeline 1.57x (0.0048 ms -> 0.0030 ms) over JS Track A.",
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_opt.js"
     }
   ]
 }

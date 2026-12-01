@@ -108,6 +108,16 @@
       "baseline": "rs",
       "equivalence": "bit-identical",
       "optimizationLog": "Explicit core::arch::wasm32 f64x2 4-outer-i × 2-inner-j Newton's 3rd law symmetric pairwise force accumulation with bounds-check-free raw pointers preserving strict ascending neighbor order per body, precomputed gm[j] in out scratch, and f64x2 leapfrog KDK integration (zero static data segments). Bit-identical (0 ULP, 0xcc38c1bc on both state and output). Measured 2.22x over Rust Track A baseline in Node 25 (0.8390 ms -> 0.3777 ms, arm64 macOS)."
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript 4-outer Newton-3rd-law + workspace (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Applies Newton's 3rd law symmetry (i < j) with 4-outer-i register blocking (halving pairwise Math.sqrt and reciprocal divisions and quartering body-j loads/force scatters while strictly preserving ascending neighbor accumulation order 0..k-1, k+1..N-1 for every body k), precomputes gm[j]=gravity*mass[j] once into a reusable Float64Array workspace, eliminates closure context captures, and fuses leapfrog KDK integration. Bit-identical (0 ULP, Object.is exact, state digest 0xcc38c1bc). Measured 1.30x over JS Track A in Node v25.3.0 (0.8022 ms -> 0.6180 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.js"
     }
   ]
 }

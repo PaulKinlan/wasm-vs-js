@@ -50,6 +50,16 @@
         "request_handler": "request_handler_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.rs"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript HMAC midstate + unrolled int32 SHA-256 (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes RFC 2104 ipad/opad SHA-256 midstates once per call (saving 3,998 compression blocks), uses 8-round-unrolled signed-int32 SHA-256 directly on schedule words with direct 8x32-bit constant-time signature word comparison, 256-entry hex LUT, single-pass canonical NDJSON fast-path with full general fallback, and direct int32 FNV-1a response folding. Verified bit-identical digest wasi-req:2000:1108:208:684:11644885:0x919b1f4d; measured 2.44x in Node 25 (2.5089 ms -> 1.0303 ms).",
+      "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_opt.js"
     }
   ]
 }

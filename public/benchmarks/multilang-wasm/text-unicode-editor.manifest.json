@@ -50,6 +50,16 @@
         "unicode_editor": "unicode_editor_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.rs"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript flat LUTs + single-pass UAX #29 + Horspool (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces binary-search NFD/NFC tables and multi-branch CCC/GCB/InCB/ExtPict/case-fold ladders with compact O(1) typed LUTs, replaces 2-pass grapheme segmentation + backward GB9c/GB11/RI scans with a single-pass O(1) finite state machine, applies Horspool stride-skipping for the 4 multilingual search needles, and fuses int32 FNV-1a hashing. Verified bit-identical digest unicode:70437:63279:51988:64410:1508:0xf63237de; measured 2.44x in Node 25 (3.2388 ms -> 1.3298 ms).",
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_opt.js"
     }
   ]
 }

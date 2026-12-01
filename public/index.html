@@ -37,61 +37,6 @@
         </p>
       </section>
 
-      <section aria-labelledby="patterns-title">
-        <h2 id="patterns-title">Four things that decide JS vs Wasm speed</h2>
-        <p class="narrative">
-          There is no single speedup multiplier for WebAssembly. Across these 57 workloads, the
-          result depends on which of four bottlenecks dominates the task. Click any workload link
-          below to test it on your own machine.
-        </p>
-        <div class="decision-grid">
-          <div class="decision-card">
-            <h3>1. Startup &amp; Instance Reuse</h3>
-            <p class="decision-number">Up to 15× cost</p>
-            <p class="decision-detail">
-              Re-fetching and instantiating a <code>.wasm</code> module on every worker message adds
-              milliseconds of compile and memory setup before the first math instruction runs. Reuse
-              one <code>WebAssembly.Instance</code> per worker to measure actual compute speed (see
-              <a href="#workload-network-pcap-decode-v1"><code>pcap-decode</code></a> and
-              <a href="#workload-sum-u32"><code>sum-u32</code></a>).
-            </p>
-          </div>
-          <div class="decision-card">
-            <h3>2. Data-Parallel SIMD128</h3>
-            <p class="decision-number">68 Track B variants</p>
-            <p class="decision-detail">
-              Hand-tuned <code>-msimd128</code> <a href="/benchmarks/track-b/">Track B</a> kernels
-              across 24 manifests deliver bit-identical speedups like
-              <a href="#workload-ml-dense-mlp"><code>ml-dense-mlp</code></a> (<code>8.3×</code>),
-              <a href="#workload-audio-stft"><code>audio-stft</code></a> (<code>8.6×</code>),
-              <a href="#workload-audio-fir"><code>audio-fir</code></a> (<code>6.9×</code>), and
-              <a href="#workload-game-ecs-frame-update"><code>ecs-frame</code></a> (<code>5.1×</code>)
-              over scalar Wasm. Branch-heavy parsers stay near <code>1.0×</code>.
-            </p>
-          </div>
-          <div class="decision-card">
-            <h3>3. Memory Layout vs Language</h3>
-            <p class="decision-number">1.98× JS · 4.43× Wasm</p>
-            <p class="decision-detail">
-              On <a href="#workload-ml-gemm"><code>ml-gemm</code></a>, C, C++, and Rust sit within
-              6% of each other. Reordering the JavaScript loop to <code>i/k/j</code> cuts JS time
-              in half (<a href="/benchmarks/track-b/">Track B</a>) before touching Wasm, and adding
-              4-wide <code>f32x4</code> SIMD pushes Wasm another 4× faster.
-            </p>
-          </div>
-          <div class="decision-card">
-            <h3>4. WasmGC &amp; Live DOM</h3>
-            <p class="decision-number">11 DOM stages</p>
-            <p class="decision-detail">
-              Allocated object graphs and JS/DOM bridge calls change the math. On
-              <a href="#workload-text-gc-document-edit-v1"><code>text.gc-document-edit</code></a>,
-              flat linear-memory slot arrays beat managed WasmGC struct graphs by <code>4.7×</code>,
-              while live DOM mutation and layout costs often dwarf the inner loop.
-            </p>
-          </div>
-        </div>
-      </section>
-
       <section aria-labelledby="playground-title" class="playground-section">
         <div class="narrative">
           <h2 id="playground-title">Interactive Playground</h2>
@@ -119,11 +64,11 @@
             <p>
               Keeps Track A untouched and measures iterative target-specific optimization while
               passing the exact same output oracle. <strong>Both targets have Track B:</strong>
-              62 Wasm variants (<code>-msimd128</code>, tiling, register blocking across 24 workloads)
-              and <strong>6 JavaScript Track B (<code>js-opt</code>) variants</strong> (<code>i/k/j</code>
-              loop reordering, unrolling, flat typed arrays, up to <code>2.43×</code> over Track A JS).
-              Clicking Run executes Track A and Track B together.
-              <a href="/benchmarks/track-b/">Inspect all 68 Track B implementations</a> ·
+              Wasm variants use <code>-msimd128</code>, tiling, and register blocking, while
+              <strong>JavaScript Track B (<code>js-opt</code>)</strong> uses flat typed arrays,
+              loop reordering, and pre-allocated workspaces. Clicking Run executes Track A and
+              Track B together so you can compare them on your own machine.
+              <a href="/benchmarks/track-b/">Browse all Track B implementations</a> ·
               <a href="/methodology/">Methodology</a>
             </p>
           </div>

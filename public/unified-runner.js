@@ -2399,11 +2399,12 @@ function renderUnifiedExplorer({
     })
     : "";
   const trackBKernelRows = (byScope.kernel ?? []).filter((r) => r.track === "B" && r.summary);
-  const trackBHtml = trackBKernelRows.length > 0
+  const trackBHtml = trackAKernelRows.length > 0 || trackBKernelRows.length > 0
     ? trackBComparisonHtml({
       trackARows: trackAKernelRows,
       trackBRows: trackBKernelRows,
       iterations,
+      showEmptyNotice: true,
     })
     : "";
   const renderedScopeBlocks = available.map((scopeId) => {

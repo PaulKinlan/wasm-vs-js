@@ -70,6 +70,16 @@
       "file": "telemetry_dart.wasm",
       "glue": "telemetry_dart.mjs",
       "source": "benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript inlined byte dispatch (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates per-call closure allocations, charCodeAt string-expect loops, linear vocabulary scans, and JSON.stringify object construction via direct inline byte checks, O(1) first-byte dispatch over all 4 frozen vocabularies, scalar counters, and direct canonical summary formatting. Verified bit-identical summary (FNV-1a 0x85dc4c41); measured 4.57x kernel (0.1859 ms -> 0.0406 ms) and 1.18x including fixture() (0.8644 ms -> 0.7348 ms) in Node 25.",
+      "source": "benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js"
     }
   ]
 }

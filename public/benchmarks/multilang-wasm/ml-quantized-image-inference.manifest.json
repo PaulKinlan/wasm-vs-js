@@ -66,6 +66,16 @@
       "baseline": "c",
       "equivalence": "bit-identical",
       "optimizationLog": "Clang -O3 -msimd128 -funroll-loops auto-vectorized int8x16 / int32x4 MAC inner loops"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript register-blocked + contiguous weights (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces inner-loop Int32Array jsAcc[0..7] traffic with 8 scalar Int32 register accumulators across Conv1, Conv2a, and Conv2b; transposes Conv2a/Conv2b weights once per batch into contiguous [ky][kx][oc][ic] layout; hoists ky/kx padding bounds and runs branchless fully unrolled ic=0..7 x oc=0..7 inner loops; fuses 8-channel Global Average Pool into one 64-pixel pass, unrolls Dense, uses signed | 0 FNV-1a, and reuses pre-allocated workspace TypedArrays (bit-identical classCounts, predictions, 2,000 logits, and digest 0x41786798). Measured 2.93x over JS Track A in Node v25.3.0 arm64 (12.92 ms -> 4.41 ms).",
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js"
     }
   ]
 }

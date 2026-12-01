@@ -74,6 +74,16 @@
         "grid_trace": "grid_trace_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript packed f64 4-block branchless merge + direct loop (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates the 301-yield generator and 300 commandWords.slice() copies, decodes aligned fixtures via Int32Array/Uint32Array views, packs (score, rowId) into exact 49-bit IEEE-754 Float64 keys eliminating 3,279,951 indirect scores[] cache-miss gathers, runs 4-block-interleaved branchless arithmetic merge sort `b + (a - b) * t` preserving exact comparisons=3,279,951, uses TypedArray.set() on unfiltered rebuilds, hashes commands inline, and reuses TypedArray scratch buffers. Bit-identical (commandDigest=0x83889fa4, all 25,512 command words, all 13 counters, and all 6 checkpoints). Measured 3.03x over Track A JS in Node 25 (28.8737 ms -> 9.5430 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace_kernel_opt.js"
     }
   ]
 }

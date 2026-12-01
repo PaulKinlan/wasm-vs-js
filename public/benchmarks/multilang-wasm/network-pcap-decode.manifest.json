@@ -51,6 +51,16 @@
       "lang": "rs",
       "offset": 0,
       "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.rs"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript SoA flow table + flat workspace (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces per-packet subarray slices, heap flow objects, spread-pushed JS reassembly arrays, and property-name comparator sorting with a pre-allocated struct-of-arrays flow table, flat 16x256 byte reassembly workspace, inlined endian/DNS decoders, and inline insertion sort. Verified bit-identical 208-byte output (FNV-1a 0x578064ea); measured 5.92x in Node 25 (0.0028 ms -> 0.0005 ms).",
+      "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js"
     }
   ]
 }

@@ -2800,6 +2800,12 @@ async function runBenchmarkForCard(
           </table>
         </div>
       `;
+    } else if (mlJsRow) {
+      trackBSectionHtml = `<p class="notice">
+        <strong>Track B: none for this workload (Track A baselines only).</strong>
+        No bit-identical Track B optimization is registered here.
+        <a class="commit-link" href="/benchmarks/track-b/">Browse all Track B implementations →</a>
+      </p>`;
     }
 
     const pipeChartHtml = `<div class="pg-compact-chart">${

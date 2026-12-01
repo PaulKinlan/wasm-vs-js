@@ -50,6 +50,16 @@
       },
       "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.rs",
       "initialMemoryBytes": 2686976
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript char-class LUT + scratch workspace (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Reuses a pre-allocated 768 KiB output scratch Uint8Array, hoists JS/CSS/HTML minifiers out of per-call closures, replaces multi-branch character predicates with a single 256-entry bitmask LUT, removes per-byte output bounds checks inside file loops, and uses 4x-unrolled int32 FNV-1a hashing. Verified bit-identical 332,216-byte output (digest 0x30152841); measured 1.77x in Node 25 (1.7472 ms -> 0.9878 ms).",
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source_opt.js"
     }
   ]
 }

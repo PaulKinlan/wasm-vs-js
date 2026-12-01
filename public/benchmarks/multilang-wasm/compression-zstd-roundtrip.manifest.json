@@ -47,6 +47,16 @@
         "zstd_roundtrip": "zstd_roundtrip_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.rs"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript epoch-hash + rolling-window + u32 views (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Epoch-stamped Int32Array hash table eliminating 128 KiB per-call clears and collapsing empty/window bounds into one range check; rolling 4-byte window in LZ77 compression with 4-byte match comparison and 4x unrolled literal/match decompression copies; signed Int32 | 0 arithmetic with Uint32Array word reads on little-endian hosts for xxHash32, FNV-1a (4 bytes/load), and 256 KiB round-trip byte verification (bit-identical compressed stream 68,853 B, digest 0x5407d0ad). Measured 1.61x over JS Track A in Node v25.3.0 arm64 (1.44 ms -> 0.89 ms).",
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_opt.js"
     }
   ]
 }

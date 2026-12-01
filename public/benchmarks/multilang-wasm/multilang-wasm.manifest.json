@@ -101,6 +101,16 @@
       "file": "fft_dart.wasm",
       "glue": "fft_dart.mjs",
       "source": "benchmarks/multilang-wasm/fft_kernel.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript 8-way sum + fused radix-8/4 FFT (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "8-way unrolled 32-bit integer sum (1.30x: 0.2950 ms -> 0.2278 ms, digest 0x1fb74f20) and lazily cached four-term f32 Taylor twiddles with fused radix-8/radix-4 FFT passes collapsing 9 passes into 4 (2.56x with pre-allocated scratch: 0.01120 ms -> 0.00437 ms, 2.29x with fresh copies: 0.00490 ms, digest 0x9244318b), 0 ULP Object.is bit-identical in Node v25.3.0 arm64.",
+      "source": "benchmarks/multilang-wasm/fft_kernel_opt.js"
     }
   ]
 }

@@ -75,6 +75,16 @@
         "zip_build": "zip_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript hash-chain deflate + LUT inflate + flat workspace (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes Fixed-Huffman encode tables, O(1) match length/distance tables, and a 9-bit direct inflate decode LUT; replaces brute-force LZ77 with an epoch-stamped 3-byte hash chain preserving exact descending greedy nearest-match order; writes archive, central directory, listing, and extracted streams into pre-allocated scratch Uint8Arrays with flat TypedArray entry metadata; writes UTF-8 paths and template content directly to bytes and validates ASCII paths bytewise (reusing one cached fatal TextDecoder + NFC check for non-ASCII); uses Slice-by-4 CRC-32. Bit-identical archive (0xe0265a32), extracted (0x3e7ffce3), listing, and all 14 counters at both 1,000 and 10,000 entries. Measured 6.12x over JS Track A in Node v25.3.0 arm64 (5.52 ms -> 0.90 ms).",
+      "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_opt.js"
     }
   ]
 }

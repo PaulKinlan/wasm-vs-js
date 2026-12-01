@@ -66,6 +66,16 @@
         "photo_thumbnail": "photo_thumbnail_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.rs"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript tiled transpose + sliding-window filters (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Uses 16x16 cache-blocked 4x-unrolled Uint32Array EXIF-6 transpose, border-split sliding 6-pixel register-window horizontal Lanczos-3 (3x fewer loads, 4 channels unrolled), 4x-unrolled vertical Lanczos-3, sliding 3-column register-window 3x3 unsharp mask reusing vertical column sums across adjacent pixels (3x fewer loads), single Uint32Array pixel loads in QOI encoding, and 4x-unrolled Uint32Array FNV-1a hashing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1). Measured 1.47x over JS Track A in Node v25.3.0 (3.9073 ms -> 2.6668 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js"
     }
   ]
 }

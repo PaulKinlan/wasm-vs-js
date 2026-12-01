@@ -108,6 +108,16 @@
       "file": "crypto_dart.wasm",
       "glue": "crypto_dart.mjs",
       "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript register ChaCha20 + 6x22-bit Poly1305 (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Inlined scalar-register ChaCha20 (16 local Int32 variables with | 0, hoisted key/nonce words, direct 64-byte XOR streaming with zero per-block allocations) paired with zero-BigInt, zero-allocation streaming Poly1305 using 6x22-bit limbs (2^132 == 20 mod 2^130 - 5, 36 Float64 multiplies per block strictly within exact 53-bit integer range) and closure-free AAD/ciphertext streaming. Bit-identical across all 16 frame sizes (0..1024B), tampered-tag rejection, 0xff stress tests, and runner digest 0x4c255808. Measured 7.87x on the 7-frame runner (0.17395 ms -> 0.02210 ms) and 9.53x on 1 KiB seal+open (0.06794 ms -> 0.00713 ms) in Node v25.3.0 arm64.",
+      "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.js"
     }
   ]
 }

@@ -74,6 +74,16 @@
         "pathfinding_trace": "pathfinding_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript 3-level bitset A* + unrolled ECS (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Exploits Manhattan-heuristic consistency (every relaxed neighbor lands in f=curF or f=curF+2) to replace the object-allocating binary heap (>1.1M {node,f} objects) with an O(1) L1-resident 3-level bitset priority queue (Math.clz32 extract-min) paired with a flat Uint16Array next-bucket buffer, packs (stamp<<16)|(closed<<15)|g into a single 256 KiB Int32Array with persistent generation stamps, unrolls 4-neighbor expansion (eliminating 974,592 candidate array allocations), and runs the 1,800x4,096 ECS pass in Uint8Arrays with 2x-unrolled signed-int32 FNV-1a hashing. Bit-identical semantic digest (0xfe0377bf), all 6 stream digests, and all 5 counters. Measured 3.88x over JS Track A in Node v25.3.0 (139.7116 ms -> 35.9675 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_opt.js"
     }
   ]
 }

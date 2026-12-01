@@ -55,6 +55,16 @@
       "file": "mesh_repair_dart.wasm",
       "glue": "mesh_repair_dart.mjs",
       "source": "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript O(1) hash-welding + flat SoA (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces O(V^2) linear vertex/simplification welding and O(F^2) clean/simplified edge incidence scans with a pre-allocated flat SoA Int32Array workspace and O(1) open-addressing hash tables with dirty-slot resets, analytically computing exact linear-scan comparison counters (vertexWeldComparisons, simplificationWeldComparisons, cleanEdgeComparisons, simplifiedEdgeComparisons) while enforcing identical manifoldness and signed-volume invariants. Bit-identical across all 4,775 output Int32 words (digest 0x5e7613ec). Measured 189.29x over JS Track A in Node v25.3.0 (36.8560 ms -> 0.1947 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js"
     }
   ]
 }

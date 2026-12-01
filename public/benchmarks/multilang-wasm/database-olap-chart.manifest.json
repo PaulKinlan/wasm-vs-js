@@ -109,6 +109,16 @@
       "baseline": "rs",
       "equivalence": "bit-identical",
       "optimizationLog": "Explicit core::arch::wasm32 i8x16.swizzle + u32x4.ge 4-row columnar predicate scan with bounds-check-free raw pointers; packs (sort_key ^ desc_xor, row_id) into contiguous u64 merge keys; 4-block-interleaved branchless i64.select ping-pong bottom-up merge sort preserving exact sortComparisons = 207,481 (64 KiB stack fitting 1,376,256 B initial memory). Bit-identical (0x56304683 and all 9 telemetry counters). Measured 3.59x over Rust Track A baseline in Node 25 (1.1635 ms -> 0.3245 ms, arm64 macOS)."
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript packed f64 4-block branchless merge + workspace (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates 35 per-run TypedArray allocations, indirect column() gathers during sort, per-pass copy-back, and per-row 64-bit carry branches. Packs (sortKey, rowId) into exact 46-bit IEEE-754 Float64 merge keys, runs 4-block-interleaved branchless arithmetic merge sort `b + (a - b) * t` with specialized width=1 pass and batched comparison counts (preserving exact sortComparisons=207,481), and accumulates exact 64-bit category totals in Float64Array(16). Bit-identical (0x56304683 over all 560 output words and all 9 counters). Measured 2.78x over Track A JS in Node 25 (1.6360 ms -> 0.5894 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_opt.js"
     }
   ]
 }

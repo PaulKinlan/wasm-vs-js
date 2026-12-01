@@ -102,6 +102,16 @@
       "file": "sha256_dart.wasm",
       "glue": "sha256_dart.mjs",
       "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript unrolled 64-round + zero-copy (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Compresses full 64-byte blocks zero-copy directly from input with h0..h7 in Int32 scalar locals (eliminating 1 MiB byte copying and 16,384 array destructurings), uses signed | 0 arithmetic throughout for V8 TurboFan Int32 register allocation, fully unrolls all 64 FIPS 180-4 rounds with static register rotation, inline K[0..63] constants, 16-word circular register schedule w0..w15 (zero words[64] array traffic), reduced-op Ch/Maj, and LUT hex formatting. Bit-identical FIPS 180-4 digest f8a73899...d4dc803e across 1 MiB fixture and all edge lengths (0..200 B). Measured 5.90x over JS Track A in Node v25.3.0 arm64 (13.17 ms -> 2.23 ms).",
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.js"
     }
   ]
 }

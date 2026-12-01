@@ -52,7 +52,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript hash-chain deflate + LUT inflate + flat workspace (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_opt.js",
+          "baselineSource": "/benchmarks/v1/archive-zip-workspace/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/archive-zip-workspace/engine.js",
+          "optimizationLog": "Precomputes Fixed-Huffman encode tables, O(1) match length/distance tables, and a 9-bit direct inflate decode LUT; replaces brute-force LZ77 with an epoch-stamped 3-byte hash chain preserving exact descending greedy nearest-match order; writes archive, central directory, listing, and extracted streams into pre-allocated scratch Uint8Arrays with flat TypedArray entry metadata; writes UTF-8 paths and template content directly to bytes and validates ASCII paths bytewise (reusing one cached fatal TextDecoder + NFC check for non-ASCII); uses Slice-by-4 CRC-32. Bit-identical archive (0xe0265a32), extracted (0x3e7ffce3), listing, and all 14 counters at both 1,000 and 10,000 entries. Measured 6.12x over JS Track A in Node v25.3.0 arm64 (5.52 ms -> 0.90 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "audio.fft.v1",
@@ -138,6 +155,22 @@
           "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.rs",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs",
           "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 and fuses stages (1,2,4) plus radix-4 stage pairs ((8,16), (32,64), (128,256)) using core::arch::wasm32 f32x4 SIMD128 intrinsics, collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.41x over the Rust Track A baseline (0.00377 ms -> 0.00051 ms, 512 floats, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript cached twiddles + fused radix-8/4 (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.js",
+          "baselineSource": "/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "optimizationLog": "Lazily caches the exact four-term f32 Taylor twiddle recurrence in flat Float32Arrays for stages 1..256, fuses stages (1,2,4) into a single 8-element register-resident pass, and fuses stage pairs ((8,16), (32,64), (128,256)) into radix-4 passes collapsing 9 memory passes into 4 (0 ULP deviation, Object.is bit-identical, digest 0x9244318b). Measured 1.57x on audio.fft.v1 including input generation (0.01750 ms -> 0.01118 ms) and 2.56x on pure FFT with pre-allocated scratch (0.01120 ms -> 0.00437 ms) in Node v25.3.0 arm64.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -355,6 +388,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript SoA fused radix-8/4 (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_opt.js",
+          "baselineSource": "/demo-assets/audio/benchmarks/audio-stft/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-stft/workload.js",
+          "optimizationLog": "Pre-allocates spectrogram, split SoA real/imag scratch, bit-reversed index table, pre-permuted window vector, and deinterleaved SoA twiddle tables; fuses windowing + bit-reversal + stages 1..3 exploiting exact real-valued input zeros, runs twiddle-hoisted split-SoA radix-4 intermediate passes ((8,16), (32,64)), and fuses final radix-8 stages (128,256,512) with direct interleaved spectrogram stores (4 passes total, zero per-frame copy, 0 ULP Object.is bit-identical, digest 0x419ce79d). Measured 1.81x pure (5.74 ms -> 3.18 ms) and 1.72x including signal/window/twiddle setup (5.72 ms -> 3.33 ms) in Node v25.3.0 arm64.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -439,6 +488,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript stereo ILP + 4x blocked FIR (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.js",
+          "baselineSource": "/benchmarks/base/audio-webaudio-effects/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/audio-webaudio-effects/workload.js",
+          "optimizationLog": "Pre-allocates stereo input, zero-padded linear compressed buffers, and interleaved Float32Array/Uint32Array output views (eliminating per-call allocations and DataView.setFloat32); interleaves Left and Right channels in a single stereo biquad + envelope + soft-knee compressor loop exposing 2-way ILP with hoisted f32 constants; replaces the 16-tap circular history buffer with a 4-output register-blocked, fully unrolled 16-tap FIR in strict tap = 0..15 f32 order with +0 signed-zero normalization; computes FNV-1a over Uint32 words (0 byte diffs, exact oracle FNV 0xc4a95b57 = 3299433303). Measured 2.10x over JS Track A in Node v25.3.0 arm64 (2.97 ms -> 1.41 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -487,7 +552,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript O(1) hash-welding + flat SoA (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js",
+          "baselineSource": "/benchmarks/base/cad-mesh-repair/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/cad-mesh-repair/engine.js",
+          "optimizationLog": "Replaces O(V^2) linear vertex/simplification welding and O(F^2) clean/simplified edge incidence scans with a pre-allocated flat SoA Int32Array workspace and O(1) open-addressing hash tables with dirty-slot resets, analytically computing exact linear-scan comparison counters (vertexWeldComparisons, simplificationWeldComparisons, cleanEdgeComparisons, simplifiedEdgeComparisons) while enforcing identical manifoldness and signed-volume invariants. Bit-identical across all 4,775 output Int32 words (digest 0x5e7613ec). Measured 189.29x over JS Track A in Node v25.3.0 (36.8560 ms -> 0.1947 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "cad.parametric-bracket.v1",
@@ -534,13 +616,30 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript flat TypedArray + direct f64 emit (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_opt.js",
+          "baselineSource": "/benchmarks/base/cad-parametric-bracket/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/cad-parametric-bracket/engine.js",
+          "optimizationLog": "Replaces object-graph B-rep construction, Set/Array.from/filter/spread allocations, per-triangle [x,y,z] tuples, and DataView/BigInt output encoding with a reusable flat TypedArray workspace, exact boolean-cut containment validation, binary-searched sorted scan-band cuts, and direct Float64Array output emission. Bit-identical across all 419,744 output bytes (digest 0x63e06c3b). Measured 26.17x over JS Track A in Node v25.3.0 (1.3218 ms -> 0.0505 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "compression.zstd-gzip-roundtrip.v1",
       "manifest": "/benchmarks/multilang-wasm/compression-zstd-roundtrip.manifest.json",
       "route": "/benchmarks/compression-zstd-roundtrip/",
-      "title": "Zstd-Framed LZ77 Round-Trip",
+      "title": "Zstd Round-Trip Codec",
       "baselineEngines": [
         "js",
         "c",
@@ -569,7 +668,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.rs"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript epoch-hash + rolling-window + u32 views (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_opt.js",
+          "baselineSource": "/benchmarks/compression-zstd-roundtrip/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/compression-zstd-roundtrip/engine.js",
+          "optimizationLog": "Epoch-stamped Int32Array hash table eliminating 128 KiB per-call clears and collapsing empty/window bounds into one range check; rolling 4-byte window in LZ77 compression with 4-byte match comparison and 4x unrolled literal/match decompression copies; signed Int32 | 0 arithmetic with Uint32Array word reads on little-endian hosts for xxHash32, FNV-1a (4 bytes/load), and 256 KiB round-trip byte verification (bit-identical compressed stream 68,853 B, digest 0x5407d0ad). Measured 1.61x over JS Track A in Node v25.3.0 arm64 (1.44 ms -> 0.89 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "crypto.authenticated-stream.v1",
@@ -658,6 +774,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript register ChaCha20 + 6x22-bit Poly1305 (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.js",
+          "baselineSource": "/benchmarks/base/crypto-authenticated-stream/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/crypto-authenticated-stream/engine.js",
+          "optimizationLog": "Inlined scalar-register ChaCha20 (16 local Int32 variables with | 0, hoisted key/nonce words, direct 64-byte XOR streaming with zero per-block allocations) paired with zero-BigInt, zero-allocation streaming Poly1305 using 6x22-bit limbs (2^132 == 20 mod 2^130 - 5, 36 Float64 multiplies per block strictly within exact 53-bit integer range) and closure-free AAD/ciphertext streaming. Bit-identical across all 16 frame sizes (0..1024B), tampered-tag rejection, 0xff stress tests, and runner digest 0x4c255808. Measured 7.87x on the 7-frame runner (0.17395 ms -> 0.02210 ms) and 9.53x on 1 KiB seal+open (0.06794 ms -> 0.00713 ms) in Node v25.3.0 arm64.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -741,6 +873,22 @@
           "baselineSource": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
           "optimizationLog": "Compresses full 64-byte blocks zero-copy directly from input in sha256_update with h0..h7 kept in local registers across each 64 KiB chunk, fully unrolls all 64 FIPS 180-4 rounds via static-rotation macros with a 16-word circular register window w0..w15, inline immediate K[0..63] constants, unaligned u32::from_be loads, and reduced-op Ch/Maj expressions. Bit-identical SHA-256 digest across 1 MiB fixture and all edge lengths (0..1000B). Measured 1.43x over Rust Track A in Node 25 (2.9717 ms -> 2.0830 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript unrolled 64-round + zero-copy (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.js",
+          "baselineSource": "/benchmarks/base/crypto-file-integrity/sha256.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/crypto-file-integrity/sha256.js",
+          "optimizationLog": "Compresses full 64-byte blocks zero-copy directly from input with h0..h7 in Int32 scalar locals (eliminating 1 MiB byte copying and 16,384 array destructurings), uses signed | 0 arithmetic throughout for V8 TurboFan Int32 register allocation, fully unrolls all 64 FIPS 180-4 rounds with static register rotation, inline K[0..63] constants, 16-word circular register schedule w0..w15 (zero words[64] array traffic), reduced-op Ch/Maj, and LUT hex formatting. Bit-identical FIPS 180-4 digest f8a73899...d4dc803e across 1 MiB fixture and all edge lengths (0..200 B). Measured 5.90x over JS Track A in Node v25.3.0 arm64 (13.17 ms -> 2.23 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -834,6 +982,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript packed f64 4-block branchless merge + workspace (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_opt.js",
+          "baselineSource": "/benchmarks/base/database-olap-chart/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/database-olap-chart/engine.js",
+          "optimizationLog": "Eliminates 35 per-run TypedArray allocations, indirect column() gathers during sort, per-pass copy-back, and per-row 64-bit carry branches. Packs (sortKey, rowId) into exact 46-bit IEEE-754 Float64 merge keys, runs 4-block-interleaved branchless arithmetic merge sort `b + (a - b) * t` with specialized width=1 pass and batched comparison counts (preserving exact sortComparisons=207,481), and accumulates exact 64-bit category totals in Float64Array(16). Bit-identical (0x56304683 over all 560 output words and all 9 counters). Measured 2.78x over Track A JS in Node 25 (1.6360 ms -> 0.5894 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -882,7 +1046,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript zero-box scalar parser + LUTs + flat workspace (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_opt.js",
+          "baselineSource": "/benchmarks/base/document-pdf-viewer/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/document-pdf-viewer/engine.js",
+          "optimizationLog": "Eliminates thousands of boxed `{v}` cursor/value objects, per-call pattern Array literals, per-byte `inp()` closure calls, and per-run nested array allocations using pre-allocated static Uint8Array keyword patterns, 256-entry character-class and hex lookup tables, 2-byte-prefixed bounded scans, scalar parser cursor state, and flat reusable workspace buffers (flat 256x7 glyph bitmap and 128x96 page text buffers). Bit-identical (parseDigest=0xe24e0325, exact return codes, all 9 counters, pageCount=100, and hitPages=[10..100]). Measured 3.13x over Track A JS in Node 25 (0.4417 ms -> 0.1412 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "dom.dependent-form-validation.v1",
@@ -929,7 +1110,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript flat byte buffers + incremental rules (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_opt.js",
+          "baselineSource": "/benchmarks/dom-dependent-form-validation/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-dependent-form-validation/engine.js",
+          "optimizationLog": "Replaces dynamic formState/errors objects, V8-deoptimizing `delete errors.*`, per-step regex email tests, and double parseInt() calls with scalar/flat Uint8Array field buffers, zero-allocation ASCII rule validators, bitmask error tracking, and incremental dirty-rule updates (providing both formValidateTraceOpt matching the Wasm trace scope and drop-in runFormValidationOpt). Bit-identical (totalErrors=449, activeErrorCount=1, totalValidations=240). Measured 9.75x over Track A JS in Node 25 for formValidateTraceOpt (0.0490 ms -> 0.0050 ms) and 1.96x for runFormValidationOpt(generateFormActions()) (0.0490 ms -> 0.0250 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "dom.grid-movement.v1",
@@ -1040,7 +1238,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript flat Int32Array + key frequency table (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_opt.js",
+          "baselineSource": "/benchmarks/dom-keyed-list-mutation/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-keyed-list-mutation/engine.js",
+          "optimizationLog": "Replaces JS {key, text} object array, per-op template strings, closure findIndex(), and Array.splice() with a reusable flat Int32Array key buffer, O(1) per-key frequency table skipping failed full-array scans, 4x-unrolled hit search, integer opcodes, and TypedArray.copyWithin memmove shifts. Bit-identical (finalKeySum=520890, counters [1853, 375, 1059, 520890]). Measured 6.28x over Track A JS in Node 25 (0.7306 ms -> 0.1163 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "dom.nested-tree-mutation.v1",
@@ -1087,7 +1302,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript flat Int32Array parent table (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_opt.js",
+          "baselineSource": "/benchmarks/dom-nested-tree-mutation/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-nested-tree-mutation/engine.js",
+          "optimizationLog": "Replaces Map<id, {id, parentId}>, per-node JS object allocations, and string opcode dispatch with a reusable flat Int32Array parent table indexed directly by node ID (-2 absent, -1 root, >=0 parentId) and integer opcodes. Bit-identical (finalNodeIdSum=272047, counters [644, 199, 495, 272047]). Measured 7.53x over Track A JS in Node 25 (0.0728 ms -> 0.0097 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "dom.table-sort-filter-pagination.v1",
@@ -1134,7 +1366,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript columnar TypedArrays + O(N) stable radix/counting sort (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_opt.js",
+          "baselineSource": "/benchmarks/dom-table-sort-filter-pagination/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-table-sort-filter-pagination/engine.js",
+          "optimizationLog": "Replaces 5,000 JS row objects, template strings, polymorphic Array.prototype.sort, Array.filter, and O(N) Array.find with columnar TypedArrays, precomputed exact lexicographic name/category/status rank tables, O(1) cell edits, stride-5 category filtering, and O(N) stable counting sort (category/status/score) + 2-pass 8-bit LSD stable radix sort (id/name) preserving exact ES2019 stable sort order. Bit-identical (pageScoreSum=24888, counters [1000, 44, 40, 50, 24888]). Measured 47.21x over Track A JS in Node 25 for tableSortTraceOpt (8.8246 ms -> 0.1869 ms) and 45.92x for runTableSortFilterOpt(generateTableActions()) (8.8246 ms -> 0.1922 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "dom.todomvc-journey.v1",
@@ -1181,7 +1430,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript zero-alloc scalar writes + workspace (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js",
+          "baselineSource": "/benchmarks/base/dom-todomvc-journey/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/dom-todomvc-journey/engine.js",
+          "optimizationLog": "Eliminates per-action temporary [opcode, id, value, focus] array allocations + TypedArray.set() calls, per-filter array.includes() allocation, object counter mutations, and per-run TypedArray allocations using direct indexed Int32Array writes, unsigned range validation, scalar counters, and a reusable workspace. Bit-identical (journey FNV-1a 0xf0a3643a, exact commands/flags/versions/filter and all 8 counters). Measured 1.84x over Track A JS including fixture() (0.0060 ms -> 0.0032 ms) and 7.49x engine-only (3.08 us -> 0.41 us) in Node 25 (arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "dom.vdom-diff-patch.v1",
@@ -1228,7 +1494,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript dense-ID single-pass diff + inline FNV (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_opt.js",
+          "baselineSource": "/benchmarks/vdom-diff-patch-demo/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/vdom-diff-patch-demo/engine.js",
+          "optimizationLog": "Eliminates dual `new Map(tree.map(...))` allocations, `.every()` closure comparisons, and `patches.sort(...)` via an inline-verified dense-ID fast path (with generation-stamped flat index table / Map general fallback), direct per-opcode patch bucketing, and single-pass inline FNV-1a patch hashing. Bit-identical (patchFnv=0x7a3771a0, 250 patches: 50 op-1 / 100 op-2 / 100 op-6). Measured 8.88x over Track A JS in Node 25 for vdomDiffFnvOpt (0.0811 ms -> 0.0091 ms) and 7.13x for createVDOMPatchesOpt + hashPatchesFnvOpt (0.0811 ms -> 0.0114 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "dom.virtualized-grid.v1",
@@ -1275,7 +1558,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript packed f64 4-block branchless merge + direct loop (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace_kernel_opt.js",
+          "baselineSource": "/benchmarks/base/dom-virtualized-grid/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/dom-virtualized-grid/engine.js",
+          "optimizationLog": "Eliminates the 301-yield generator and 300 commandWords.slice() copies, decodes aligned fixtures via Int32Array/Uint32Array views, packs (score, rowId) into exact 49-bit IEEE-754 Float64 keys eliminating 3,279,951 indirect scores[] cache-miss gathers, runs 4-block-interleaved branchless arithmetic merge sort `b + (a - b) * t` preserving exact comparisons=3,279,951, uses TypedArray.set() on unfiltered rebuilds, hashes commands inline, and reuses TypedArray scratch buffers. Bit-identical (commandDigest=0x83889fa4, all 25,512 command words, all 13 counters, and all 6 checkpoints). Measured 3.03x over Track A JS in Node 25 (28.8737 ms -> 9.5430 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "game.canvas-arcade.v1",
@@ -1369,7 +1669,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript 3-level bitset A* + unrolled ECS (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_opt.js",
+          "baselineSource": "/benchmarks/v2/game-family/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/game-family/engine.js",
+          "optimizationLog": "Exploits Manhattan-heuristic consistency (every relaxed neighbor lands in f=curF or f=curF+2) to replace the object-allocating binary heap (>1.1M {node,f} objects) with an O(1) L1-resident 3-level bitset priority queue (Math.clz32 extract-min) paired with a flat Uint16Array next-bucket buffer, packs (stamp<<16)|(closed<<15)|g into a single 256 KiB Int32Array with persistent generation stamps, unrolls 4-neighbor expansion (eliminating 974,592 candidate array allocations), and runs the 1,800x4,096 ECS pass in Uint8Arrays with 2x-unrolled signed-int32 FNV-1a hashing. Bit-identical semantic digest (0xfe0377bf), all 6 stream digests, and all 5 counters. Measured 3.88x over JS Track A in Node v25.3.0 (139.7116 ms -> 35.9675 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "game.dom-tactics-grid.v1",
@@ -1422,7 +1739,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript unrolled BFS + PRIME^2 digest fold (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_opt.js",
+          "baselineSource": "/benchmarks/v2/game-family/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/game-family/engine.js",
+          "optimizationLog": "Reuses a flat TypedArray workspace with persistent generation-stamped BFS seen[] marks, unrolls 4-neighbor BFS expansion (eliminating 95,614 candidate array allocations), inlines signed-int32 FNV-1a hashing, and folds zero-XOR empty-cell FNV-1a steps via exact mod-2^32 PRIME^2 multiplication across the 60x4,096 turn-end grid digest sweeps. Bit-identical across all 8 digests (semantic 0x5081f3e4, dom 0xea6127a1) and all 5 counters. Measured 1.80x over JS Track A in Node v25.3.0 (3.0180 ms -> 1.6751 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "game.ecs-frame-update.v1",
@@ -1502,6 +1836,22 @@
           "baselineSource": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
           "optimizationLog": "Hoists step-by-257 control velocity updates, fuses core::arch::wasm32 i32x4 kinematics + unsigned >65535 bounce check + grid insertion, replaces the 16,384-cell grid scan/clear with a 2 KiB row-oriented 128-bit occupied bitset (v128_any_true row skip, register bitmask pruning of forward neighbors before reading compact .bss i16 HEADS/NEXT, and immediate in-order HEADS[cell]=-1 reset), and vectorizes animation updates 16 entities/iter in i8x16 SIMD128. Bit-identical digests, counters (901ffd22:63e7c852:79718:9:307200:2392:924104), and all 6,272 result words (0xa2a5d89e). Measured 18.25x over Rust Track A in Node 25 (29.8701 ms -> 1.6365 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript sparse bitset broadphase + SoA (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.js",
+          "baselineSource": "/benchmarks/v1/game-ecs-frame-update/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/game-ecs-frame-update/engine.js",
+          "optimizationLog": "Reuses a pre-allocated SoA TypedArray workspace, hoists per-frame control velocity updates to a step-by-257 loop (zero per-entity modulo), fuses movement + unsigned >65535 bounce detection + grid insertion, replaces the 16,384-cell grid clear and empty-cell scan with a 512-word occupied bitset scanned via Math.clz32(word&-word) with register-shifted lower-row neighbor pruning and immediate in-order head[cell]=-1 reset, and inlines signed-int32 FNV-1a canonical hashing. Bit-identical digests and counters (901ffd22:63e7c852:79718:9:307200:2392:924104). Measured 11.02x over JS Track A in Node v25.3.0 (38.6523 ms -> 3.5069 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -1595,6 +1945,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript zero-alloc scalar f32 + compact BVH (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.js",
+          "baselineSource": "/benchmarks/base-v1/graphics-cpu-path-tracer/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base-v1/graphics-cpu-path-tracer/engine.js",
+          "optimizationLog": "Eliminates all per-ray, per-bounce, and per-intersection array/object allocations by keeping all vectors in scalar Math.fround registers, precomputes per-ray reciprocal directions once per bounce, traverses the flat Float32/Int8 SoA BVH in a compact V8 TurboFan-friendly loop with a pre-allocated Int8Array stack reusing Node 0's identical AABB hit result for Node 1, and reuses a pre-allocated framebuffer. Bit-identical framebuffer digest (0x509d4baf) and all 7 oracle counters [3378, 3248, 35866, 6531, 1024, 10287, 1024]. Measured 5.04x over JS Track A in Node v25.3.0 (1.6168 ms -> 0.3208 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -1664,6 +2030,22 @@
           "baselineSource": "/benchmarks/base/graphics-gltf-viewer/viewer.c",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/viewer.c",
           "optimizationLog": "Rust no_std cdylib using core::arch::wasm32 f64x2 exact vertex rotation/projection, precomputed per-vertex RGBA shading, upfront bulk memory.fill + dirty-bbox SIMD128 depthbuf resets, fused single-pass triangle culling + incremental 32-bit edge stepping with branchless sign-bit tests and i32x4 SIMD spans. Attached to Track A C baseline (no Track A Rust engine in this manifest). Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 3.49x over C Track A in Node 25 (12.219 ms -> 3.506 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript precomputed RGBA32 + incremental edges (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.js",
+          "baselineSource": "/benchmarks/base/graphics-gltf-viewer/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/engine.js",
+          "optimizationLog": "Precomputes frame-invariant per-vertex shaded packed RGBA32 colors and SoA positions once, fuses backface culling + picking + rasterization into a single triangle pass, writes RGBA32 words directly into a reusable output workspace with dirty-bbox framebuffer/depthBuffer resets (eliminating per-frame 36 KiB clear+copy), uses exact 2^-20 rotation scaling, and steps incremental 32-bit edge functions with branchless sign-bit tests (((e0-1)&(e1-1)&(e2-1))<0). Bit-identical across all 22,137,712 output bytes (raw 0x8e3fe225, normalized 0xa594d4dd). Measured 2.52x over JS Track A in Node v25.3.0 (14.1645 ms -> 5.6264 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -1757,6 +2139,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript fused luma+blur + stamped Uint32 flood fill (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_opt.js",
+          "baselineSource": "/benchmarks/image-demo-js-engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/image-demo-js-engine.js",
+          "optimizationLog": "Reuses a pre-allocated TypedArray workspace with cached Uint32Array views. flood_fill uses generation-stamped Uint16Array visited marks (zero per-call visited clear), packed (y<<16)|x stack entries (zero div/mod), Uint32Array bulk copy + packed RGBA32 fill, and inlined unsigned range threshold checks (((c-lo)>>>0)<=span). luma_gaussian_pipeline fuses RGB->luma and horizontal [1,2,1] blur into a single sliding-register row pass (eliminating intermediate luma buffer traffic and %/Math.floor) and packs vertical [1,2,1] output + alpha into Uint32Array stores. Bit-identical digests (flood_fill 0x6cc3bbf1, luma_gaussian_pipeline 0x39c67cac). Measured in Node v25.3.0 (arm64 macOS): flood_fill 2.65x (0.0319 ms -> 0.0121 ms), luma_gaussian_pipeline 1.57x (0.0048 ms -> 0.0030 ms) over JS Track A.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -1764,7 +2162,7 @@
       "workloadId": "media.image-decode-batch.v1",
       "manifest": "/benchmarks/multilang-wasm/media-image-decode-batch.manifest.json",
       "route": "/benchmarks/media-image-decode-batch/",
-      "title": "Mixed Image Decode Batch",
+      "title": "Modern Image Decode Batch",
       "baselineEngines": [
         "js",
         "c",
@@ -1793,7 +2191,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.rs"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript LUT-inflate + slicing CRC + butterfly IDCT (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_opt.js",
+          "baselineSource": "/benchmarks/media-image-decode-batch/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/media-image-decode-batch/engine.js",
+          "optimizationLog": "Accelerates all 3 codecs in pure JS: slicing-by-4 CRC-32, 9-bit table-driven Fixed-Huffman DEFLATE + 5-bit reversed distance LUT + inline bit-buffer refill (eliminating per-bit closure calls), 4x-unrolled Adler-32, and branch-split PNG scanline unfiltering; packed Uint32Array(64) QOI cache + Uint32 pixel stores + fast run fill; even/odd butterfly Q12 8x8 IDCT (22 muls/line vs 64) with row-sparsity skipping + packed RGBA32 YCbCr output; and 4x-unrolled Uint32Array FNV-1a hashing. Bit-identical RGBA digest (0x2a729c6a, 25 images, 230,400 px). Measured 1.83x over JS Track A in Node v25.3.0 (5.5537 ms -> 3.0402 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "media.photo-thumbnail.v1",
@@ -1843,6 +2258,22 @@
           "baselineSource": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
           "optimizationLog": "Compiled with -msimd128 -funroll-loops using explicit wasm_simd128 intrinsics for 4x4 v128 EXIF-6 rotation transpose, 4-channel horizontal Q12 Lanczos-3, 16-byte vertical Lanczos-3 via i32x4.extmul_i16x8, and 16-byte i16x8 3x3 unsharp mask with saturating u8x16 narrowing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1) to scalar C, C++, Rust, and JS. Measured 2.38x kernel-only speedup over Track A C (1.880 ms -> 0.791 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript tiled transpose + sliding-window filters (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js",
+          "baselineSource": "/benchmarks/media-photo-thumbnail/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/media-photo-thumbnail/engine.js",
+          "optimizationLog": "Uses 16x16 cache-blocked 4x-unrolled Uint32Array EXIF-6 transpose, border-split sliding 6-pixel register-window horizontal Lanczos-3 (3x fewer loads, 4 channels unrolled), 4x-unrolled vertical Lanczos-3, sliding 3-column register-window 3x3 unsharp mask reusing vertical column sums across adjacent pixels (3x fewer loads), single Uint32Array pixel loads in QOI encoding, and 4x-unrolled Uint32Array FNV-1a hashing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1). Measured 1.47x over JS Track A in Node v25.3.0 (3.9073 ms -> 2.6668 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -2390,6 +2821,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript TypedArrays + 5-col blocked DS-CNN (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.js",
+          "baselineSource": "/benchmarks/base/ml-keyword-spotting/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/ml-keyword-spotting/engine.js",
+          "optimizationLog": "Packs all boxed constants.v1.js arrays once into flat TypedArrays with precomputed 9-bit bitrev, contiguous stage twiddles, and exact Int32 saturation thresholds; fuses Hann Q15 windowing+bitrev with clz32 ilog2; replaces modulo-49 context indexing with a rolling zero-padded 58x12 buffer and 5-column register-blocked, row-clipped Conv0 writing into zero-padded 27x7x8 padA; runs channel-outer unrolled 5-col Depthwise 3x3, 2-channel-blocked Pointwise 1x1, exact Int32 (Math.imul+8388608)>>24 requantization (zero Float64/Math.floor), and hoisted Global Average Pool (12x fewer sums). Bit-identical across all 3 FNV digests (0x5d815c70/0xee979533/0x86652900). Measured 3.62x over JS Track A in Node v25.3.0 arm64 (37.23 ms -> 10.30 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -2474,6 +2921,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript register-blocked + workspace kernels (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.js",
+          "baselineSource": "/benchmarks/base/ml-numeric-kernels/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/ml-numeric-kernels/workload.js",
+          "optimizationLog": "Pre-allocates all 6 output TypedArrays in a reusable workspace (zero per-call allocations); uses branchless sum-of-(x-x) finite checks; 7-column register-blocked row-streaming GEMM f32/i8 in strict ascending k=0..8 order; 4-channel register-accumulated Conv f32/i8 with hoisted ky/kx padding bounds and unrolled c=0..2 in strict (ky,kx,c) order; inlined 8-squaring Softmax f32 with exact * 2^-8; row-cached LUT Softmax i8 (0 ULP, Object.is bit-identical, NaN/Inf rejection verified, digest 0x82cbdd1f). Measured 5.40x pure (0.03322 ms -> 0.00615 ms) and 4.07x including generateFixtures() (0.03610 ms -> 0.00886 ms) in Node v25.3.0 arm64.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -2525,6 +2988,22 @@
           "baselineSource": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
           "optimizationLog": "Clang -O3 -msimd128 -funroll-loops auto-vectorized int8x16 / int32x4 MAC inner loops",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript register-blocked + contiguous weights (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js",
+          "baselineSource": "/benchmarks/ml-quantized-image-inference/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/ml-quantized-image-inference/engine.js",
+          "optimizationLog": "Replaces inner-loop Int32Array jsAcc[0..7] traffic with 8 scalar Int32 register accumulators across Conv1, Conv2a, and Conv2b; transposes Conv2a/Conv2b weights once per batch into contiguous [ky][kx][oc][ic] layout; hoists ky/kx padding bounds and runs branchless fully unrolled ic=0..7 x oc=0..7 inner loops; fuses 8-channel Global Average Pool into one 64-pixel pass, unrolls Dense, uses signed | 0 FNV-1a, and reuses pre-allocated workspace TypedArrays (bit-identical classCounts, predictions, 2,000 logits, and digest 0x41786798). Measured 2.93x over JS Track A in Node v25.3.0 arm64 (12.92 ms -> 4.41 ms).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -2618,6 +3097,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript cached twiddles + fused radix-8/4 (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.js",
+          "baselineSource": "/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "optimizationLog": "Lazily caches the exact four-term f32 Taylor twiddle recurrence in flat Float32Arrays for stages 1..256, fuses stages (1,2,4) into a single 8-element register-resident pass, and fuses stage pairs ((8,16), (32,64), (128,256)) into radix-4 passes collapsing 9 memory passes into 4 (0 ULP deviation, Object.is bit-identical, digest 0x9244318b). Measured 2.56x with pre-allocated scratch (0.01120 ms -> 0.00437 ms) and 2.29x with fresh Float32Array copies (0.01120 ms -> 0.00490 ms) in Node v25.3.0 arm64.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -2705,6 +3200,22 @@
           "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.rs",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs",
           "optimizationLog": "8-way unrolled core::arch::wasm32 i32x4 sum (6.71x vs Rust) and fused radix-8/radix-4 f32x4 FFT passes with cached Taylor twiddles (7.41x vs Rust), 0 ULP bit-identical.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript 8-way sum + fused radix-8/4 FFT (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.js",
+          "baselineSource": "/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fft/workload.js",
+          "optimizationLog": "8-way unrolled 32-bit integer sum (1.30x: 0.2950 ms -> 0.2278 ms, digest 0x1fb74f20) and lazily cached four-term f32 Taylor twiddles with fused radix-8/radix-4 FFT passes collapsing 9 passes into 4 (2.56x with pre-allocated scratch: 0.01120 ms -> 0.00437 ms, 2.29x with fresh copies: 0.00490 ms, digest 0x9244318b), 0 ULP Object.is bit-identical in Node v25.3.0 arm64.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -2874,7 +3385,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.rs"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript SoA flow table + flat workspace (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js",
+          "baselineSource": "/benchmarks/base/network-pcap-decode/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/network-pcap-decode/engine.js",
+          "optimizationLog": "Replaces per-packet subarray slices, heap flow objects, spread-pushed JS reassembly arrays, and property-name comparator sorting with a pre-allocated struct-of-arrays flow table, flat 16x256 byte reassembly workspace, inlined endian/DNS decoders, and inline insertion sort. Verified bit-identical 208-byte output (FNV-1a 0x578064ea); measured 5.92x in Node 25 (0.0028 ms -> 0.0005 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "numeric.polybench-panel.v1",
@@ -3043,7 +3571,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript ASCII DFA + SIMD prefix skip (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_opt.js",
+          "baselineSource": "/benchmarks/regex-automata-duel-demo/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/regex-automata-duel-demo/engine.js",
+          "optimizationLog": "Compiles patterns from the safe regex subset to flat Int16Array ASCII DFAs instead of running the backtracking-free NFA set simulator per character, extracts mandatory deterministic literal prefixes/bottleneck bytes for native SIMD indexOf skipping, and encodes the SHA-256 oracle JSON directly into a reusable Uint8Array. Verified bit-identical across all 141,605 matches, 1,623 captures, tuple FNV-1a 0xa5be957f, and SHA-256 oracleHash; measured 48.04x in Node 25 (1255.14 ms -> 26.13 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "serialization.json-telemetry.v1",
@@ -3096,7 +3641,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript inlined byte dispatch (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js",
+          "baselineSource": "/benchmarks/v1/serialization-json-telemetry/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/serialization-json-telemetry/workload.js",
+          "optimizationLog": "Eliminates per-call closure allocations, charCodeAt string-expect loops, linear vocabulary scans, and JSON.stringify object construction via direct inline byte checks, O(1) first-byte dispatch over all 4 frozen vocabularies, scalar counters, and direct canonical summary formatting. Verified bit-identical summary (FNV-1a 0x85dc4c41); measured 4.57x kernel (0.1859 ms -> 0.0406 ms) and 1.18x including fixture() (0.8644 ms -> 0.7348 ms) in Node 25.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "serialization.protobuf-gateway.v1",
@@ -3143,7 +3705,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript 32-bit varint + direct UTF-8 ProtoJSON (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_opt.js",
+          "baselineSource": "/benchmarks/base/serialization-protobuf-gateway/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/serialization-protobuf-gateway/workload.js",
+          "optimizationLog": "Replaces BigInt varint decoding, per-varint tuple arrays, per-message Map/DataView/string allocations, and TextEncoder map-key sorting with 32-bit (lo, hi) varints, exact mod-3 filter via ((hi % 3) + (lo % 3)) % 3, inline RFC 3629 UTF-8 validation, raw UTF-8 span map deduplication/sorting, and direct streaming ProtoJSON emission into a reusable Uint8Array. Verified bit-identical 354,976-byte ProtoJSON (FNV-1a 0x03f1b8a7), text, and all wire counters; measured 9.37x in Node 25 (30.56 ms -> 3.26 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "server.ssr-template.v1",
@@ -3190,13 +3769,30 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript pre-encoded templates + byte LUTs (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_opt.js",
+          "baselineSource": "/benchmarks/v1/server-ssr-template/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/server-ssr-template/workload.js",
+          "optimizationLog": "Replaces per-field DataView and TextEncoder/TextDecoder allocations with pre-encoded static template byte slices, reusable 4 MiB output scratch, inline RFC 3629 fatal UTF-8 validation, 256-entry HTML/attribute/URL escape LUTs, and allocation-free 2-digit LUT decimal/date/price formatting. Verified bit-identical 426,192-byte output (FNV-1a 0x7c5fa247) and all 10 counters; measured 10.43x in Node 25 (3.9989 ms -> 0.3833 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "server.wasi-request-handler.v1",
       "manifest": "/benchmarks/multilang-wasm/server-wasi-request-handler.manifest.json",
       "route": "/benchmarks/server-wasi-request-handler/",
-      "title": "Signed Edge Request Handler",
+      "title": "WASI Order Request Handler",
       "baselineEngines": [
         "js",
         "c",
@@ -3225,7 +3821,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.rs"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript HMAC midstate + unrolled int32 SHA-256 (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_opt.js",
+          "baselineSource": "/benchmarks/server-wasi-request-handler/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/server-wasi-request-handler/engine.js",
+          "optimizationLog": "Precomputes RFC 2104 ipad/opad SHA-256 midstates once per call (saving 3,998 compression blocks), uses 8-round-unrolled signed-int32 SHA-256 directly on schedule words with direct 8x32-bit constant-time signature word comparison, 256-entry hex LUT, single-pass canonical NDJSON fast-path with full general fallback, and direct int32 FNV-1a response folding. Verified bit-identical digest wasi-req:2000:1108:208:684:11644885:0x919b1f4d; measured 2.44x in Node 25 (2.5089 ms -> 1.0303 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "simulation.nbody-cloth.v1",
@@ -3311,6 +3924,22 @@
           "baselineSource": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
           "optimizationLog": "Explicit core::arch::wasm32 f64x2 4-outer-i × 2-inner-j Newton's 3rd law symmetric pairwise force accumulation with bounds-check-free raw pointers preserving strict ascending neighbor order per body, precomputed gm[j] in out scratch, and f64x2 leapfrog KDK integration (zero static data segments). Bit-identical (0 ULP, 0xcc38c1bc on both state and output). Measured 2.22x over Rust Track A baseline in Node 25 (0.8390 ms -> 0.3777 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript 4-outer Newton-3rd-law + workspace (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.js",
+          "baselineSource": "/benchmarks/base/simulation-nbody/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/simulation-nbody/engine.js",
+          "optimizationLog": "Applies Newton's 3rd law symmetry (i < j) with 4-outer-i register blocking (halving pairwise Math.sqrt and reciprocal divisions and quartering body-j loads/force scatters while strictly preserving ascending neighbor accumulation order 0..k-1, k+1..N-1 for every body k), precomputes gm[j]=gravity*mass[j] once into a reusable Float64Array workspace, eliminates closure context captures, and fuses leapfrog KDK integration. Bit-identical (0 ULP, Object.is exact, state digest 0xcc38c1bc). Measured 1.30x over JS Track A in Node v25.3.0 (0.8022 ms -> 0.6180 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3404,6 +4033,22 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "js-opt",
+          "label": "JavaScript hoisted trig + algebraic SAT + SoA (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.js",
+          "baselineSource": "/benchmarks/v1/simulation-rigid-body-2d/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/simulation-rigid-body-2d/engine.js",
+          "optimizationLog": "Hoists updateBasis() to once per timestep (angles invariant across all 6 velocity and 64 position iterations, cutting trig evaluations 199x) while precomputing groundRx/groundRy, hSelfU/hSelfV, and rotated joint anchors; eliminates per-call TypedArray and per-SAT testAxis closure allocations; cache-packs sorted sweep-and-prune broadphase arrays; uses algebraic 4-axis OBB SAT exploiting orthogonality with early exit, skipping dead cx/cy support math and <=0.001 slop pairs in position passes; and restricts quantizeState to modified fields with -0 normalization. Bit-identical (0 ULP Object.is exact across all 6,000 checkpoint floats, raw digest 0x3bdf2825, runnerDigest 1005079664, all 13 counters exact). Measured 4.42x over JS Track A in Node v25.3.0 (849.9501 ms -> 192.4283 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -3458,7 +4103,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript triangular trace + flat outputs (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js",
+          "baselineSource": "/benchmarks/v2/text-diff-patch/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/text-diff-patch/workload.js",
+          "optimizationLog": "Replaces per-step Int32Array.slice() full-V copies and per-edit [op, x, y] tuple arrays with a triangularly packed Int32Array trace storing only the active d+1 diagonals and direct reverse writes into pre-allocated Uint32Array output scratch followed by an in-place reverse. Verified bit-identical 535 edit ops, ed=30 (digest 0xc040d82f); measured 10.20x kernel (0.0349 ms -> 0.0034 ms) and 5.86x including inputs() (0.0374 ms -> 0.0064 ms) in Node 25.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "text.gc-document-edit.v1",
@@ -3511,7 +4173,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript flat slot arena + ASCII scanner (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_opt.js",
+          "baselineSource": "/benchmarks/v1/text-gc-document-edit/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/text-gc-document-edit/workload.js",
+          "optimizationLog": "Replaces split(\"\\n\"), O(N^2) lines.shift(), per-field regex parseInt32, per-label TextDecoder/Uint8Array decoding, Map<id, {children:[]}> object graph, and Array.splice/indexOf with a single-pass zero-allocation ASCII scanner and reusable flat Int32Array/Uint32Array/Uint16Array doubly-linked slot arena with O(1) head/tail child insertion, lazy surviving-node label decoding, and direct FNV-1a traversal. Bit-identical (0x6acfb345, all 7 counters [3334, 3333, 3333, 257, 6922, 6666, 10255], and exact 7,775-byte canonical string matching reference.json). Measured 26.09x over Track A JS in Node 25 for gcDocumentEditTraceOpt (5.5195 ms -> 0.2116 ms) and 8.67x for full-canonical executeFixtureOpt (5.5195 ms -> 0.6364 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "text.markdown-cms.v1",
@@ -3558,7 +4237,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript SIMD line-split + direct UTF-8 emit (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_opt.js",
+          "baselineSource": "/benchmarks/v2/text-markdown-cms/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/text-markdown-cms/workload.js",
+          "optimizationLog": "Splits lines via native SIMD String.prototype.indexOf('\\n'), encodes only small structural lines into a reusable scratch buffer for byte-level URL/raw-HTML allowlist checks and UTF-8 slug emission (zero regexes/TextDecoder), and streams clean paragraph lines directly into the reusable UTF-8 output Uint8Array via TextEncoder.encodeInto(). Verified bit-identical across all 500 documents (11,057,325 bytes, FNV-1a 0xe5a7f519); measured 2.68x render+FNV (60.03 ms -> 22.39 ms) and 1.96x including generateMarkdownFixture() (76.46 ms -> 39.05 ms) in Node 25.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "text.regex-log-scan.v1",
@@ -3605,13 +4301,30 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript flat buckets + 4-byte skip (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js",
+          "baselineSource": "/benchmarks/text-regex-log-scan/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/text-regex-log-scan/workload.js",
+          "optimizationLog": "Replaces per-call JS bucket array construction, empty-bucket iterators, and charCodeAt prefix loops with static flat typed bucket/pattern tables, a 256-entry URL-tail LUT, 4-byte non-trigger fast skipping, and fast-path second-byte rejection while preserving exact candidateStarts, prefixComparisons, and tailComparisons counts. Verified bit-identical 64 matches and all counters (cs=10569, pc=24424, tc=1330, digest 0x398e37ee); measured 3.15x kernel (0.3236 ms -> 0.1027 ms) and 2.09x including corpus() (0.4486 ms -> 0.2147 ms) in Node 25.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "text.unicode-editor.v1",
       "manifest": "/benchmarks/multilang-wasm/text-unicode-editor.manifest.json",
       "route": "/benchmarks/text-unicode-editor/",
-      "title": "Unicode Text Editor Pipeline",
+      "title": "Unicode Normalization, Grapheme, and Search",
       "baselineEngines": [
         "js",
         "c",
@@ -3640,13 +4353,30 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.rs"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript flat LUTs + single-pass UAX #29 + Horspool (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_opt.js",
+          "baselineSource": "/benchmarks/text-unicode-editor/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/text-unicode-editor/engine.js",
+          "optimizationLog": "Replaces binary-search NFD/NFC tables and multi-branch CCC/GCB/InCB/ExtPict/case-fold ladders with compact O(1) typed LUTs, replaces 2-pass grapheme segmentation + backward GB9c/GB11/RI scans with a single-pass O(1) finite state machine, applies Horspool stride-skipping for the 4 multilingual search needles, and fuses int32 FNV-1a hashing. Verified bit-identical digest unicode:70437:63279:51988:64410:1508:0xf63237de; measured 2.44x in Node 25 (3.2388 ms -> 1.3298 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "tooling.minify-format.v1",
       "manifest": "/benchmarks/multilang-wasm/tooling-minify-format.manifest.json",
       "route": "/benchmarks/tooling-minify-format/",
-      "title": "JS, CSS & HTML Minifier",
+      "title": "Minify and Format Source",
       "baselineEngines": [
         "js",
         "c",
@@ -3675,7 +4405,24 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.rs"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript char-class LUT + scratch workspace (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source_opt.js",
+          "baselineSource": "/benchmarks/tooling-minify-format/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/tooling-minify-format/engine.js",
+          "optimizationLog": "Reuses a pre-allocated 768 KiB output scratch Uint8Array, hoists JS/CSS/HTML minifiers out of per-call closures, replaces multi-branch character predicates with a single 256-entry bitmask LUT, removes per-byte output bounds checks inside file loops, and uses 4x-unrolled int32 FNV-1a hashing. Verified bit-identical 332,216-byte output (digest 0x30152841); measured 1.77x in Node 25 (1.7472 ms -> 0.9878 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     },
     {
       "workloadId": "tooling.typescript-rebuild.v1",
@@ -3710,16 +4457,33 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.rs"
         }
       },
-      "variants": []
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript lex-time keyword enum + scratch workspace (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_opt.js",
+          "baselineSource": "/benchmarks/tooling-typescript-rebuild/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/tooling-typescript-rebuild/engine.js",
+          "optimizationLog": "Pre-allocates all 18 graph/symbol/token/output TypedArrays (clearing only active counts and tracked symbol slots), classifies all 8 TS keywords once during lexing into tokAux and caches punctuation bytes in tokAux (replacing up to 12 tokEq byte-loops per token), uses a 256-entry char-class LUT, allocation-free banner emission, and 4x-unrolled int32 FNV-1a. Verified bit-identical 270 rebuilt modules and 158,841-byte bundle (bundleHash 0x09e2b833); measured 2.10x in Node 25 (2.0823 ms -> 0.9935 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
     }
   ],
   "summary": {
     "workloads": 53,
     "baselineEngineRows": 319,
-    "variantRows": 68,
-    "workloadsWithVariants": 24,
-    "workloadsWithoutVariants": 29,
-    "bitIdenticalVariants": 67,
+    "variantRows": 114,
+    "workloadsWithVariants": 52,
+    "workloadsWithoutVariants": 1,
+    "bitIdenticalVariants": 113,
     "reassociatedVariants": 1,
     "workloadsWithoutRoute": 0
   }

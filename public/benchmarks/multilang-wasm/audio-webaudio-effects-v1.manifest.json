@@ -112,6 +112,16 @@
         "audio_dsp": "audio_dsp_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript stereo ILP + 4x blocked FIR (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Pre-allocates stereo input, zero-padded linear compressed buffers, and interleaved Float32Array/Uint32Array output views (eliminating per-call allocations and DataView.setFloat32); interleaves Left and Right channels in a single stereo biquad + envelope + soft-knee compressor loop exposing 2-way ILP with hoisted f32 constants; replaces the 16-tap circular history buffer with a 4-output register-blocked, fully unrolled 16-tap FIR in strict tap = 0..15 f32 order with +0 signed-zero normalization; computes FNV-1a over Uint32 words (0 byte diffs, exact oracle FNV 0xc4a95b57 = 3299433303). Measured 2.10x over JS Track A in Node v25.3.0 arm64 (2.97 ms -> 1.41 ms).",
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.js"
     }
   ]
 }
