@@ -19,6 +19,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -51,6 +53,16 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts"
+        },
+        "asc-gc": {
+          "label": "AssemblyScript GC (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_gc.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_gc.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -89,6 +101,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -121,6 +134,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/fft_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/fft_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -265,6 +283,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -297,6 +316,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/audio-fir/fir.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -441,6 +465,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -473,6 +498,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/audio-stft/stft.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -614,6 +644,7 @@
         "js",
         "wat",
         "c",
+        "go",
         "dart",
         "cpp",
         "rs",
@@ -634,6 +665,11 @@
           "label": "C / Wasm",
           "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -793,6 +829,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -825,6 +863,16 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.ts"
+        },
+        "asc-gc": {
+          "label": "AssemblyScript GC (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_gc.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_gc.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -863,6 +911,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -895,6 +944,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -933,6 +987,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -965,6 +1020,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1003,6 +1063,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1035,6 +1096,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1179,6 +1245,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1211,6 +1278,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1351,6 +1423,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1383,6 +1456,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/database-olap-chart/olap.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1527,6 +1605,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1559,6 +1638,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1597,6 +1681,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1629,6 +1714,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1667,6 +1757,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1699,6 +1790,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1737,6 +1833,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1769,6 +1866,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1807,6 +1909,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1839,6 +1943,16 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts"
+        },
+        "asc-gc": {
+          "label": "AssemblyScript GC (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_gc.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_gc.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1877,6 +1991,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1909,6 +2024,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1947,6 +2067,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -1979,6 +2100,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2017,6 +2143,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2049,6 +2177,16 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts"
+        },
+        "asc-gc": {
+          "label": "AssemblyScript GC (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_gc.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_gc.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2087,6 +2225,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2119,6 +2258,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2157,6 +2301,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2189,6 +2334,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.rs"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2227,6 +2377,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2260,6 +2411,11 @@
           "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.ts"
         },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel_go.go"
+        },
         "dart": {
           "label": "Dart / WasmGC",
           "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.dart",
@@ -2280,6 +2436,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2312,6 +2469,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2350,6 +2512,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2382,6 +2545,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2420,6 +2588,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2452,6 +2621,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2596,6 +2770,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2628,6 +2803,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2770,6 +2950,7 @@
         "wat",
         "c",
         "asc",
+        "go",
         "dart",
         "cpp",
         "rs"
@@ -2794,6 +2975,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2948,6 +3134,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -2980,6 +3167,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/image-editing/image_kernels.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -3124,6 +3316,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -3156,6 +3349,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -3192,6 +3390,7 @@
         "wat",
         "c",
         "asc",
+        "go",
         "dart",
         "cpp",
         "rs"
@@ -3216,6 +3415,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -3370,6 +3574,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -3402,6 +3607,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -3546,6 +3756,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -3578,6 +3789,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -3900,6 +4116,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -3932,6 +4149,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -4076,6 +4298,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -4108,6 +4331,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -4252,6 +4480,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -4284,6 +4513,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -4428,6 +4662,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -4460,6 +4695,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/fft_kernel.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/fft_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -4604,6 +4844,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -4636,6 +4877,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/fft_kernel.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.rs"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/fft_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -4780,6 +5026,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -4812,6 +5059,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/sum_u32.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.rs"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/fft_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -4956,6 +5208,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -4988,6 +5241,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.rs"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5026,6 +5284,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5058,6 +5317,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5096,6 +5360,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5128,6 +5393,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.rs"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5166,6 +5436,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5198,6 +5469,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5358,6 +5634,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5390,6 +5667,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5428,6 +5710,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5460,6 +5744,16 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.ts"
+        },
+        "asc-gc": {
+          "label": "AssemblyScript GC (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_gc.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_gc.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5498,6 +5792,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5530,6 +5825,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5568,6 +5868,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5600,6 +5901,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5638,6 +5944,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5670,6 +5977,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5708,6 +6020,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5740,6 +6053,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -5884,6 +6202,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -5916,6 +6235,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -6060,6 +6384,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -6092,6 +6418,16 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff.ts"
+        },
+        "asc-gc": {
+          "label": "AssemblyScript GC (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_gc.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff_gc.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-diff-patch/myers_diff_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -6130,6 +6466,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -6162,6 +6500,16 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.ts"
+        },
+        "asc-gc": {
+          "label": "AssemblyScript GC (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_gc.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_gc.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -6200,6 +6548,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -6232,6 +6582,16 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts"
+        },
+        "asc-gc": {
+          "label": "AssemblyScript GC (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_gc.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_gc.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -6270,6 +6630,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -6302,6 +6663,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -6340,6 +6706,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -6372,6 +6739,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -6410,6 +6782,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -6442,6 +6815,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.rs"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -6480,6 +6858,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -6512,6 +6891,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.ts"
+        },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source_go.go"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -6550,6 +6934,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "baselineSources": {
@@ -6583,6 +6968,11 @@
           "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.ts"
         },
+        "go": {
+          "label": "Go / Wasm (Bundled GC)",
+          "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_go.go",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_go.go"
+        },
         "dart": {
           "label": "Dart / WasmGC",
           "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.dart",
@@ -6611,7 +7001,7 @@
   ],
   "summary": {
     "workloads": 57,
-    "baselineEngineRows": 399,
+    "baselineEngineRows": 464,
     "variantRows": 206,
     "workloadsWithVariants": 56,
     "workloadsWithoutVariants": 1,

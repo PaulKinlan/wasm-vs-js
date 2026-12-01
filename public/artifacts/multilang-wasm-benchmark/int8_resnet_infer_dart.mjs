@@ -114,19 +114,19 @@ class CompiledApp {
       HB: Function.prototype.call.bind(DataView.prototype.getUint16),
       I: Function.prototype.call.bind(String.prototype.indexOf),
       IB: Function.prototype.call.bind(DataView.prototype.getInt16),
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      JB: Function.prototype.call.bind(DataView.prototype.getUint8),
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: Function.prototype.call.bind(DataView.prototype.getUint8),
-      K: o => o === undefined,
       KB: (o, i) => o[i],
-      L: o => String(o),
+      L: o => o === undefined,
       LB: o => o.length,
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: o => {
         if (o === undefined) return 1;
         var type = typeof o;
@@ -155,21 +155,21 @@ class CompiledApp {
         if (o instanceof Promise) return 18;
         return 19;
       },
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: (o, p, v) => o[p] = v,
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: (o, m, a) => o[m].apply(o, a),
-      P: o => o,
+      P: x0 => x0.random(),
       PB: x0 => new Array(x0),
-      Q: o => {
+      Q: o => o,
+      QB: o => [o],
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: o => [o],
-      R: () => globalThis.Math,
       RB: (o0, o1) => [o0, o1],
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: (o0, o1, o2) => [o0, o1, o2],
       T: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
       TB: (o0, o1, o2, o3) => [o0, o1, o2, o3],
@@ -235,7 +235,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

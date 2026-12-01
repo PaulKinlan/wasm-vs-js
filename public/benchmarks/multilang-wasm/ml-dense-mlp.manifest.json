@@ -61,6 +61,14 @@
       "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "mlp_forward_go.wasm",
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

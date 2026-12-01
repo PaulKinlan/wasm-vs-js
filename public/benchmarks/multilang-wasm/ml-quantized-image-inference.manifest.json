@@ -73,6 +73,14 @@
       "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "int8_resnet_infer_go.wasm",
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

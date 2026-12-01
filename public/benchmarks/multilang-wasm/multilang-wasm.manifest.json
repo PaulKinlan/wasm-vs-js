@@ -95,6 +95,14 @@
       "optimizationLog": "8-way unrolled core::arch::wasm32 i32x4 sum (6.71x vs Rust) and fused radix-8/radix-4 f32x4 FFT passes with cached Taylor twiddles (7.41x vs Rust), 0 ULP bit-identical."
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "fft_go.wasm",
+      "source": "benchmarks/multilang-wasm/fft_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

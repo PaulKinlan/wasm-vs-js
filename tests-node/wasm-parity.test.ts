@@ -595,4 +595,68 @@ describe("Real WASM vs JavaScript parity suite (Node 25 linear, SIMD128, and Was
       }
     }
   });
+
+  it("matches 3-way GC architectures on text.gc-document-edit (Go bundled GC, AS incremental GC, Dart -O2 pure WasmGC)", async () => {
+    const base = path.join(ROOT, "public/artifacts/multilang-wasm-benchmark");
+    const fixtureBytes = new Uint8Array(
+      fs.readFileSync(path.join(ROOT, "public/artifacts/text-gc-document-edit/fixture.v1.txt")),
+    );
+    const expectedCounters = [3334, 3333, 3333, 257, 6922, 6666, 10255, 0x6acfb345];
+
+    // 1. AssemblyScript --runtime incremental (linear memory + bundled TLSF/ITCMS GC)
+    {
+      const ascGcBytes = fs.readFileSync(path.join(base, "gc_document_kernel_asc_gc.wasm"));
+      const inst = new WebAssembly.Instance(new WebAssembly.Module(ascGcBytes), {
+        env: { abort: () => { throw new Error("asc-gc abort"); } },
+      });
+      const mem = inst.exports.memory as WebAssembly.Memory;
+      new Uint8Array(mem.buffer, 196608, fixtureBytes.byteLength).set(fixtureBytes);
+      const ret = Number((inst.exports.gc_document_edit_trace as Function)(fixtureBytes.byteLength));
+      expect(ret).toBe(257);
+      const res = Array.from(new Uint32Array(mem.buffer, 524288, 8), (x) => x >>> 0);
+      expect(res).toEqual(expectedCounters);
+    }
+
+    // 2. Go (GOOS=js GOARCH=wasm, linear memory + bundled Go runtime GC)
+    {
+      await import(pathToFileURL(path.join(base, "wasm_exec.js")).href);
+      const GoCtor = (globalThis as any).Go;
+      expect(typeof GoCtor).toBe("function");
+      const go = new GoCtor();
+      const goBytes = fs.readFileSync(path.join(base, "gc_document_kernel_go.wasm"));
+      const mod = await WebAssembly.compile(goBytes);
+      const inst = await WebAssembly.instantiate(mod, go.importObject);
+      (globalThis as any).goKernels = null;
+      const runPromise = go.run(inst);
+      const kernels = (globalThis as any).goKernels;
+      expect(kernels).toBeTruthy();
+      try {
+        const out = new Uint32Array(8);
+        const ret = Number(kernels.gc_document_edit_trace(fixtureBytes, fixtureBytes.byteLength, out));
+        expect(ret).toBe(257);
+        expect(Array.from(out, (x) => x >>> 0)).toEqual(expectedCounters);
+      } finally {
+        kernels.__dispose?.();
+        await runPromise;
+      }
+    }
+
+    // 3. Dart -O2 (pure WasmGC, 0 linear memory, browser host GC)
+    {
+      const dartBytes = fs.readFileSync(path.join(base, "gc_document_kernel_dart.wasm"));
+      const dartMod = new WebAssembly.Module(dartBytes);
+      expect(WebAssembly.Module.imports(dartMod).some((i) => i.kind === "memory")).toBe(false);
+      expect(WebAssembly.Module.exports(dartMod).some((e) => e.kind === "memory")).toBe(false);
+      const glue = await import(pathToFileURL(path.join(base, "gc_document_kernel_dart.mjs")).href);
+      const app = await glue.compile(dartBytes);
+      const inst = await app.instantiate({});
+      (globalThis as any).dartKernels = null;
+      inst.invokeMain();
+      const kernels = (globalThis as any).dartKernels;
+      const out = new Uint32Array(8);
+      const ret = Number(kernels.gc_document_edit_trace(fixtureBytes, fixtureBytes.byteLength, out));
+      expect(ret).toBe(257);
+      expect(Array.from(out, (x) => x >>> 0)).toEqual(expectedCounters);
+    }
+  });
 });

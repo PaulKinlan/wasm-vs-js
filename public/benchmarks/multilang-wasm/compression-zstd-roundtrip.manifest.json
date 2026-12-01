@@ -73,6 +73,14 @@
       "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "zstd_roundtrip_go.wasm",
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

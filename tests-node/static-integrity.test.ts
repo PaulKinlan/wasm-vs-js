@@ -70,6 +70,11 @@ describe("Static manifest, WASM binaries, catalog, and link integrity", () => {
             const url = `${base}/${rel}`;
             if (!routeSet.has(url)) errors.push(`${file} (dart): missing route ${url}`);
           }
+        } else if (eng.kind === "go") {
+          for (const rel of [eng.file, "wasm_exec.js"].filter(Boolean)) {
+            const url = `${base}/${rel}`;
+            if (!routeSet.has(url)) errors.push(`${file} (go): missing route ${url}`);
+          }
         }
       }
     }

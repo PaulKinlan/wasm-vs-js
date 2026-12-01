@@ -10,9 +10,11 @@ const ENGINE_LABELS = {
   js: "JavaScript",
   wat: "WAT",
   asc: "AssemblyScript",
+  "asc-gc": "AS (Bundled GC)",
   c: "C",
   cpp: "C++",
   rs: "Rust",
+  go: "Go (Bundled GC)",
   dart: "Dart/WasmGC",
   kt: "Kotlin",
 };
@@ -69,7 +71,7 @@ async function main() {
       "Pages that ship a multi-language manifest, so a kernel-scope comparison is possible.",
     ),
     summaryCard(
-      "All seven languages",
+      `All ${engines.length} languages`,
       `${s.fullyCovered}/${s.pages}`,
       `Pages measuring every one of ${engines.length}: ${
         engines.map((e) => ENGINE_LABELS[e] ?? e).join(", ")
@@ -98,6 +100,103 @@ async function main() {
         "so they get no scope separation, confidence intervals or break-even analysis.",
     ),
   ].join("");
+
+  // Wasm memory & GC binary verification audit.
+  try {
+    const auditResp = await fetch("/data/wasm-binary-audit.v1.json", { cache: "no-store" });
+    if (auditResp.ok) {
+      const audit = await auditResp.json();
+      const sAudit = audit.summary ?? {};
+      const m = sAudit.byModel ?? {};
+      const fmtB = (n) => {
+        if (!n) return "0 B";
+        if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+        if (n >= 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${n} B`;
+      };
+      const fmtRange = (g) =>
+        g && g.count > 0
+          ? `${fmtB(g.minBytes)} / ${fmtB(g.medianBytes)} / ${fmtB(g.maxBytes)}`
+          : "—";
+      const sumHost = document.querySelector("#wasm-gc-summary");
+      if (sumHost) {
+        const dartTotal = (sAudit.dartTrackA?.count ?? 0) + (sAudit.dartTrackB?.count ?? 0);
+        const dartLinear =
+          (sAudit.dartTrackA?.withLinearMemory ?? 0) + (sAudit.dartTrackB?.withLinearMemory ?? 0);
+        const dartGc =
+          (sAudit.dartTrackA?.withWasmGcTypes ?? 0) + (sAudit.dartTrackB?.withWasmGcTypes ?? 0);
+        sumHost.innerHTML = [
+          summaryCard(
+            "Dart linear memory",
+            `${dartLinear}/${dartTotal}`,
+            `Every Dart module uses pure WasmGC (${dartGc}/${dartTotal} emit WasmGC struct/array types and 0xfb GC ops; zero bundled GC).`,
+          ),
+          summaryCard(
+            "Go (bundled GC)",
+            `${sAudit.go?.count ?? 0} binaries`,
+            `Median ${fmtB(sAudit.go?.medianBytes ?? 0)}: ships Go's runtime and concurrent mark-and-sweep GC inside linear memory.`,
+          ),
+          summaryCard(
+            "AS bundled GC",
+            `${m.linearBundledGcAsc?.count ?? 0} binaries`,
+            `AssemblyScript --runtime incremental (TLSF + RC/cycle GC in linear memory) on GC-heavy workloads.`,
+          ),
+          summaryCard(
+            "Linear no-GC",
+            `${m.linearNoGc?.count ?? 0} binaries`,
+            `WAT, C, C++, Rust, and AssemblyScript --runtime stub: median ${fmtB(m.linearNoGc?.medianBytes ?? 0)}.`,
+          ),
+        ].join("");
+      }
+      const tbody = document.querySelector("#wasm-gc-body");
+      if (tbody) {
+        const rows = [
+          {
+            arch: "Linear memory (no GC)",
+            engines: "WAT, C, C++, Rust, AssemblyScript (--runtime stub)",
+            g: m.linearNoGc,
+          },
+          {
+            arch: "Linear memory + bundled Go GC",
+            engines: "Go (GOOS=js GOARCH=wasm, Go 1.27 runtime + GC)",
+            g: m.linearBundledGcGo,
+          },
+          {
+            arch: "Linear memory + bundled AS GC",
+            engines: "AssemblyScript (--runtime incremental, TLSF + RC/cycle GC)",
+            g: m.linearBundledGcAsc,
+          },
+          {
+            arch: "Pure WasmGC (browser GC)",
+            engines: "Dart (dart2wasm -O2 / -O4, 0 linear memory)",
+            g: m.wasmGcHost,
+          },
+          {
+            arch: "WasmGC + interop linear memory",
+            engines: "Kotlin/WasmGC (text.gc-document-edit)",
+            g: m.wasmGcHybrid,
+          },
+        ];
+        tbody.innerHTML = rows.map(({ arch, engines: engDesc, g }) => {
+          const cnt = g?.count ?? 0;
+          const lin = g ? `${g.withLinearMemory}/${cnt}` : "0/0";
+          const gcCell = g && g.withWasmGcTypes > 0
+            ? `${g.withWasmGcTypes}/${cnt} (${g.minGcOps.toLocaleString()}–${g.maxGcOps.toLocaleString()} ops)`
+            : `0/${cnt}`;
+          return `<tr>
+            <th scope="row">${esc(arch)}</th>
+            <td>${esc(engDesc)}</td>
+            <td class="num">${cnt}</td>
+            <td class="num">${esc(lin)}</td>
+            <td class="num">${esc(gcCell)}</td>
+            <td class="num">${esc(fmtRange(g))}</td>
+          </tr>`;
+        }).join("");
+      }
+    }
+  } catch {
+    // Binary audit is optional if not yet built.
+  }
 
   // Language matrix.
   document.querySelector("#engine-matrix-head").innerHTML = `<tr>

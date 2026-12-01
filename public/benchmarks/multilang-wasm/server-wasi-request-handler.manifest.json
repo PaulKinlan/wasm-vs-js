@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "request_handler_go.wasm",
+      "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

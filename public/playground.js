@@ -1361,7 +1361,9 @@ function ensureOverviewShell(container) {
               <option value="c">C / Wasm</option>
               <option value="cpp">C++ / Wasm</option>
               <option value="rs">Rust / Wasm</option>
-              <option value="asc">AssemblyScript</option>
+              <option value="asc">AssemblyScript (no GC)</option>
+              <option value="asc-gc">AssemblyScript GC (bundled)</option>
+              <option value="go">Go / Wasm (bundled GC)</option>
               <option value="dart">Dart / WasmGC</option>
             </optgroup>
             <optgroup label="Group 3: Track B (SIMD &amp; Tuned)">
@@ -1862,7 +1864,9 @@ function renderHolisticOverview() {
         if (/raw wat|^wat\b/i.test(s)) return "WAT";
         if (/rust/i.test(s)) return "Rust";
         if (/c\+\+/i.test(s)) return "C++";
+        if (/assemblyscript.*gc|asc-gc/i.test(s)) return "AS-GC";
         if (/assemblyscript/i.test(s)) return "ASC";
+        if (/^go\b|go \/ wasm/i.test(s)) return "Go";
         if (/dart/i.test(s)) return "Dart";
         if (/kotlin/i.test(s)) return "Kotlin";
         if (/^c\b|\bc\s*[\(\/]|^c\s+simd/i.test(s)) return "C";
@@ -1999,6 +2003,8 @@ function renderHolisticOverview() {
         { key: "cpp", label: "C++ / Wasm", kind: "wasm" },
         { key: "rs", label: "Rust / Wasm", kind: "wasm" },
         { key: "asc", label: "AssemblyScript", kind: "wasm" },
+        { key: "asc-gc", label: "AS (Bundled GC)", kind: "wasm" },
+        { key: "go", label: "Go (Bundled GC)", kind: "wasm" },
         { key: "dart", label: "Dart / WasmGC", kind: "wasm" },
       ];
       const allMeasuredEntries = list.filter((w) =>

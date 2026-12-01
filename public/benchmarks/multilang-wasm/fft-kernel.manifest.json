@@ -98,6 +98,14 @@
       "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 and fuses stages (1,2,4) plus radix-4 stage pairs ((8,16), (32,64), (128,256)) using core::arch::wasm32 f32x4 SIMD128 intrinsics, collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.41x over the Rust Track A baseline (0.00377 ms -> 0.00051 ms, 512 floats, Node v25.3.0 arm64)."
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "fft_go.wasm",
+      "source": "benchmarks/multilang-wasm/fft_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

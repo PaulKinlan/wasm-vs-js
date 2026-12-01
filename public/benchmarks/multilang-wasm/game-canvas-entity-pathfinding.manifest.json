@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "pathfinding_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

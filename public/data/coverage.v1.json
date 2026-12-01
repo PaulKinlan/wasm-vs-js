@@ -7,6 +7,7 @@
     "c",
     "cpp",
     "rs",
+    "go",
     "dart"
   ],
   "pages": [
@@ -22,6 +23,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -48,6 +51,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -74,6 +78,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -100,6 +105,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -126,6 +132,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -151,6 +158,7 @@
         "wat",
         "c",
         "asc",
+        "go",
         "dart",
         "cpp",
         "rs"
@@ -176,6 +184,7 @@
         "js",
         "wat",
         "c",
+        "go",
         "dart",
         "cpp",
         "rs",
@@ -205,6 +214,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -231,6 +241,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -257,6 +268,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -283,6 +296,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -309,6 +323,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -335,6 +350,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -361,6 +377,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -387,6 +404,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -430,6 +448,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -456,6 +475,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -483,6 +503,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -510,6 +531,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -537,6 +559,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -564,6 +588,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -591,6 +616,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -618,6 +644,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -645,6 +672,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -671,6 +699,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -697,6 +726,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -724,6 +754,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -750,6 +781,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -776,6 +808,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -802,6 +835,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -828,6 +862,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -852,6 +887,7 @@
         "wat",
         "c",
         "asc",
+        "go",
         "dart",
         "cpp",
         "rs"
@@ -880,6 +916,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -906,6 +943,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -932,6 +970,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -958,6 +997,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -984,6 +1024,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1010,6 +1051,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1036,6 +1078,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1062,6 +1105,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1088,6 +1132,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1114,6 +1159,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1140,6 +1186,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1166,6 +1213,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1192,6 +1241,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1218,6 +1268,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1244,6 +1295,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1270,6 +1322,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1296,6 +1349,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1322,6 +1376,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1348,6 +1403,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1374,6 +1431,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1401,6 +1460,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1427,6 +1488,7 @@
         "c",
         "cpp",
         "rs",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1453,6 +1515,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1479,6 +1542,7 @@
         "cpp",
         "rs",
         "asc",
+        "go",
         "dart"
       ],
       "missingEngines": [],
@@ -1505,6 +1569,8 @@
         "cpp",
         "rs",
         "asc",
+        "asc-gc",
+        "go",
         "dart"
       ],
       "missingEngines": [],

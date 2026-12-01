@@ -53,9 +53,10 @@
           <div class="track-explainer-card track-a-card">
             <h3><span class="wvj-legend-swatch wvj-swatch-wasm" aria-hidden="true"></span> Track A: Default LLM / First-Pass Output</h3>
             <p>
-              Holds the exact same algorithm constant across JavaScript, WAT, C, C++, Rust,
-              AssemblyScript, and Dart, representing the straightforward idiomatic code an engineer
-              or LLM writes by default without hand-tuned SIMD intrinsics or cache-blocking tricks.
+              Holds the exact same algorithm constant across 8 languages: JavaScript, WAT, C, C++,
+              Rust, AssemblyScript, Go (bundled GC in linear memory), and Dart (pure WasmGC, zero
+              linear memory), plus AssemblyScript incremental GC on object-graph workloads.
+              Represents straightforward idiomatic code without hand-tuned SIMD intrinsics.
               Answers: <em>if you port an algorithm straight to Wasm, does it beat V8 out of the box?</em>
             </p>
           </div>

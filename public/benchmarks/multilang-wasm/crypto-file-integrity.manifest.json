@@ -96,6 +96,14 @@
       "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "sha256_go.wasm",
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

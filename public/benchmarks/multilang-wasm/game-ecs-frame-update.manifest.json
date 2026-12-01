@@ -102,6 +102,14 @@
       "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "ecs_frame_update_go.wasm",
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

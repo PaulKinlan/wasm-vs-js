@@ -118,33 +118,33 @@ class CompiledApp {
       I: Function.prototype.call.bind(String.prototype.indexOf),
       IB: (c) =>
       queueMicrotask(() => dartInstance.exports.$invokeCallback(c)),
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      JB: Function.prototype.call.bind(DataView.prototype.getFloat64),
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: Function.prototype.call.bind(DataView.prototype.getFloat64),
-      K: o => o === undefined,
       KB: Function.prototype.call.bind(DataView.prototype.getFloat32),
-      L: o => String(o),
+      L: o => o === undefined,
       LB: Function.prototype.call.bind(DataView.prototype.getInt32),
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: Function.prototype.call.bind(DataView.prototype.getUint16),
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: Function.prototype.call.bind(DataView.prototype.getInt16),
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: Function.prototype.call.bind(DataView.prototype.getInt8),
-      P: o => o,
+      P: x0 => x0.random(),
       PB: (o, i) => o[i],
-      Q: o => {
+      Q: o => o,
+      QB: o => o.length,
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: o => o.length,
-      R: () => globalThis.Math,
       RB: o => {
         if (o === undefined) return 1;
         var type = typeof o;
@@ -173,7 +173,7 @@ class CompiledApp {
         if (o instanceof Promise) return 18;
         return 19;
       },
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: (o, p, v) => o[p] = v,
       T: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
       TB: (o, m, a) => o[m].apply(o, a),
@@ -235,7 +235,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

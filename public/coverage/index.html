@@ -31,9 +31,10 @@
         <p class="eyebrow">Suite Coverage</p>
         <h1>What each page measures, and where the gaps are</h1>
         <p class="lede">
-          Each benchmark page can report up to four measurement scopes and up to seven language
-          implementations. This page reads the shipped manifests directly and lists what is covered
-          and what is still missing.
+          Each benchmark page can report up to four measurement scopes and up to eight language
+          implementations spanning linear memory without GC, bundled linear-memory GC (Go and
+          AssemblyScript incremental), and native WasmGC (Dart and Kotlin). This page reads the
+          shipped manifests and binaries directly and lists what is covered and verified.
         </p>
       </section>
 
@@ -47,12 +48,40 @@
         <div id="coverage-summary" class="decision-grid"></div>
       </section>
 
+      <section aria-labelledby="wasm-gc-audit-heading">
+        <h2 id="wasm-gc-audit-heading">Wasm memory and GC architecture verification</h2>
+        <p>
+          Every shipped <code>.wasm</code> binary is inspected directly at the WebAssembly section
+          and opcode level to verify whether it allocates in linear memory (with or without a
+          bundled garbage collector) or uses native browser-managed WasmGC structs and arrays.
+          Dart binaries average ~30 KB because they bundle Dart's reified type system and
+          <code>dart:js_interop</code> glue, not a garbage collector: zero Dart modules declare or
+          import linear memory.
+        </p>
+        <div id="wasm-gc-summary" class="decision-grid"></div>
+        <div class="table-wrap">
+          <table class="results-table">
+            <caption>Binary-verified Wasm memory and GC architecture across all shipped modules</caption>
+            <thead>
+              <tr>
+                <th scope="col">Architecture</th>
+                <th scope="col">Engines</th>
+                <th scope="col">Unique binaries</th>
+                <th scope="col">Declares / imports linear memory</th>
+                <th scope="col">WasmGC types &amp; <code>0xfb</code> ops</th>
+                <th scope="col">Binary size (min / median / max)</th>
+              </tr>
+            </thead>
+            <tbody id="wasm-gc-body"></tbody>
+          </table>
+        </div>
+      </section>
+
       <section aria-labelledby="engines-heading">
         <h2 id="engines-heading">Language coverage per workload</h2>
         <p>
           A check mark means the workload ships a measured binary for that language and verifies it
-          against the same oracle. An empty cell means no binary exists yet. AssemblyScript and Dart
-          are the two most commonly absent, since most manifests carry one or the other.
+          against the same oracle. An empty cell means no binary exists yet.
         </p>
         <div class="table-wrap">
           <table class="results-table" id="engine-matrix">

@@ -64,6 +64,14 @@
       "source": "benchmarks/multilang-wasm/text-regex-log-scan/scan_log.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "scan_log_go.wasm",
+      "source": "benchmarks/multilang-wasm/text-regex-log-scan/scan_log_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

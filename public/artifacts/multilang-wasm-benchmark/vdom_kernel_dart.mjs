@@ -113,36 +113,36 @@ class CompiledApp {
       HB: o => o,
       I: Function.prototype.call.bind(String.prototype.indexOf),
       IB: o => typeof o === 'function' && o[jsWrappedDartFunctionSymbol] === true,
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      JB: f => f.dartFunction,
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: f => f.dartFunction,
-      K: o => o === undefined,
       KB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
-      L: o => String(o),
+      L: o => o === undefined,
       LB: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1) { return wasmFunction(f,arguments.length,x0,x1) }),
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: (p, s, f) => p.then(s, (e) => f(e, e === undefined)),
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: (c) =>
       queueMicrotask(() => dartInstance.exports.$invokeCallback(c)),
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: Function.prototype.call.bind(Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength').get),
-      P: o => o,
+      P: x0 => x0.random(),
       PB: (o) => new DataView(o.buffer, o.byteOffset, o.byteLength),
-      Q: o => {
+      Q: o => o,
+      QB: Function.prototype.call.bind(DataView.prototype.getFloat64),
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: Function.prototype.call.bind(DataView.prototype.getFloat64),
-      R: () => globalThis.Math,
       RB: Function.prototype.call.bind(DataView.prototype.getFloat32),
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: Function.prototype.call.bind(DataView.prototype.getUint32),
       T: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
       TB: Function.prototype.call.bind(DataView.prototype.getInt32),
@@ -249,7 +249,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

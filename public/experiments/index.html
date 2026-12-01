@@ -112,15 +112,15 @@
       </section>
 
       <section aria-labelledby="suite-experiments-title">
-        <h2 id="suite-experiments-title">How the full 48-benchmark suite is organized</h2>
+        <h2 id="suite-experiments-title">How the full 57-benchmark suite is organized</h2>
         <p>
-          Beyond the single-workload Chrome launch protocol above, the interactive suite runs 48
+          Beyond the single-workload Chrome launch protocol above, the interactive suite runs 57
           benchmarks directly in your browser across three comparison groups and four isolated
           scopes (see <a href="/methodology/">Methodology</a>):
         </p>
         <ol>
           <li><strong>Group 1 (JS vs Raw WAT):</strong> Direct comparison between JavaScript and handwritten WebAssembly text before compiler optimizations.</li>
-          <li><strong>Group 2 (Track A: Controlled Compilers):</strong> Identical algorithms across C, C++, Rust, AssemblyScript, and Dart/WasmGC.</li>
+          <li><strong>Group 2 (Track A: Controlled Compilers):</strong> Identical algorithms across C, C++, Rust, AssemblyScript (no-GC stub and bundled-GC incremental), Go (bundled GC in linear memory), and Dart/WasmGC (browser GC, zero linear memory).</li>
           <li><strong>Group 3 (Track B: SIMD &amp; Tuned):</strong> Target-specific optimizations like SIMD128 and loop tiling, compared only against that same language's Track A baseline.</li>
         </ol>
         <p>

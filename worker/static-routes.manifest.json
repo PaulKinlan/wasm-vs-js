@@ -438,11 +438,6 @@
       "application/wasm"
     ],
     [
-      "/artifacts/base-gltf-viewer/animation-table.i32",
-      "public/artifacts/base-gltf-viewer/animation-table.i32",
-      "application/octet-stream"
-    ],
-    [
       "/artifacts/base-gltf-viewer/Avocado.bin",
       "public/artifacts/base-gltf-viewer/Avocado.bin",
       "application/octet-stream"
@@ -451,6 +446,16 @@
       "/artifacts/base-gltf-viewer/Avocado.gltf",
       "public/artifacts/base-gltf-viewer/Avocado.gltf",
       "model/gltf+json"
+    ],
+    [
+      "/artifacts/base-gltf-viewer/DRACO-LICENSE.txt",
+      "public/artifacts/base-gltf-viewer/DRACO-LICENSE.txt",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/artifacts/base-gltf-viewer/animation-table.i32",
+      "public/artifacts/base-gltf-viewer/animation-table.i32",
+      "application/octet-stream"
     ],
     [
       "/artifacts/base-gltf-viewer/base-color-64.rgba",
@@ -481,11 +486,6 @@
       "/artifacts/base-gltf-viewer/draco_wasm_wrapper_gltf.js",
       "public/artifacts/base-gltf-viewer/draco_wasm_wrapper_gltf.js",
       "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/base-gltf-viewer/DRACO-LICENSE.txt",
-      "public/artifacts/base-gltf-viewer/DRACO-LICENSE.txt",
-      "text/plain; charset=utf-8"
     ],
     [
       "/artifacts/base-gltf-viewer/fixture-manifest.json",
@@ -978,6 +978,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/arcade_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/arcade_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/arcade_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/arcade_kernel_rs.wasm",
       "application/wasm"
@@ -988,18 +993,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1008,8 +1008,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1018,13 +1018,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1038,8 +1033,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_go.wasm",
       "application/wasm"
     ],
     [
@@ -1048,13 +1053,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_rs_simd.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_wat.wasm",
       "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_wat.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/audio_dsp_kernel_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1080,6 +1090,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/bracket_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/bracket_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/bracket_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/bracket_go.wasm",
       "application/wasm"
     ],
     [
@@ -1123,6 +1138,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/c_to_wasm_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/c_to_wasm_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/c_to_wasm_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/c_to_wasm_kernel_rs.wasm",
       "application/wasm"
@@ -1138,18 +1158,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/crypto_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/crypto_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/crypto_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/crypto_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/crypto_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/crypto_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/crypto_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/crypto_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1158,8 +1173,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/crypto_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/crypto_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/crypto_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/crypto_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1168,13 +1183,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/crypto_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/crypto_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/crypto_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/crypto_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/crypto_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/crypto_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1188,8 +1198,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/crypto_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/crypto_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/crypto_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/crypto_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/crypto_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/crypto_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/crypto_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/crypto_go.wasm",
       "application/wasm"
     ],
     [
@@ -1198,8 +1218,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/crypto_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/crypto_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/crypto_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/crypto_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1208,13 +1228,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/dom_vscroll_wat.wasm",
-      "public/artifacts/multilang-wasm-benchmark/dom_vscroll_wat.wasm",
+      "/artifacts/multilang-wasm-benchmark/crypto_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/crypto_wat_simd.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_asc_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/dom_vscroll_wat.wasm",
+      "public/artifacts/multilang-wasm-benchmark/dom_vscroll_wat.wasm",
       "application/wasm"
     ],
     [
@@ -1223,8 +1243,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1233,8 +1253,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1243,13 +1263,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1263,8 +1278,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_go.wasm",
       "application/wasm"
     ],
     [
@@ -1273,8 +1298,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1283,8 +1308,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fft_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fft_asc_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/ecs_frame_update_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/ecs_frame_update_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1293,8 +1318,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fft_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fft_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/fft_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fft_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1303,8 +1328,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fft_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fft_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/fft_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fft_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1313,13 +1338,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fft_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/fft_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/fft_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fft_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/fft_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fft_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1333,13 +1353,23 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fft_opt_c.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fft_opt_c.wasm",
+      "/artifacts/multilang-wasm-benchmark/fft_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/fft_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/fft_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fft_dart_o4.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fft_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fft_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/fft_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fft_go.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/fft_opt_c.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fft_opt_c.wasm",
       "application/wasm"
     ],
     [
@@ -1348,8 +1378,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fft_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fft_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/fft_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fft_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1358,8 +1388,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fir_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fir_asc_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/fft_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fft_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1368,8 +1398,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fir_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fir_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/fir_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fir_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1378,8 +1408,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fir_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fir_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/fir_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fir_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1388,13 +1418,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fir_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/fir_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/fir_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fir_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/fir_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fir_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1408,13 +1433,28 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/fir_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/fir_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/fir_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/fir_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/fir_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fir_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/fir_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fir_go.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/fir_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/fir_rs.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/fir_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/fir_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1448,6 +1488,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/form_validate_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/form_validate_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/form_validate_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/form_validate_kernel_rs.wasm",
       "application/wasm"
@@ -1460,6 +1505,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/gc_document_kernel_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/gc_document_kernel_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/gc_document_kernel_asc_gc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gc_document_kernel_asc_gc.wasm",
       "application/wasm"
     ],
     [
@@ -1483,6 +1533,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/gc_document_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gc_document_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/gc_document_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/gc_document_kernel_rs.wasm",
       "application/wasm"
@@ -1493,8 +1548,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/gemm_asc_ikj_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_asc_ikj_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/gemm_asc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_asc.wasm",
       "application/wasm"
     ],
     [
@@ -1503,23 +1558,28 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/gemm_asc_ikj_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_asc_ikj_simd.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/gemm_asc_tiled.wasm",
       "public/artifacts/multilang-wasm-benchmark/gemm_asc_tiled.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/gemm_asc.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_asc.wasm",
-      "application/wasm"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/gemm_c_ikj_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_c_ikj_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/gemm_c.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_c.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/gemm_c_ikj.wasm",
       "public/artifacts/multilang-wasm-benchmark/gemm_c_ikj.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/gemm_c_ikj_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_c_ikj_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1533,13 +1593,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/gemm_c.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_c.wasm",
-      "application/wasm"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/gemm_cpp_ikj_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_cpp_ikj_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/gemm_cpp.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_cpp.wasm",
       "application/wasm"
     ],
     [
@@ -1548,13 +1603,23 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/gemm_cpp_ikj_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_cpp_ikj_simd.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/gemm_cpp_tiled.wasm",
       "public/artifacts/multilang-wasm-benchmark/gemm_cpp_tiled.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/gemm_cpp.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_cpp.wasm",
+      "/artifacts/multilang-wasm-benchmark/gemm_dart.mjs",
+      "public/artifacts/multilang-wasm-benchmark/gemm_dart.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/gemm_dart.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_dart.wasm",
       "application/wasm"
     ],
     [
@@ -1588,18 +1653,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/gemm_dart.mjs",
-      "public/artifacts/multilang-wasm-benchmark/gemm_dart.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/gemm_dart.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_dart.wasm",
+      "/artifacts/multilang-wasm-benchmark/gemm_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_go.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/gemm_rs_ikj_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_rs_ikj_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/gemm_rs.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_rs.wasm",
       "application/wasm"
     ],
     [
@@ -1608,13 +1668,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/gemm_rs_tiled.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_rs_tiled.wasm",
+      "/artifacts/multilang-wasm-benchmark/gemm_rs_ikj_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_rs_ikj_simd.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/gemm_rs.wasm",
-      "public/artifacts/multilang-wasm-benchmark/gemm_rs.wasm",
+      "/artifacts/multilang-wasm-benchmark/gemm_rs_tiled.wasm",
+      "public/artifacts/multilang-wasm-benchmark/gemm_rs_tiled.wasm",
       "application/wasm"
     ],
     [
@@ -1653,6 +1713,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/grid_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/grid_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/grid_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/grid_kernel_rs.wasm",
       "application/wasm"
@@ -1685,6 +1750,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/grid_trace_kernel_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/grid_trace_kernel_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/grid_trace_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/grid_trace_kernel_go.wasm",
       "application/wasm"
     ],
     [
@@ -1723,6 +1793,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/http2_quic_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/http2_quic_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/http2_quic_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/http2_quic_kernel_rs.wasm",
       "application/wasm"
@@ -1758,6 +1833,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/image_decode_batch_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/image_decode_batch_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/image_decode_batch_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/image_decode_batch_rs.wasm",
       "application/wasm"
@@ -1768,18 +1848,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/image_kernels_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/image_kernels_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/image_kernels_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/image_kernels_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/image_kernels_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/image_kernels_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/image_kernels_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/image_kernels_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1788,8 +1863,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/image_kernels_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/image_kernels_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/image_kernels_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/image_kernels_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1798,13 +1873,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/image_kernels_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/image_kernels_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/image_kernels_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/image_kernels_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/image_kernels_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/image_kernels_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1818,8 +1888,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/image_kernels_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/image_kernels_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/image_kernels_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/image_kernels_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/image_kernels_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/image_kernels_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/image_kernels_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/image_kernels_go.wasm",
       "application/wasm"
     ],
     [
@@ -1828,13 +1908,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/image_kernels_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/image_kernels_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/image_kernels_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/image_kernels_rs_simd.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_asc_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/image_kernels_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/image_kernels_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1843,8 +1923,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1853,8 +1933,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1863,13 +1943,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1883,8 +1958,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_go.wasm",
       "application/wasm"
     ],
     [
@@ -1893,13 +1978,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_rs_simd.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_wat.wasm",
       "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_wat.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/int8_resnet_infer_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/int8_resnet_infer_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1933,6 +2023,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/keyed_list_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/keyed_list_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/keyed_list_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/keyed_list_kernel_rs.wasm",
       "application/wasm"
@@ -1943,18 +2038,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/kws_kernel_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/kws_kernel_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/kws_kernel_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/kws_kernel_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/kws_kernel_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/kws_kernel_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/kws_kernel_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/kws_kernel_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1963,8 +2053,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/kws_kernel_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/kws_kernel_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/kws_kernel_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/kws_kernel_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1973,13 +2063,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/kws_kernel_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/kws_kernel_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/kws_kernel_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/kws_kernel_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/kws_kernel_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/kws_kernel_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -1993,8 +2078,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/kws_kernel_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/kws_kernel_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/kws_kernel_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/kws_kernel_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/kws_kernel_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/kws_kernel_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/kws_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/kws_kernel_go.wasm",
       "application/wasm"
     ],
     [
@@ -2003,8 +2098,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/kws_kernel_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/kws_kernel_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/kws_kernel_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/kws_kernel_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2013,8 +2108,18 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/kws_kernel_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/kws_kernel_wat_simd.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/markdown_cms_kernel_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/markdown_cms_kernel_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/markdown_cms_kernel_asc_gc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/markdown_cms_kernel_asc_gc.wasm",
       "application/wasm"
     ],
     [
@@ -2038,6 +2143,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/markdown_cms_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/markdown_cms_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/markdown_cms_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/markdown_cms_kernel_rs.wasm",
       "application/wasm"
@@ -2050,6 +2160,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/mesh_repair_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/mesh_repair_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/mesh_repair_asc_gc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/mesh_repair_asc_gc.wasm",
       "application/wasm"
     ],
     [
@@ -2070,6 +2185,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/mesh_repair_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/mesh_repair_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/mesh_repair_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/mesh_repair_go.wasm",
       "application/wasm"
     ],
     [
@@ -2108,6 +2228,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/minify_source_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/minify_source_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/minify_source_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/minify_source_rs.wasm",
       "application/wasm"
@@ -2128,18 +2253,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/mlp_forward_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/mlp_forward_c_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/mlp_forward_c.wasm",
       "public/artifacts/multilang-wasm-benchmark/mlp_forward_c.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/mlp_forward_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/mlp_forward_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/mlp_forward_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/mlp_forward_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2148,13 +2268,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/mlp_forward_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/mlp_forward_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/mlp_forward_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/mlp_forward_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/mlp_forward_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/mlp_forward_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2168,13 +2283,28 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/mlp_forward_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/mlp_forward_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/mlp_forward_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/mlp_forward_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/mlp_forward_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/mlp_forward_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/mlp_forward_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/mlp_forward_go.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/mlp_forward_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/mlp_forward_rs.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/mlp_forward_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/mlp_forward_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2185,6 +2315,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/myers_diff_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/myers_diff_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/myers_diff_asc_gc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/myers_diff_asc_gc.wasm",
       "application/wasm"
     ],
     [
@@ -2208,6 +2343,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/myers_diff_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/myers_diff_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/myers_diff_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/myers_diff_rs.wasm",
       "application/wasm"
@@ -2228,18 +2368,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/nbody_step_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/nbody_step_c_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/nbody_step_c.wasm",
       "public/artifacts/multilang-wasm-benchmark/nbody_step_c.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/nbody_step_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/nbody_step_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/nbody_step_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/nbody_step_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2248,13 +2383,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/nbody_step_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/nbody_step_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/nbody_step_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/nbody_step_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/nbody_step_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/nbody_step_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2268,13 +2398,28 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/nbody_step_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/nbody_step_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/nbody_step_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/nbody_step_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/nbody_step_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/nbody_step_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/nbody_step_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/nbody_step_go.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/nbody_step_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/nbody_step_rs.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/nbody_step_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/nbody_step_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2290,6 +2435,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/nested_tree_kernel_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/nested_tree_kernel_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/nested_tree_kernel_asc_gc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/nested_tree_kernel_asc_gc.wasm",
       "application/wasm"
     ],
     [
@@ -2313,6 +2463,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/nested_tree_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/nested_tree_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/nested_tree_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/nested_tree_kernel_rs.wasm",
       "application/wasm"
@@ -2323,18 +2478,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/numeric_kernels_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/numeric_kernels_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/numeric_kernels_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/numeric_kernels_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/numeric_kernels_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2343,8 +2493,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/numeric_kernels_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/numeric_kernels_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2353,13 +2503,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/numeric_kernels_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/numeric_kernels_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/numeric_kernels_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2373,8 +2518,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/numeric_kernels_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/numeric_kernels_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/numeric_kernels_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/numeric_kernels_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_go.wasm",
       "application/wasm"
     ],
     [
@@ -2383,8 +2538,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/numeric_kernels_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/numeric_kernels_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2393,8 +2548,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/olap_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/olap_asc_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/numeric_kernels_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/numeric_kernels_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2403,8 +2558,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/olap_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/olap_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/olap_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/olap_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2413,8 +2568,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/olap_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/olap_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/olap_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/olap_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2423,13 +2578,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/olap_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/olap_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/olap_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/olap_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/olap_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/olap_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2443,8 +2593,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/olap_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/olap_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/olap_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/olap_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/olap_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/olap_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/olap_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/olap_go.wasm",
       "application/wasm"
     ],
     [
@@ -2453,8 +2613,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/olap_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/olap_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/olap_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/olap_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2463,8 +2623,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/path_tracer_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/path_tracer_asc_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/olap_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/olap_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2473,8 +2633,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/path_tracer_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/path_tracer_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/path_tracer_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/path_tracer_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2483,8 +2643,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/path_tracer_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/path_tracer_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/path_tracer_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/path_tracer_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2493,13 +2653,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/path_tracer_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/path_tracer_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/path_tracer_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/path_tracer_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/path_tracer_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/path_tracer_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2513,8 +2668,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/path_tracer_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/path_tracer_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/path_tracer_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/path_tracer_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/path_tracer_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/path_tracer_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/path_tracer_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/path_tracer_go.wasm",
       "application/wasm"
     ],
     [
@@ -2523,13 +2688,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/path_tracer_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/path_tracer_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/path_tracer_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/path_tracer_rs_simd.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/path_tracer_wat.wasm",
       "public/artifacts/multilang-wasm-benchmark/path_tracer_wat.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/path_tracer_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/path_tracer_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2555,6 +2725,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/pathfinding_kernel_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/pathfinding_kernel_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/pathfinding_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/pathfinding_kernel_go.wasm",
       "application/wasm"
     ],
     [
@@ -2593,6 +2768,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/pcap_decode_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/pcap_decode_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/pcap_decode_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/pcap_decode_rs.wasm",
       "application/wasm"
@@ -2628,6 +2808,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/pdf_engine_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/pdf_engine_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/pdf_engine_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/pdf_engine_rs.wasm",
       "application/wasm"
@@ -2638,18 +2823,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/photo_thumbnail_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2658,8 +2838,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2668,13 +2848,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2688,8 +2863,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_go.wasm",
       "application/wasm"
     ],
     [
@@ -2698,8 +2883,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2708,13 +2893,23 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/polybench_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/polybench_asc_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/photo_thumbnail_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/photo_thumbnail_wat_simd.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/polybench_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/polybench_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/polybench_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/polybench_asc_simd.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/polybench_c.wasm",
+      "public/artifacts/multilang-wasm-benchmark/polybench_c.wasm",
       "application/wasm"
     ],
     [
@@ -2728,28 +2923,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/polybench_c.wasm",
-      "public/artifacts/multilang-wasm-benchmark/polybench_c.wasm",
-      "application/wasm"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/polybench_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/polybench_cpp_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/polybench_cpp.wasm",
       "public/artifacts/multilang-wasm-benchmark/polybench_cpp.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/polybench_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/polybench_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/polybench_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/polybench_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/polybench_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/polybench_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2763,13 +2943,28 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/polybench_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/polybench_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/polybench_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/polybench_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/polybench_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/polybench_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/polybench_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/polybench_go.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/polybench_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/polybench_rs.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/polybench_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/polybench_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2800,6 +2995,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/protobuf_gateway_kernel_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/protobuf_gateway_kernel_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/protobuf_gateway_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/protobuf_gateway_kernel_go.wasm",
       "application/wasm"
     ],
     [
@@ -2843,6 +3043,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/regex_scan_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/regex_scan_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/regex_scan_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/regex_scan_kernel_rs.wasm",
       "application/wasm"
@@ -2878,6 +3083,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/request_handler_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/request_handler_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/request_handler_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/request_handler_rs.wasm",
       "application/wasm"
@@ -2893,18 +3103,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/rigid_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/rigid_c_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/rigid_c.wasm",
       "public/artifacts/multilang-wasm-benchmark/rigid_c.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/rigid_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/rigid_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/rigid_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/rigid_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2913,13 +3118,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/rigid_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/rigid_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/rigid_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/rigid_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/rigid_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/rigid_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2933,6 +3133,16 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/rigid_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/rigid_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/rigid_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/rigid_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/rigid_engine_asc_simd.wasm",
       "public/artifacts/multilang-wasm-benchmark/rigid_engine_asc_simd.wasm",
       "application/wasm"
@@ -2943,13 +3153,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/rigid_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/rigid_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/rigid_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/rigid_go.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/rigid_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/rigid_rs.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/rigid_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/rigid_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -2980,6 +3195,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/scan_log_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/scan_log_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/scan_log_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/scan_log_go.wasm",
       "application/wasm"
     ],
     [
@@ -3023,6 +3243,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/server_ssr_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/server_ssr_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/server_ssr_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/server_ssr_kernel_rs.wasm",
       "application/wasm"
@@ -3033,18 +3258,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sha256_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sha256_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/sha256_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/sha256_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sha256_c_opt.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sha256_c_opt.wasm",
+      "/artifacts/multilang-wasm-benchmark/sha256_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sha256_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3053,8 +3273,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sha256_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sha256_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/sha256_c_opt.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sha256_c_opt.wasm",
       "application/wasm"
     ],
     [
@@ -3063,13 +3283,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sha256_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/sha256_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/sha256_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sha256_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/sha256_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sha256_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3083,8 +3298,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sha256_rs_opt.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sha256_rs_opt.wasm",
+      "/artifacts/multilang-wasm-benchmark/sha256_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/sha256_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/sha256_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sha256_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/sha256_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sha256_go.wasm",
       "application/wasm"
     ],
     [
@@ -3093,13 +3318,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sha256_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sha256_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/sha256_rs_opt.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sha256_rs_opt.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/sha256_wat.wasm",
       "public/artifacts/multilang-wasm-benchmark/sha256_wat.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/sha256_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sha256_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3128,6 +3358,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/spectral_filter_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/spectral_filter_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/spectral_filter_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/spectral_filter_kernel_rs.wasm",
       "application/wasm"
@@ -3138,18 +3373,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/stft_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/stft_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/stft_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/stft_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/stft_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/stft_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/stft_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/stft_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3158,8 +3388,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/stft_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/stft_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/stft_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/stft_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3168,13 +3398,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/stft_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/stft_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/stft_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/stft_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/stft_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/stft_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3188,13 +3413,28 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/stft_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/stft_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/stft_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/stft_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/stft_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/stft_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/stft_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/stft_go.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/stft_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/stft_rs.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/stft_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/stft_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3208,18 +3448,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sum_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sum_c_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/sum_c.wasm",
       "public/artifacts/multilang-wasm-benchmark/sum_c.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sum_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sum_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/sum_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sum_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3228,13 +3463,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sum_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sum_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/sum_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sum_cpp_simd.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/sum_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/sum_rs.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/sum_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sum_rs_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3248,13 +3488,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sum_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sum_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/sum_wat.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sum_wat.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/sum_wat.wasm",
-      "public/artifacts/multilang-wasm-benchmark/sum_wat.wasm",
+      "/artifacts/multilang-wasm-benchmark/sum_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/sum_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3280,6 +3520,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/table_sort_kernel_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/table_sort_kernel_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/table_sort_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/table_sort_kernel_go.wasm",
       "application/wasm"
     ],
     [
@@ -3318,6 +3563,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/tactics_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/tactics_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/tactics_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/tactics_kernel_rs.wasm",
       "application/wasm"
@@ -3330,6 +3580,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/telemetry_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/telemetry_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/telemetry_asc_gc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/telemetry_asc_gc.wasm",
       "application/wasm"
     ],
     [
@@ -3350,6 +3605,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/telemetry_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/telemetry_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/telemetry_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/telemetry_go.wasm",
       "application/wasm"
     ],
     [
@@ -3388,6 +3648,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/todomvc_engine_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/todomvc_engine_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/todomvc_engine_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/todomvc_engine_rs.wasm",
       "application/wasm"
@@ -3420,6 +3685,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/ts_rebuild_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/ts_rebuild_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/ts_rebuild_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/ts_rebuild_go.wasm",
       "application/wasm"
     ],
     [
@@ -3458,6 +3728,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/unicode_editor_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/unicode_editor_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/unicode_editor_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/unicode_editor_rs.wasm",
       "application/wasm"
@@ -3470,6 +3745,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/vdom_kernel_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/vdom_kernel_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/vdom_kernel_asc_gc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/vdom_kernel_asc_gc.wasm",
       "application/wasm"
     ],
     [
@@ -3493,6 +3773,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/vdom_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/vdom_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/vdom_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/vdom_kernel_rs.wasm",
       "application/wasm"
@@ -3503,18 +3788,13 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/viewer_asc_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/viewer_asc_simd.wasm",
-      "application/wasm"
-    ],
-    [
       "/artifacts/multilang-wasm-benchmark/viewer_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/viewer_asc.wasm",
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/viewer_c_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/viewer_c_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/viewer_asc_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/viewer_asc_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3523,8 +3803,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/viewer_cpp_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/viewer_cpp_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/viewer_c_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/viewer_c_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3533,13 +3813,8 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/viewer_dart_o4.mjs",
-      "public/artifacts/multilang-wasm-benchmark/viewer_dart_o4.mjs",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/artifacts/multilang-wasm-benchmark/viewer_dart_o4.wasm",
-      "public/artifacts/multilang-wasm-benchmark/viewer_dart_o4.wasm",
+      "/artifacts/multilang-wasm-benchmark/viewer_cpp_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/viewer_cpp_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3553,8 +3828,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/viewer_rs_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/viewer_rs_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/viewer_dart_o4.mjs",
+      "public/artifacts/multilang-wasm-benchmark/viewer_dart_o4.mjs",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/viewer_dart_o4.wasm",
+      "public/artifacts/multilang-wasm-benchmark/viewer_dart_o4.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/viewer_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/viewer_go.wasm",
       "application/wasm"
     ],
     [
@@ -3563,13 +3848,18 @@
       "application/wasm"
     ],
     [
-      "/artifacts/multilang-wasm-benchmark/viewer_wat_simd.wasm",
-      "public/artifacts/multilang-wasm-benchmark/viewer_wat_simd.wasm",
+      "/artifacts/multilang-wasm-benchmark/viewer_rs_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/viewer_rs_simd.wasm",
       "application/wasm"
     ],
     [
       "/artifacts/multilang-wasm-benchmark/viewer_wat.wasm",
       "public/artifacts/multilang-wasm-benchmark/viewer_wat.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/viewer_wat_simd.wasm",
+      "public/artifacts/multilang-wasm-benchmark/viewer_wat_simd.wasm",
       "application/wasm"
     ],
     [
@@ -3598,6 +3888,11 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/vscroll_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/vscroll_kernel_go.wasm",
+      "application/wasm"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/vscroll_kernel_rs.wasm",
       "public/artifacts/multilang-wasm-benchmark/vscroll_kernel_rs.wasm",
       "application/wasm"
@@ -3608,8 +3903,18 @@
       "application/wasm"
     ],
     [
+      "/artifacts/multilang-wasm-benchmark/wasm_exec.js",
+      "public/artifacts/multilang-wasm-benchmark/wasm_exec.js",
+      "application/javascript; charset=utf-8"
+    ],
+    [
       "/artifacts/multilang-wasm-benchmark/zip_kernel_asc.wasm",
       "public/artifacts/multilang-wasm-benchmark/zip_kernel_asc.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/zip_kernel_asc_gc.wasm",
+      "public/artifacts/multilang-wasm-benchmark/zip_kernel_asc_gc.wasm",
       "application/wasm"
     ],
     [
@@ -3630,6 +3935,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/zip_kernel_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/zip_kernel_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/zip_kernel_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/zip_kernel_go.wasm",
       "application/wasm"
     ],
     [
@@ -3665,6 +3975,11 @@
     [
       "/artifacts/multilang-wasm-benchmark/zstd_roundtrip_dart.wasm",
       "public/artifacts/multilang-wasm-benchmark/zstd_roundtrip_dart.wasm",
+      "application/wasm"
+    ],
+    [
+      "/artifacts/multilang-wasm-benchmark/zstd_roundtrip_go.wasm",
+      "public/artifacts/multilang-wasm-benchmark/zstd_roundtrip_go.wasm",
       "application/wasm"
     ],
     [
@@ -4108,6 +4423,11 @@
       "application/json; charset=utf-8"
     ],
     [
+      "/assets/sqlite-notebook/fixtures/RIGHTS.md",
+      "public/artifacts/sqlite-notebook/fixtures/RIGHTS.md",
+      "text/markdown; charset=utf-8"
+    ],
+    [
       "/assets/sqlite-notebook/fixtures/customers.csv",
       "public/artifacts/sqlite-notebook/fixtures/customers.csv",
       "text/csv; charset=utf-8"
@@ -4121,11 +4441,6 @@
       "/assets/sqlite-notebook/fixtures/products.csv",
       "public/artifacts/sqlite-notebook/fixtures/products.csv",
       "text/csv; charset=utf-8"
-    ],
-    [
-      "/assets/sqlite-notebook/fixtures/RIGHTS.md",
-      "public/artifacts/sqlite-notebook/fixtures/RIGHTS.md",
-      "text/markdown; charset=utf-8"
     ],
     [
       "/assets/sqlite-notebook/fixtures/sales.csv",
@@ -5518,11 +5833,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_opt.js",
-      "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_opt.js",
-      "text/javascript; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.c",
       "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.c",
       "text/plain; charset=utf-8"
@@ -5548,29 +5858,19 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio_dsp_kernel.c",
-      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
+      "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_gc.ts",
+      "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_gc.ts",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio_dsp_kernel.cpp",
-      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp",
+      "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_go.go",
+      "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_go.go",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio_dsp_kernel.rs",
-      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio_dsp_kernel.ts",
-      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio_dsp.wat",
-      "benchmarks/multilang-wasm/audio-webaudio-effects-v1/audio_dsp.wat",
-      "text/plain; charset=utf-8"
+      "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_opt.js",
+      "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_opt.js",
+      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/audio-fft.manifest.json",
@@ -5581,6 +5881,41 @@
       "/benchmarks/multilang-wasm/audio-fir.manifest.json",
       "public/benchmarks/multilang-wasm/audio-fir.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-fir/fir.c",
+      "benchmarks/multilang-wasm/audio-fir/fir.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-fir/fir.cpp",
+      "benchmarks/multilang-wasm/audio-fir/fir.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-fir/fir.dart",
+      "benchmarks/multilang-wasm/audio-fir/fir.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-fir/fir.rs",
+      "benchmarks/multilang-wasm/audio-fir/fir.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-fir/fir.ts",
+      "benchmarks/multilang-wasm/audio-fir/fir.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-fir/fir.wat",
+      "benchmarks/multilang-wasm/audio-fir/fir.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-fir/fir_go.go",
+      "benchmarks/multilang-wasm/audio-fir/fir_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/audio-fir/fir_opt.dart",
@@ -5618,39 +5953,44 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio-fir/fir.c",
-      "benchmarks/multilang-wasm/audio-fir/fir.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-fir/fir.cpp",
-      "benchmarks/multilang-wasm/audio-fir/fir.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-fir/fir.dart",
-      "benchmarks/multilang-wasm/audio-fir/fir.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-fir/fir.rs",
-      "benchmarks/multilang-wasm/audio-fir/fir.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-fir/fir.ts",
-      "benchmarks/multilang-wasm/audio-fir/fir.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-fir/fir.wat",
-      "benchmarks/multilang-wasm/audio-fir/fir.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/audio-stft.manifest.json",
       "public/benchmarks/multilang-wasm/audio-stft.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-stft/stft.c",
+      "benchmarks/multilang-wasm/audio-stft/stft.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-stft/stft.cpp",
+      "benchmarks/multilang-wasm/audio-stft/stft.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-stft/stft.dart",
+      "benchmarks/multilang-wasm/audio-stft/stft.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-stft/stft.rs",
+      "benchmarks/multilang-wasm/audio-stft/stft.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-stft/stft.ts",
+      "benchmarks/multilang-wasm/audio-stft/stft.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-stft/stft.wat",
+      "benchmarks/multilang-wasm/audio-stft/stft.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-stft/stft_go.go",
+      "benchmarks/multilang-wasm/audio-stft/stft_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/audio-stft/stft_opt.dart",
@@ -5688,36 +6028,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio-stft/stft.c",
-      "benchmarks/multilang-wasm/audio-stft/stft.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-stft/stft.cpp",
-      "benchmarks/multilang-wasm/audio-stft/stft.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-stft/stft.dart",
-      "benchmarks/multilang-wasm/audio-stft/stft.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-stft/stft.rs",
-      "benchmarks/multilang-wasm/audio-stft/stft.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-stft/stft.ts",
-      "benchmarks/multilang-wasm/audio-stft/stft.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-stft/stft.wat",
-      "benchmarks/multilang-wasm/audio-stft/stft.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/audio-webaudio-effects-v1.manifest.json",
       "public/benchmarks/multilang-wasm/audio-webaudio-effects-v1.manifest.json",
       "application/json; charset=utf-8"
@@ -5725,6 +6035,36 @@
     [
       "/benchmarks/multilang-wasm/audio-webaudio-effects-v1/audio_dsp.wat",
       "benchmarks/multilang-wasm/audio-webaudio-effects-v1/audio_dsp.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
+      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp",
+      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
+      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
+      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts",
+      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_go.go",
+      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_go.go",
       "text/plain; charset=utf-8"
     ],
     [
@@ -5763,27 +6103,27 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
+      "/benchmarks/multilang-wasm/audio_dsp.wat",
+      "benchmarks/multilang-wasm/audio-webaudio-effects-v1/audio_dsp.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/audio_dsp_kernel.c",
       "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp",
+      "/benchmarks/multilang-wasm/audio_dsp_kernel.cpp",
       "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
-      "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
+      "/benchmarks/multilang-wasm/audio_dsp_kernel.rs",
       "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts",
+      "/benchmarks/multilang-wasm/audio_dsp_kernel.ts",
       "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts",
       "text/plain; charset=utf-8"
     ],
@@ -5791,11 +6131,6 @@
       "/benchmarks/multilang-wasm/base-dom-todomvc-journey.manifest.json",
       "public/benchmarks/multilang-wasm/base-dom-todomvc-journey.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js",
-      "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.c",
@@ -5828,6 +6163,26 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_go.go",
+      "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js",
+      "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/bracket.dart",
+      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/bracket.wat",
+      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/bracket_c.c",
       "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_c.c",
       "text/plain; charset=utf-8"
@@ -5843,24 +6198,9 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/bracket.dart",
-      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/bracket.wat",
-      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/cad-mesh-repair.manifest.json",
       "public/benchmarks/multilang-wasm/cad-mesh-repair.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js",
-      "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.c",
@@ -5893,29 +6233,24 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/cad-parametric-bracket.manifest.json",
-      "public/benchmarks/multilang-wasm/cad-parametric-bracket.manifest.json",
-      "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_c.c",
-      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_c.c",
+      "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_gc.ts",
+      "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_gc.ts",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_cpp.cpp",
-      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_cpp.cpp",
+      "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_go.go",
+      "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_go.go",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_opt.js",
-      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_opt.js",
+      "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js",
+      "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js",
       "text/javascript; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs",
-      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs",
-      "text/plain; charset=utf-8"
+      "/benchmarks/multilang-wasm/cad-parametric-bracket.manifest.json",
+      "public/benchmarks/multilang-wasm/cad-parametric-bracket.manifest.json",
+      "application/json; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart",
@@ -5933,14 +6268,34 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_c.c",
+      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_c.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_cpp.cpp",
+      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_cpp.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_go.go",
+      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_opt.js",
+      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs",
+      "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/compression-zstd-roundtrip.manifest.json",
       "public/benchmarks/multilang-wasm/compression-zstd-roundtrip.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_opt.js",
-      "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.c",
@@ -5973,6 +6328,16 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_go.go",
+      "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_opt.js",
+      "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/constants.rs",
       "benchmarks/multilang-wasm/ml-keyword-spotting/constants.rs",
       "text/plain; charset=utf-8"
@@ -5986,6 +6351,41 @@
       "/benchmarks/multilang-wasm/crypto-authenticated-stream.manifest.json",
       "public/benchmarks/multilang-wasm/crypto-authenticated-stream.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.c",
+      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.cpp",
+      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
+      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.rs",
+      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts",
+      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.wat",
+      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_go.go",
+      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.dart",
@@ -6023,39 +6423,44 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.c",
-      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.cpp",
-      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
-      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.rs",
-      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts",
-      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.wat",
-      "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/crypto-file-integrity.manifest.json",
       "public/benchmarks/multilang-wasm/crypto-file-integrity.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.c",
+      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp",
+      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
+      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
+      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
+      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.wat",
+      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_go.go",
+      "benchmarks/multilang-wasm/crypto-file-integrity/sha256_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.c",
@@ -6090,36 +6495,6 @@
     [
       "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.wat",
       "benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.c",
-      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp",
-      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
-      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
-      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
-      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.wat",
-      "benchmarks/multilang-wasm/crypto-file-integrity/sha256.wat",
       "text/plain; charset=utf-8"
     ],
     [
@@ -6158,6 +6533,41 @@
       "application/json; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/database-olap-chart/olap.c",
+      "benchmarks/multilang-wasm/database-olap-chart/olap.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/database-olap-chart/olap.cpp",
+      "benchmarks/multilang-wasm/database-olap-chart/olap.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/database-olap-chart/olap.dart",
+      "benchmarks/multilang-wasm/database-olap-chart/olap.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/database-olap-chart/olap.rs",
+      "benchmarks/multilang-wasm/database-olap-chart/olap.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/database-olap-chart/olap.ts",
+      "benchmarks/multilang-wasm/database-olap-chart/olap.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/database-olap-chart/olap.wat",
+      "benchmarks/multilang-wasm/database-olap-chart/olap.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/database-olap-chart/olap_go.go",
+      "benchmarks/multilang-wasm/database-olap-chart/olap_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/database-olap-chart/olap_opt.dart",
       "benchmarks/multilang-wasm/database-olap-chart/olap_opt.dart",
       "text/plain; charset=utf-8"
@@ -6193,44 +6603,9 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/database-olap-chart/olap.c",
-      "benchmarks/multilang-wasm/database-olap-chart/olap.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/database-olap-chart/olap.cpp",
-      "benchmarks/multilang-wasm/database-olap-chart/olap.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/database-olap-chart/olap.dart",
-      "benchmarks/multilang-wasm/database-olap-chart/olap.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/database-olap-chart/olap.rs",
-      "benchmarks/multilang-wasm/database-olap-chart/olap.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/database-olap-chart/olap.ts",
-      "benchmarks/multilang-wasm/database-olap-chart/olap.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/database-olap-chart/olap.wat",
-      "benchmarks/multilang-wasm/database-olap-chart/olap.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/document-pdf-viewer.manifest.json",
       "public/benchmarks/multilang-wasm/document-pdf-viewer.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_opt.js",
-      "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.c",
@@ -6258,6 +6633,16 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_go.go",
+      "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_opt.js",
+      "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_parse.wat",
       "benchmarks/multilang-wasm/document-pdf-viewer/pdf_parse.wat",
       "text/plain; charset=utf-8"
@@ -6266,11 +6651,6 @@
       "/benchmarks/multilang-wasm/dom-dependent-form-validation.manifest.json",
       "public/benchmarks/multilang-wasm/dom-dependent-form-validation.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_opt.js",
-      "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.c",
@@ -6296,6 +6676,16 @@
       "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts",
       "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts",
       "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_go.go",
+      "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_opt.js",
+      "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_opt.js",
+      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_trace.wat",
@@ -6338,14 +6728,14 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel_go.go",
+      "benchmarks/multilang-wasm/dom-grid-movement/grid_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/dom-keyed-list-mutation.manifest.json",
       "public/benchmarks/multilang-wasm/dom-keyed-list-mutation.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_opt.js",
-      "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.c",
@@ -6373,6 +6763,16 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_go.go",
+      "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_opt.js",
+      "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_trace.wat",
       "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_trace.wat",
       "text/plain; charset=utf-8"
@@ -6381,11 +6781,6 @@
       "/benchmarks/multilang-wasm/dom-nested-tree-mutation.manifest.json",
       "public/benchmarks/multilang-wasm/dom-nested-tree-mutation.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_opt.js",
-      "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.c",
@@ -6413,6 +6808,21 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_gc.ts",
+      "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_gc.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_go.go",
+      "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_opt.js",
+      "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_trace.wat",
       "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_trace.wat",
       "text/plain; charset=utf-8"
@@ -6421,11 +6831,6 @@
       "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination.manifest.json",
       "public/benchmarks/multilang-wasm/dom-table-sort-filter-pagination.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_opt.js",
-      "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.c",
@@ -6453,6 +6858,16 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_go.go",
+      "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_opt.js",
+      "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_trace.wat",
       "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_trace.wat",
       "text/plain; charset=utf-8"
@@ -6463,14 +6878,14 @@
       "application/json; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace_kernel_opt.js",
-      "benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace_kernel_opt.js",
-      "text/javascript; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace.wat",
       "benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace.wat",
       "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace_kernel_opt.js",
+      "benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace_kernel_opt.js",
+      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.c",
@@ -6498,14 +6913,14 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel_go.go",
+      "benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/dom-virtualized-scrolling.manifest.json",
       "public/benchmarks/multilang-wasm/dom-virtualized-scrolling.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_opt.js",
-      "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.c",
@@ -6538,6 +6953,16 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_go.go",
+      "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_opt.js",
+      "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/ecs_frame_update.c",
       "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c",
       "text/plain; charset=utf-8"
@@ -6560,6 +6985,76 @@
     [
       "/benchmarks/multilang-wasm/ecs_frame_update.wat",
       "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft-kernel.manifest.json",
+      "public/benchmarks/multilang-wasm/fft-kernel.manifest.json",
+      "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft.c",
+      "benchmarks/multilang-wasm/fft_kernel.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft.cpp",
+      "benchmarks/multilang-wasm/fft_kernel.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft.dart",
+      "benchmarks/multilang-wasm/fft_kernel.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft.rs",
+      "benchmarks/multilang-wasm/fft_kernel.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft.ts",
+      "benchmarks/multilang-wasm/fft_kernel.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft.wat",
+      "benchmarks/multilang-wasm/fft_kernel.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft_kernel.c",
+      "benchmarks/multilang-wasm/fft_kernel.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft_kernel.cpp",
+      "benchmarks/multilang-wasm/fft_kernel.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft_kernel.dart",
+      "benchmarks/multilang-wasm/fft_kernel.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft_kernel.rs",
+      "benchmarks/multilang-wasm/fft_kernel.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft_kernel.ts",
+      "benchmarks/multilang-wasm/fft_kernel.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft_kernel.wat",
+      "benchmarks/multilang-wasm/fft_kernel.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/fft_kernel_go.go",
+      "benchmarks/multilang-wasm/fft_kernel_go.go",
       "text/plain; charset=utf-8"
     ],
     [
@@ -6598,73 +7093,8 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/fft_kernel.c",
-      "benchmarks/multilang-wasm/fft_kernel.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft_kernel.cpp",
-      "benchmarks/multilang-wasm/fft_kernel.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft_kernel.dart",
-      "benchmarks/multilang-wasm/fft_kernel.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft_kernel.rs",
-      "benchmarks/multilang-wasm/fft_kernel.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft_kernel.ts",
-      "benchmarks/multilang-wasm/fft_kernel.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft_kernel.wat",
-      "benchmarks/multilang-wasm/fft_kernel.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/fft_opt.c",
       "benchmarks/multilang-wasm/track-b/fft_opt.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft-kernel.manifest.json",
-      "public/benchmarks/multilang-wasm/fft-kernel.manifest.json",
-      "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft.c",
-      "benchmarks/multilang-wasm/fft_kernel.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft.cpp",
-      "benchmarks/multilang-wasm/fft_kernel.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft.dart",
-      "benchmarks/multilang-wasm/fft_kernel.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft.rs",
-      "benchmarks/multilang-wasm/fft_kernel.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft.ts",
-      "benchmarks/multilang-wasm/fft_kernel.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/fft.wat",
-      "benchmarks/multilang-wasm/fft_kernel.wat",
       "text/plain; charset=utf-8"
     ],
     [
@@ -6753,6 +7183,11 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel_go.go",
+      "benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_trace.wat",
       "benchmarks/multilang-wasm/game-canvas-arcade/arcade_trace.wat",
       "text/plain; charset=utf-8"
@@ -6785,6 +7220,11 @@
     [
       "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts",
       "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel_go.go",
+      "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel_go.go",
       "text/plain; charset=utf-8"
     ],
     [
@@ -6828,6 +7268,11 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel_go.go",
+      "benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_opt.js",
       "benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_opt.js",
       "text/javascript; charset=utf-8"
@@ -6841,6 +7286,41 @@
       "/benchmarks/multilang-wasm/game-ecs-frame-update.manifest.json",
       "public/benchmarks/multilang-wasm/game-ecs-frame-update.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c",
+      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.cpp",
+      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
+      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
+      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts",
+      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat",
+      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_go.go",
+      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.dart",
@@ -6878,36 +7358,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c",
-      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.cpp",
-      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
-      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
-      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts",
-      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat",
-      "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/gc_document_edit_trace.wat",
       "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_edit_trace.wat",
       "text/plain; charset=utf-8"
@@ -6938,6 +7388,31 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/gemm.c",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/gemm.cpp",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/gemm.dart",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/gemm.rs",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/gemm.ts",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/gemm_ikj.c",
       "benchmarks/multilang-wasm/ml-gemm/gemm_ikj.c",
       "text/plain; charset=utf-8"
@@ -6958,13 +7433,13 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/gemm_simd_dot.c",
-      "benchmarks/multilang-wasm/ml-gemm/gemm_simd_dot.c",
+      "/benchmarks/multilang-wasm/gemm_simd.c",
+      "benchmarks/multilang-wasm/track-b/gemm_simd.c",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/gemm_simd.c",
-      "benchmarks/multilang-wasm/track-b/gemm_simd.c",
+      "/benchmarks/multilang-wasm/gemm_simd_dot.c",
+      "benchmarks/multilang-wasm/ml-gemm/gemm_simd_dot.c",
       "text/plain; charset=utf-8"
     ],
     [
@@ -6993,34 +7468,39 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/gemm.c",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/gemm.cpp",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/gemm.dart",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/gemm.rs",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/gemm.ts",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/graphics-cpu-path-tracer.manifest.json",
       "public/benchmarks/multilang-wasm/graphics-cpu-path-tracer.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.c",
+      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.cpp",
+      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
+      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.rs",
+      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts",
+      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_go.go",
+      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.dart",
@@ -7058,31 +7538,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.c",
-      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.cpp",
-      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
-      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.rs",
-      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts",
-      "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/render.wat",
       "benchmarks/multilang-wasm/graphics-cpu-path-tracer/render.wat",
       "text/plain; charset=utf-8"
@@ -7091,6 +7546,41 @@
       "/benchmarks/multilang-wasm/graphics-gltf-viewer.manifest.json",
       "public/benchmarks/multilang-wasm/graphics-gltf-viewer.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.c",
+      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
+      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
+      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs",
+      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts",
+      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.wat",
+      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_go.go",
+      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.dart",
@@ -7128,36 +7618,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.c",
-      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
-      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
-      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs",
-      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts",
-      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.wat",
-      "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/grid_kernel.c",
       "benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.c",
       "text/plain; charset=utf-8"
@@ -7183,6 +7643,11 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/grid_trace.wat",
+      "benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/grid_trace_kernel.c",
       "benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.c",
       "text/plain; charset=utf-8"
@@ -7203,39 +7668,39 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/grid_trace.wat",
-      "benchmarks/multilang-wasm/dom-virtualized-grid-v1/grid_trace.wat",
-      "text/plain; charset=utf-8"
+      "/benchmarks/multilang-wasm/image-editing.manifest.json",
+      "public/benchmarks/multilang-wasm/image-editing.manifest.json",
+      "application/json; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image_kernels.c",
+      "/benchmarks/multilang-wasm/image-editing/image_kernels.c",
       "benchmarks/multilang-wasm/image-editing/image_kernels.c",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image_kernels.cpp",
+      "/benchmarks/multilang-wasm/image-editing/image_kernels.cpp",
       "benchmarks/multilang-wasm/image-editing/image_kernels.cpp",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image_kernels.dart",
+      "/benchmarks/multilang-wasm/image-editing/image_kernels.dart",
       "benchmarks/multilang-wasm/image-editing/image_kernels.dart",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image_kernels.rs",
+      "/benchmarks/multilang-wasm/image-editing/image_kernels.rs",
       "benchmarks/multilang-wasm/image-editing/image_kernels.rs",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image_kernels.ts",
+      "/benchmarks/multilang-wasm/image-editing/image_kernels.ts",
       "benchmarks/multilang-wasm/image-editing/image_kernels.ts",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image-editing.manifest.json",
-      "public/benchmarks/multilang-wasm/image-editing.manifest.json",
-      "application/json; charset=utf-8"
+      "/benchmarks/multilang-wasm/image-editing/image_kernels_go.go",
+      "benchmarks/multilang-wasm/image-editing/image_kernels_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/image-editing/image_kernels_opt.dart",
@@ -7273,27 +7738,27 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image-editing/image_kernels.c",
+      "/benchmarks/multilang-wasm/image_kernels.c",
       "benchmarks/multilang-wasm/image-editing/image_kernels.c",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image-editing/image_kernels.cpp",
+      "/benchmarks/multilang-wasm/image_kernels.cpp",
       "benchmarks/multilang-wasm/image-editing/image_kernels.cpp",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image-editing/image_kernels.dart",
+      "/benchmarks/multilang-wasm/image_kernels.dart",
       "benchmarks/multilang-wasm/image-editing/image_kernels.dart",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image-editing/image_kernels.rs",
+      "/benchmarks/multilang-wasm/image_kernels.rs",
       "benchmarks/multilang-wasm/image-editing/image_kernels.rs",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/image-editing/image_kernels.ts",
+      "/benchmarks/multilang-wasm/image_kernels.ts",
       "benchmarks/multilang-wasm/image-editing/image_kernels.ts",
       "text/plain; charset=utf-8"
     ],
@@ -7378,11 +7843,6 @@
       "application/json; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_opt.js",
-      "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_opt.js",
-      "text/javascript; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.c",
       "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.c",
       "text/plain; charset=utf-8"
@@ -7413,39 +7873,19 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/media-photo-thumbnail.manifest.json",
-      "public/benchmarks/multilang-wasm/media-photo-thumbnail.manifest.json",
-      "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
-      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
+      "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_go.go",
+      "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_go.go",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js",
-      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js",
+      "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_opt.js",
+      "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_opt.js",
       "text/javascript; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.cpp",
-      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.rs",
-      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.ts",
-      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.wat",
-      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.wat",
-      "text/plain; charset=utf-8"
+      "/benchmarks/multilang-wasm/media-photo-thumbnail.manifest.json",
+      "public/benchmarks/multilang-wasm/media-photo-thumbnail.manifest.json",
+      "application/json; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
@@ -7475,6 +7915,41 @@
     [
       "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.wat",
       "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_go.go",
+      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
+      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js",
+      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.cpp",
+      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.rs",
+      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.ts",
+      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.wat",
+      "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.wat",
       "text/plain; charset=utf-8"
     ],
     [
@@ -7508,26 +7983,6 @@
       "application/json; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
-      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.c",
-      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.cpp",
-      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.rs",
-      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.c",
       "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.c",
       "text/plain; charset=utf-8"
@@ -7558,6 +8013,31 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_go.go",
+      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
+      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.c",
+      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.cpp",
+      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.rs",
+      "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_simd.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_opt.js",
       "benchmarks/multilang-wasm/ml-dense-mlp/mlp_opt.js",
       "text/javascript; charset=utf-8"
@@ -7578,8 +8058,33 @@
       "application/json; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj_simd.ts",
-      "benchmarks/multilang-wasm/ml-gemm/gemm_ikj_simd.ts",
+      "/benchmarks/multilang-wasm/ml-gemm/gemm.c",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
+      "benchmarks/multilang-wasm/ml-gemm/gemm.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-gemm/gemm_go.go",
+      "benchmarks/multilang-wasm/ml-gemm/gemm_go.go",
       "text/plain; charset=utf-8"
     ],
     [
@@ -7605,6 +8110,11 @@
     [
       "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj.ts",
       "benchmarks/multilang-wasm/ml-gemm/gemm_ikj.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj_simd.ts",
+      "benchmarks/multilang-wasm/ml-gemm/gemm_ikj_simd.ts",
       "text/plain; charset=utf-8"
     ],
     [
@@ -7638,31 +8148,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/ml-gemm/gemm.c",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-gemm/gemm.rs",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
-      "benchmarks/multilang-wasm/ml-gemm/gemm.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/ml-keyword-spotting-v1.manifest.json",
       "public/benchmarks/multilang-wasm/ml-keyword-spotting-v1.manifest.json",
       "application/json; charset=utf-8"
@@ -7680,6 +8165,36 @@
     [
       "/benchmarks/multilang-wasm/ml-keyword-spotting/constants.ts",
       "benchmarks/multilang-wasm/ml-keyword-spotting/constants.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.c",
+      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.cpp",
+      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
+      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.rs",
+      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
+      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_go.go",
+      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_go.go",
       "text/plain; charset=utf-8"
     ],
     [
@@ -7718,34 +8233,44 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.c",
-      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.cpp",
-      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
-      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.rs",
-      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
-      "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/ml-numeric-kernels.manifest.json",
       "public/benchmarks/multilang-wasm/ml-numeric-kernels.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_go.go",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.dart",
@@ -7783,69 +8308,9 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/ml-quantized-image-inference.manifest.json",
       "public/benchmarks/multilang-wasm/ml-quantized-image-inference.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
-      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js",
-      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js",
-      "text/javascript; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.cpp",
-      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.rs",
-      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.ts",
-      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.wat",
-      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.wat",
-      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.c",
@@ -7875,6 +8340,41 @@
     [
       "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.wat",
       "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_go.go",
+      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
+      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js",
+      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.cpp",
+      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.rs",
+      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.ts",
+      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.wat",
+      "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.wat",
       "text/plain; charset=utf-8"
     ],
     [
@@ -7943,11 +8443,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/nbody_step.wat",
-      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/nbody.c",
       "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c",
       "text/plain; charset=utf-8"
@@ -7970,6 +8465,11 @@
     [
       "/benchmarks/multilang-wasm/nbody.ts",
       "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/nbody_step.wat",
+      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step.wat",
       "text/plain; charset=utf-8"
     ],
     [
@@ -8003,11 +8503,6 @@
       "application/json; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_opt.js",
-      "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_opt.js",
-      "text/javascript; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.c",
       "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.c",
       "text/plain; charset=utf-8"
@@ -8038,14 +8533,19 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_go.go",
+      "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_opt.js",
+      "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/network-pcap-decode.manifest.json",
       "public/benchmarks/multilang-wasm/network-pcap-decode.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js",
-      "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.c",
@@ -8078,34 +8578,19 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/numeric_kernels.c",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
+      "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_go.go",
+      "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_go.go",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/numeric_kernels.cpp",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/numeric_kernels.dart",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/numeric_kernels.rs",
-      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
-      "text/plain; charset=utf-8"
+      "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js",
+      "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js",
+      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/numeric-fft-spectral-filter.manifest.json",
       "public/benchmarks/multilang-wasm/numeric-fft-spectral-filter.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_opt.js",
-      "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.c",
@@ -8138,9 +8623,54 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_go.go",
+      "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_opt.js",
+      "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/numeric-polybench-panel.manifest.json",
       "public/benchmarks/multilang-wasm/numeric-polybench-panel.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.wat",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_go.go",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_go.go",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.c",
@@ -8178,38 +8708,28 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
-      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp",
-      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
-      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs",
-      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts",
-      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.wat",
-      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/numeric.wat",
       "benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric_kernels.c",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric_kernels.cpp",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric_kernels.dart",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/numeric_kernels.rs",
+      "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
       "text/plain; charset=utf-8"
     ],
     [
@@ -8338,16 +8858,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/polybench_opt.c",
-      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/polybench_opt.rs",
-      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/polybench.c",
       "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c",
       "text/plain; charset=utf-8"
@@ -8378,6 +8888,21 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/polybench_opt.c",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/polybench_opt.rs",
+      "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/protobuf_gateway.wat",
+      "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/protobuf_gateway_kernel.c",
       "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.c",
       "text/plain; charset=utf-8"
@@ -8395,36 +8920,6 @@
     [
       "/benchmarks/multilang-wasm/protobuf_gateway_kernel.ts",
       "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/protobuf_gateway.wat",
-      "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/regex_scan_kernel.c",
-      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/regex_scan_kernel.cpp",
-      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/regex_scan_kernel.rs",
-      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/regex_scan_kernel.ts",
-      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/regex_scan.wat",
-      "benchmarks/multilang-wasm/regex-automata-duel-demo/regex_scan.wat",
       "text/plain; charset=utf-8"
     ],
     [
@@ -8463,9 +8958,39 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel_go.go",
+      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_opt.js",
       "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_opt.js",
       "text/javascript; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/regex_scan.wat",
+      "benchmarks/multilang-wasm/regex-automata-duel-demo/regex_scan.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/regex_scan_kernel.c",
+      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/regex_scan_kernel.cpp",
+      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/regex_scan_kernel.rs",
+      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/regex_scan_kernel.ts",
+      "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/render.wat",
@@ -8508,11 +9033,6 @@
       "text/javascript; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/scan_log_opt.c",
-      "benchmarks/multilang-wasm/track-b/scan_log_opt.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/scan_log.c",
       "benchmarks/multilang-wasm/text-regex-log-scan/scan_log.c",
       "text/plain; charset=utf-8"
@@ -8538,14 +9058,14 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/scan_log_opt.c",
+      "benchmarks/multilang-wasm/track-b/scan_log_opt.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/serialization-json-telemetry.manifest.json",
       "public/benchmarks/multilang-wasm/serialization-json-telemetry.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js",
-      "benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.c",
@@ -8578,9 +9098,29 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_gc.ts",
+      "benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_gc.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_go.go",
+      "benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js",
+      "benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/serialization-protobuf-gateway.manifest.json",
       "public/benchmarks/multilang-wasm/serialization-protobuf-gateway.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway.wat",
+      "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway.wat",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.c",
@@ -8608,34 +9148,14 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel_go.go",
+      "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_opt.js",
       "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_opt.js",
       "text/javascript; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway.wat",
-      "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/server_ssr_kernel.c",
-      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/server_ssr_kernel.cpp",
-      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/server_ssr_kernel.rs",
-      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/server_ssr_kernel.ts",
-      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts",
-      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/server-ssr-template-v1.manifest.json",
@@ -8673,6 +9193,11 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel_go.go",
+      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_opt.js",
       "benchmarks/multilang-wasm/server-ssr-template/server_ssr_opt.js",
       "text/javascript; charset=utf-8"
@@ -8681,11 +9206,6 @@
       "/benchmarks/multilang-wasm/server-wasi-request-handler.manifest.json",
       "public/benchmarks/multilang-wasm/server-wasi-request-handler.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_opt.js",
-      "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.c",
@@ -8715,6 +9235,36 @@
     [
       "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.wat",
       "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_go.go",
+      "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_opt.js",
+      "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/server_ssr_kernel.c",
+      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/server_ssr_kernel.cpp",
+      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/server_ssr_kernel.rs",
+      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/server_ssr_kernel.ts",
+      "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts",
       "text/plain; charset=utf-8"
     ],
     [
@@ -8751,6 +9301,31 @@
       "/benchmarks/multilang-wasm/simulation-nbody-cloth.manifest.json",
       "public/benchmarks/multilang-wasm/simulation-nbody-cloth.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c",
+      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.cpp",
+      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
+      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
+      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
+      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.dart",
@@ -8793,34 +9368,44 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c",
-      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.cpp",
-      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
-      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
-      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
-      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
+      "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step_go.go",
+      "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step_go.go",
       "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/simulation-rigid-body-2d.manifest.json",
       "public/benchmarks/multilang-wasm/simulation-rigid-body-2d.manifest.json",
       "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.c",
+      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.cpp",
+      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
+      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.rs",
+      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts",
+      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.wat",
+      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.wat",
+      "text/plain; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.dart",
@@ -8858,33 +9443,8 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.c",
-      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.cpp",
-      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
-      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.rs",
-      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts",
-      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.wat",
-      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.wat",
+      "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_go.go",
+      "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_go.go",
       "text/plain; charset=utf-8"
     ],
     [
@@ -8923,33 +9483,33 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum_u32_opt.c",
-      "benchmarks/multilang-wasm/track-b/sum_u32_opt.c",
+      "/benchmarks/multilang-wasm/sum-u32.manifest.json",
+      "public/benchmarks/multilang-wasm/sum-u32.manifest.json",
+      "application/json; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/sum.c",
+      "benchmarks/multilang-wasm/sum_u32.c",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum_u32_simd.c",
-      "benchmarks/multilang-wasm/sum_u32_simd.c",
+      "/benchmarks/multilang-wasm/sum.cpp",
+      "benchmarks/multilang-wasm/sum_u32.cpp",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum_u32_simd.cpp",
-      "benchmarks/multilang-wasm/sum_u32_simd.cpp",
+      "/benchmarks/multilang-wasm/sum.rs",
+      "benchmarks/multilang-wasm/sum_u32.rs",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum_u32_simd.rs",
-      "benchmarks/multilang-wasm/sum_u32_simd.rs",
+      "/benchmarks/multilang-wasm/sum.ts",
+      "benchmarks/multilang-wasm/sum_u32.ts",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum_u32_simd.ts",
-      "benchmarks/multilang-wasm/sum_u32_simd.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/sum_u32_simd.wat",
-      "benchmarks/multilang-wasm/sum_u32_simd.wat",
+      "/benchmarks/multilang-wasm/sum.wat",
+      "benchmarks/multilang-wasm/sum_u32.wat",
       "text/plain; charset=utf-8"
     ],
     [
@@ -8978,33 +9538,33 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum-u32.manifest.json",
-      "public/benchmarks/multilang-wasm/sum-u32.manifest.json",
-      "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/sum.c",
-      "benchmarks/multilang-wasm/sum_u32.c",
+      "/benchmarks/multilang-wasm/sum_u32_opt.c",
+      "benchmarks/multilang-wasm/track-b/sum_u32_opt.c",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum.cpp",
-      "benchmarks/multilang-wasm/sum_u32.cpp",
+      "/benchmarks/multilang-wasm/sum_u32_simd.c",
+      "benchmarks/multilang-wasm/sum_u32_simd.c",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum.rs",
-      "benchmarks/multilang-wasm/sum_u32.rs",
+      "/benchmarks/multilang-wasm/sum_u32_simd.cpp",
+      "benchmarks/multilang-wasm/sum_u32_simd.cpp",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum.ts",
-      "benchmarks/multilang-wasm/sum_u32.ts",
+      "/benchmarks/multilang-wasm/sum_u32_simd.rs",
+      "benchmarks/multilang-wasm/sum_u32_simd.rs",
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/sum.wat",
-      "benchmarks/multilang-wasm/sum_u32.wat",
+      "/benchmarks/multilang-wasm/sum_u32_simd.ts",
+      "benchmarks/multilang-wasm/sum_u32_simd.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/sum_u32_simd.wat",
+      "benchmarks/multilang-wasm/sum_u32_simd.wat",
       "text/plain; charset=utf-8"
     ],
     [
@@ -9098,11 +9658,6 @@
       "application/json; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js",
-      "benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js",
-      "text/javascript; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/text-diff-patch/myers_diff.c",
       "benchmarks/multilang-wasm/text-diff-patch/myers_diff.c",
       "text/plain; charset=utf-8"
@@ -9133,6 +9688,21 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_gc.ts",
+      "benchmarks/multilang-wasm/text-diff-patch/myers_diff_gc.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_go.go",
+      "benchmarks/multilang-wasm/text-diff-patch/myers_diff_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js",
+      "benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/text-gc-document-edit.manifest.json",
       "public/benchmarks/multilang-wasm/text-gc-document-edit.manifest.json",
       "application/json; charset=utf-8"
@@ -9141,11 +9711,6 @@
       "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_edit_trace.wat",
       "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_edit_trace.wat",
       "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_opt.js",
-      "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.c",
@@ -9171,6 +9736,21 @@
       "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.ts",
       "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.ts",
       "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_gc.ts",
+      "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_gc.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_go.go",
+      "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_opt.js",
+      "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_opt.js",
+      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/text-markdown-cms.manifest.json",
@@ -9203,6 +9783,16 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_gc.ts",
+      "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_gc.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_go.go",
+      "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_opt.js",
       "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_opt.js",
       "text/javascript; charset=utf-8"
@@ -9216,11 +9806,6 @@
       "/benchmarks/multilang-wasm/text-regex-log-scan.manifest.json",
       "public/benchmarks/multilang-wasm/text-regex-log-scan.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js",
-      "benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.c",
@@ -9253,14 +9838,19 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_go.go",
+      "benchmarks/multilang-wasm/text-regex-log-scan/scan_log_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js",
+      "benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/text-unicode-editor.manifest.json",
       "public/benchmarks/multilang-wasm/text-unicode-editor.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_opt.js",
-      "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.c",
@@ -9293,6 +9883,16 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_go.go",
+      "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_opt.js",
+      "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/todomvc_engine.c",
       "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.c",
       "text/plain; charset=utf-8"
@@ -9321,11 +9921,6 @@
       "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile.manifest.json",
       "public/benchmarks/multilang-wasm/tooling-c-to-wasm-compile.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_opt.js",
-      "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.c",
@@ -9358,14 +9953,19 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_go.go",
+      "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_opt.js",
+      "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/tooling-minify-format.manifest.json",
       "public/benchmarks/multilang-wasm/tooling-minify-format.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/tooling-minify-format/minify_source_opt.js",
-      "benchmarks/multilang-wasm/tooling-minify-format/minify_source_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.c",
@@ -9398,14 +9998,19 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/tooling-minify-format/minify_source_go.go",
+      "benchmarks/multilang-wasm/tooling-minify-format/minify_source_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/tooling-minify-format/minify_source_opt.js",
+      "benchmarks/multilang-wasm/tooling-minify-format/minify_source_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/tooling-typescript-rebuild.manifest.json",
       "public/benchmarks/multilang-wasm/tooling-typescript-rebuild.manifest.json",
       "application/json; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_opt.js",
-      "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.c",
@@ -9438,6 +10043,16 @@
       "text/plain; charset=utf-8"
     ],
     [
+      "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_go.go",
+      "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_opt.js",
+      "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
       "/benchmarks/multilang-wasm/track-b/fft_opt.c",
       "benchmarks/multilang-wasm/track-b/fft_opt.c",
       "text/plain; charset=utf-8"
@@ -9458,31 +10073,6 @@
       "text/plain; charset=utf-8"
     ],
     [
-      "/benchmarks/multilang-wasm/vdom_diff_trace.wat",
-      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_diff_trace.wat",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/vdom_kernel.c",
-      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.c",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/vdom_kernel.cpp",
-      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.cpp",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/vdom_kernel.rs",
-      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.rs",
-      "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/vdom_kernel.ts",
-      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts",
-      "text/plain; charset=utf-8"
-    ],
-    [
       "/benchmarks/multilang-wasm/vdom-diff-patch.manifest.json",
       "public/benchmarks/multilang-wasm/vdom-diff-patch.manifest.json",
       "application/json; charset=utf-8"
@@ -9491,11 +10081,6 @@
       "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_diff_trace.wat",
       "benchmarks/multilang-wasm/vdom-diff-patch/vdom_diff_trace.wat",
       "text/plain; charset=utf-8"
-    ],
-    [
-      "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_opt.js",
-      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_opt.js",
-      "text/javascript; charset=utf-8"
     ],
     [
       "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.c",
@@ -9519,6 +10104,46 @@
     ],
     [
       "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts",
+      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_gc.ts",
+      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_gc.ts",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_go.go",
+      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_go.go",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_opt.js",
+      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_opt.js",
+      "text/javascript; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/vdom_diff_trace.wat",
+      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_diff_trace.wat",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/vdom_kernel.c",
+      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.c",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/vdom_kernel.cpp",
+      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.cpp",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/vdom_kernel.rs",
+      "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.rs",
+      "text/plain; charset=utf-8"
+    ],
+    [
+      "/benchmarks/multilang-wasm/vdom_kernel.ts",
       "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts",
       "text/plain; charset=utf-8"
     ],
@@ -10345,6 +10970,11 @@
     [
       "/data/v2-proposal-implementation-status.v1.json",
       "public/data/v2-proposal-implementation-status.v1.json",
+      "application/json; charset=utf-8"
+    ],
+    [
+      "/data/wasm-binary-audit.v1.json",
+      "public/data/wasm-binary-audit.v1.json",
       "application/json; charset=utf-8"
     ],
     [

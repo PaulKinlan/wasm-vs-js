@@ -117,36 +117,36 @@ class CompiledApp {
       HB: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1) { return wasmFunction(f,arguments.length,x0,x1) }),
       I: Function.prototype.call.bind(String.prototype.indexOf),
       IB: (p, s, f) => p.then(s, (e) => f(e, e === undefined)),
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      JB: (c) =>
+      queueMicrotask(() => dartInstance.exports.$invokeCallback(c)),
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: (c) =>
-      queueMicrotask(() => dartInstance.exports.$invokeCallback(c)),
-      K: o => o === undefined,
       KB: Function.prototype.call.bind(DataView.prototype.getFloat64),
-      L: o => String(o),
+      L: o => o === undefined,
       LB: Function.prototype.call.bind(DataView.prototype.getFloat32),
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: Function.prototype.call.bind(DataView.prototype.getInt32),
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: Function.prototype.call.bind(DataView.prototype.getUint16),
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: Function.prototype.call.bind(DataView.prototype.getInt16),
-      P: o => o,
+      P: x0 => x0.random(),
       PB: Function.prototype.call.bind(DataView.prototype.getInt8),
-      Q: o => {
+      Q: o => o,
+      QB: (o, i) => o[i],
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: (o, i) => o[i],
-      R: () => globalThis.Math,
       RB: o => o.length,
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: o => {
         if (o === undefined) return 1;
         var type = typeof o;
@@ -243,7 +243,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

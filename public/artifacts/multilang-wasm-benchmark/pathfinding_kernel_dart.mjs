@@ -113,15 +113,15 @@ class CompiledApp {
       HB: Function.prototype.call.bind(DataView.prototype.getInt8),
       I: Function.prototype.call.bind(String.prototype.indexOf),
       IB: (o, i) => o[i],
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      JB: o => o.length,
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: o => o.length,
-      K: o => o === undefined,
       KB: o => {
         if (o === undefined) return 1;
         var type = typeof o;
@@ -150,30 +150,30 @@ class CompiledApp {
         if (o instanceof Promise) return 18;
         return 19;
       },
-      L: o => String(o),
+      L: o => o === undefined,
       LB: o => o,
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: x0 => new Int8Array(x0),
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: (jsArray, jsArrayOffset, wasmArray, wasmArrayOffset, length) => {
         const getValue = dartInstance.exports.$wasmI8ArrayGet;
         for (let i = 0; i < length; i++) {
           jsArray[jsArrayOffset + i] = getValue(wasmArray, wasmArrayOffset + i);
         }
       },
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: Function.prototype.call.bind(DataView.prototype.setInt32),
-      P: o => o,
+      P: x0 => x0.random(),
       PB: Function.prototype.call.bind(DataView.prototype.setUint32),
-      Q: o => {
+      Q: o => o,
+      QB: Function.prototype.call.bind(DataView.prototype.setUint16),
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: Function.prototype.call.bind(DataView.prototype.setUint16),
-      R: () => globalThis.Math,
       RB: Function.prototype.call.bind(DataView.prototype.setInt8),
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: Function.prototype.call.bind(DataView.prototype.setUint8),
       T: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
       TB: (t, s) => t.set(s),
@@ -274,7 +274,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

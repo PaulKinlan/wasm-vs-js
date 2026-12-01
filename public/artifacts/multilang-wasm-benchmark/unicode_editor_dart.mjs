@@ -126,35 +126,35 @@ class CompiledApp {
         if (o instanceof Uint32Array) return 1;
         return 2;
       },
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      JB: (o, p, v) => o[p] = v,
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: (o, p, v) => o[p] = v,
-      K: o => o === undefined,
       KB: (o, m, a) => o[m].apply(o, a),
-      L: o => String(o),
+      L: o => o === undefined,
       LB: x0 => new Array(x0),
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: o => [o],
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: (o0, o1) => [o0, o1],
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: (o0, o1, o2) => [o0, o1, o2],
-      P: o => o,
+      P: x0 => x0.random(),
       PB: (o0, o1, o2, o3) => [o0, o1, o2, o3],
-      Q: o => {
+      Q: o => o,
+      QB: (x0,x1,x2) => { x0[x1] = x2 },
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: (x0,x1,x2) => { x0[x1] = x2 },
-      R: () => globalThis.Math,
       RB: (o, p) => o[p],
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: () => globalThis,
       T: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2) { return wasmFunction(f,arguments.length,x0,x1,x2) }),
       U: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2) { return wasmFunction(f,arguments.length,x0,x1,x2) }),
@@ -226,7 +226,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

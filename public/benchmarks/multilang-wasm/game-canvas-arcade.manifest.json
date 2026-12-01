@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "arcade_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

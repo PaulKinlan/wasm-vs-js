@@ -60,6 +60,14 @@
       "source": "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "todomvc_engine_go.wasm",
+      "source": "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

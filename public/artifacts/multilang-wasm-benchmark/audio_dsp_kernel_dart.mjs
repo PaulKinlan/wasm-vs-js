@@ -124,45 +124,45 @@ class CompiledApp {
       G: s => JSON.stringify(s),
       GB: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
       GC: o => [o],
-      H: Function.prototype.call.bind(Number.prototype.toString),
+      H: (s, p, i) => s.lastIndexOf(p, i),
       HB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
       HC: (o0, o1) => [o0, o1],
-      I: Function.prototype.call.bind(BigInt.prototype.toString),
+      I: Function.prototype.call.bind(Number.prototype.toString),
       IB: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
       IC: (o0, o1, o2) => [o0, o1, o2],
-      J: (exn) => {
+      J: Function.prototype.call.bind(BigInt.prototype.toString),
+      JB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      JC: (o0, o1, o2, o3) => [o0, o1, o2, o3],
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
-      JC: (o0, o1, o2, o3) => [o0, o1, o2, o3],
-      K: o => o === undefined,
       KB: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
       KC: (x0,x1,x2) => { x0[x1] = x2 },
-      L: o => String(o),
+      L: o => o === undefined,
       LB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
       LC: (o, p) => o[p],
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
       MC: () => globalThis,
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
-      P: o => o,
+      P: x0 => x0.random(),
       PB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
-      Q: o => {
+      Q: o => o,
+      QB: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
-      R: () => globalThis.Math,
       RB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
       T: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
       TB: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
@@ -271,7 +271,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

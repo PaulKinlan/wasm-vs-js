@@ -2,7 +2,7 @@
   "workloadId": "archive.zip-workspace.v1",
   "kernelLabel": "ZIP build + verify",
   "kernelLabels": {
-    "zip_build": "ZIP workspace — 1,000-entry fixed-deflate archive build + inspect, frozen fixture"
+    "zip_build": "ZIP workspace \u2014 1,000-entry fixed-deflate archive build + inspect, frozen fixture"
   },
   "artifactsBase": "/artifacts/multilang-wasm-benchmark",
   "kernels": [
@@ -75,6 +75,28 @@
         "zip_build": "zip_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts"
+    },
+    {
+      "key": "asc-gc",
+      "label": "AssemblyScript GC (Bundled GC)",
+      "kind": "linear",
+      "lang": "asc",
+      "gcModel": "linear-bundled-gc",
+      "offset": 0,
+      "initialMemoryBytes": 8388608,
+      "files": {
+        "zip_build": "zip_kernel_asc_gc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_gc.ts",
+      "representation": "Managed 1,000 ZipEntry + 1,000 CentralRecord objects, per-entry Uint8Arrays, and growable ByteSink buffers on AssemblyScript --runtime incremental heap."
+    },
+    {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "zip_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_go.go"
     },
     {
       "key": "dart",

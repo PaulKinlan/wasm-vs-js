@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { isRedirectedDemoRoute } from "../lib/canonical-demo-redirects.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const TARGET_ENGINES = ["js", "wat", "asc", "c", "cpp", "rs", "dart"];
+export const TARGET_ENGINES = ["js", "wat", "asc", "c", "cpp", "rs", "go", "dart"];
 const ENGINE_ALIASES = { as: "asc", assemblyscript: "asc" };
 
 function normaliseEngine(key) {

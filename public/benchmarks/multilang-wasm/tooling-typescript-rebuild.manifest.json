@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "ts_rebuild_go.wasm",
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

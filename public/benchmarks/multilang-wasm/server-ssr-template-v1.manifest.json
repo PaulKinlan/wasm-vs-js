@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "server_ssr_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

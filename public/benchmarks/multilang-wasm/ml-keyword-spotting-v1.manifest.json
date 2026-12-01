@@ -70,6 +70,14 @@
       "label": "AssemblyScript / Wasm"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "kws_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

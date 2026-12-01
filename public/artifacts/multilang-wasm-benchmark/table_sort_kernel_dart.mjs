@@ -145,52 +145,52 @@ class CompiledApp {
       HB: (o, start, length) => new Int32Array(o.buffer, o.byteOffset + start, length),
       I: Function.prototype.call.bind(String.prototype.indexOf),
       IB: (o, start, length) => new Uint8Array(o.buffer, o.byteOffset + start, length),
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      JB: o => {
+        if (o === null || o === undefined) return 0;
+        if (o instanceof Uint8Array) return 1;
+        return 2;
+      },
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: o => {
-        if (o === null || o === undefined) return 0;
-        if (o instanceof Uint8Array) return 1;
-        return 2;
-      },
-      K: o => o === undefined,
       KB: x0 => new Int32Array(x0),
-      L: o => String(o),
+      L: o => o === undefined,
       LB: (jsArray, jsArrayOffset, wasmArray, wasmArrayOffset, length) => {
         const getValue = dartInstance.exports.$wasmI32ArrayGet;
         for (let i = 0; i < length; i++) {
           jsArray[jsArrayOffset + i] = getValue(wasmArray, wasmArrayOffset + i);
         }
       },
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: o => {
         if (o === null || o === undefined) return 0;
         if (o instanceof Int32Array) return 1;
         return 2;
       },
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: Function.prototype.call.bind(DataView.prototype.setUint32),
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: o => {
         if (o === null || o === undefined) return 0;
         if (o instanceof Uint32Array) return 1;
         return 2;
       },
-      P: o => o,
+      P: x0 => x0.random(),
       PB: (o, p, v) => o[p] = v,
-      Q: o => {
+      Q: o => o,
+      QB: (o, m, a) => o[m].apply(o, a),
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: (o, m, a) => o[m].apply(o, a),
-      R: () => globalThis.Math,
       RB: x0 => new Array(x0),
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: o => [o],
       T: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
       TB: (o0, o1) => [o0, o1],
@@ -236,7 +236,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

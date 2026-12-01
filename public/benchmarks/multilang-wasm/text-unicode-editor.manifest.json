@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "unicode_editor_go.wasm",
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

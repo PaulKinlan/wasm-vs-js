@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.rs"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "spectral_filter_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

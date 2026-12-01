@@ -71,6 +71,14 @@
       "source": "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "pdf_engine_go.wasm",
+      "source": "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

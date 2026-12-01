@@ -496,7 +496,27 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(runner).toContain("wvj-watch-dom-btn");
 
     const coverage = JSON.parse(readFileSync(join(REPO_ROOT, "public/data/coverage.v1.json"), "utf8"));
+    expect(coverage.targetEngines).toEqual(["js", "wat", "asc", "c", "cpp", "rs", "go", "dart"]);
     expect(coverage.summary.withMultilang).toBe(57);
     expect(coverage.summary.fullyCovered).toBe(57);
+  });
+
+  it("verifies Wasm memory & GC binary audit (0 linear memory in Dart WasmGC, 54 Go bundled-GC, 8 AS-GC)", async () => {
+    const { buildWasmBinaryAudit } = await import("../scripts/build-wasm-inspect.mjs");
+    const built = buildWasmBinaryAudit();
+    const committed = JSON.parse(
+      readFileSync(join(REPO_ROOT, "public/data/wasm-binary-audit.v1.json"), "utf8"),
+    );
+    expect(committed).toEqual(built);
+    expect(committed.summary.allValid).toBe(true);
+    expect(committed.summary.dartTrackA.count).toBe(54);
+    expect(committed.summary.dartTrackA.withLinearMemory).toBe(0);
+    expect(committed.summary.dartTrackA.withWasmGcTypes).toBe(54);
+    expect(committed.summary.dartTrackB.withLinearMemory).toBe(0);
+    expect(committed.summary.dartTrackB.withWasmGcTypes).toBe(committed.summary.dartTrackB.count);
+    expect(committed.summary.go.count).toBe(54);
+    expect(committed.summary.go.withLinearMemory).toBe(54);
+    expect(committed.summary.byModel.linearBundledGcAsc.count).toBe(8);
+    expect(committed.summary.byModel.linearBundledGcAsc.withLinearMemory).toBe(8);
   });
 });

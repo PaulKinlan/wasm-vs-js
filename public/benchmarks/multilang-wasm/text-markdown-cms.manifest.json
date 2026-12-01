@@ -1,8 +1,8 @@
 {
   "workloadId": "text.markdown-cms.v1",
-  "kernelLabel": "500-document Markdown CMS pipeline — parse + transform + sanitize + render every document (text-markdown-cms-multilang/fixture.bin)",
+  "kernelLabel": "500-document Markdown CMS pipeline \u2014 parse + transform + sanitize + render every document (text-markdown-cms-multilang/fixture.bin)",
   "kernelLabels": {
-    "markdown_cms_render": "Markdown CMS — 500-document parse + transform + sanitize + render with TOC, escape, and URL/raw allowlists"
+    "markdown_cms_render": "Markdown CMS \u2014 500-document parse + transform + sanitize + render with TOC, escape, and URL/raw allowlists"
   },
   "artifactsBase": "/artifacts/multilang-wasm-benchmark",
   "kernels": [
@@ -74,6 +74,28 @@
         "markdown_cms_render": "markdown_cms_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts"
+    },
+    {
+      "key": "asc-gc",
+      "label": "AssemblyScript GC (Bundled GC)",
+      "kind": "linear",
+      "lang": "asc",
+      "gcModel": "linear-bundled-gc",
+      "offset": 0,
+      "initialMemoryBytes": 33554432,
+      "files": {
+        "markdown_cms_render": "markdown_cms_kernel_asc_gc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_gc.ts",
+      "representation": "Per-document managed DocAst + 2,997 AstNode objects, heading slug Uint8Arrays, and ByteBuilder HTML buffers (~11 MB churn) on AssemblyScript --runtime incremental heap."
+    },
+    {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "markdown_cms_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_go.go"
     },
     {
       "key": "dart",

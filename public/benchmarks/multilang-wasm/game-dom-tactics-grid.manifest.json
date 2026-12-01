@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "tactics_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

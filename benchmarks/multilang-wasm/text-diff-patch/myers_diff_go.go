@@ -1,0 +1,286 @@
+// text-diff-patch Go (GOOS=js GOARCH=wasm) Track A kernel — exact mirror of
+// myers_diff.dart / myers_diff.c (same prefix/suffix trim, O(ND) forward pass
+// with per-d full v-array trace snapshots, same backtrack, same op emission
+// order, same counters).
+
+package main
+
+import (
+	"syscall/js"
+	"unsafe"
+)
+
+var uint8ArrayCtor = js.Global().Get("Uint8Array")
+
+func asUint8View(ta js.Value) js.Value {
+	return uint8ArrayCtor.New(ta.Get("buffer"), ta.Get("byteOffset"), ta.Get("byteLength"))
+}
+
+func copyU32FromJS(dst []uint32, src js.Value) int {
+	if len(dst) == 0 {
+		return 0
+	}
+	raw := unsafe.Slice((*byte)(unsafe.Pointer(&dst[0])), len(dst)*4)
+	return js.CopyBytesToGo(raw, asUint8View(src)) / 4
+}
+
+func copyU32ToJS(dst js.Value, src []uint32) int {
+	if len(src) == 0 {
+		return 0
+	}
+	raw := unsafe.Slice((*byte)(unsafe.Pointer(&src[0])), len(src)*4)
+	return js.CopyBytesToJS(asUint8View(dst), raw) / 4
+}
+
+type myersKernel struct {
+	base    []uint32
+	target  []uint32
+	outOp   []uint32
+	outX    []uint32
+	outY    []uint32
+	scratch []uint32
+}
+
+func (k *myersKernel) myersDiff(
+	baseJs js.Value,
+	targetJs js.Value,
+	outOpJs js.Value,
+	outXJs js.Value,
+	outYJs js.Value,
+	_ js.Value, // scratchJs: Go keeps its own reusable scratch buffer
+	outCap int,
+	edJs js.Value,
+	fsJs js.Value,
+) int {
+	baseLen := baseJs.Length()
+	targetLen := targetJs.Length()
+
+	if cap(k.base) < baseLen {
+		k.base = make([]uint32, baseLen)
+	} else {
+		k.base = k.base[:baseLen]
+	}
+	if cap(k.target) < targetLen {
+		k.target = make([]uint32, targetLen)
+	} else {
+		k.target = k.target[:targetLen]
+	}
+	if baseLen > 0 {
+		copyU32FromJS(k.base, baseJs)
+	}
+	if targetLen > 0 {
+		copyU32FromJS(k.target, targetJs)
+	}
+
+	if outCap < 0 {
+		outCap = 0
+	}
+	if cap(k.outOp) < outCap {
+		k.outOp = make([]uint32, outCap)
+		k.outX = make([]uint32, outCap)
+		k.outY = make([]uint32, outCap)
+	} else {
+		k.outOp = k.outOp[:outCap]
+		k.outX = k.outX[:outCap]
+		k.outY = k.outY[:outCap]
+	}
+
+	base := k.base
+	target := k.target
+	outOp := k.outOp
+	outX := k.outX
+	outY := k.outY
+
+	prefix := 0
+	for prefix < baseLen && prefix < targetLen && base[prefix] == target[prefix] {
+		prefix++
+	}
+	suffix := 0
+	for suffix < baseLen-prefix && suffix < targetLen-prefix &&
+		base[baseLen-1-suffix] == target[targetLen-1-suffix] {
+		suffix++
+	}
+	n := baseLen - prefix - suffix
+	m := targetLen - prefix - suffix
+	maxD := n + m
+	vstride := 2*maxD + 1
+	needScratch := vstride * (maxD + 2)
+	if cap(k.scratch) < needScratch {
+		k.scratch = make([]uint32, needScratch)
+	} else {
+		k.scratch = k.scratch[:needScratch]
+	}
+	v := k.scratch[:vstride]
+	trace := k.scratch[vstride : vstride+vstride*(maxD+1)]
+
+	count := 0
+	editDistance := 0
+	frontierSteps := 0
+
+	// Suffix equal ops first (JS push order).
+	for index := 0; index < suffix; index++ {
+		if count >= outCap {
+			break
+		}
+		outOp[count] = 0
+		outX[count] = uint32(baseLen - 1 - index)
+		outY[count] = uint32(targetLen - 1 - index)
+		count++
+	}
+
+	if n == 0 {
+		for y := m - 1; y >= 0; y-- {
+			if count >= outCap {
+				break
+			}
+			outOp[count] = 2
+			outX[count] = uint32(prefix)
+			outY[count] = uint32(prefix + y)
+			count++
+		}
+		editDistance = m
+	} else if m == 0 {
+		for x := n - 1; x >= 0; x-- {
+			if count >= outCap {
+				break
+			}
+			outOp[count] = 1
+			outX[count] = uint32(prefix + x)
+			outY[count] = uint32(prefix)
+			count++
+		}
+		editDistance = n
+	} else {
+		offset := maxD
+		v[offset+1] = 0
+		done := false
+		for d := 0; d <= maxD && !done; d++ {
+			for diag := -d; diag <= d; diag += 2 {
+				frontierSteps++
+				var x int
+				if diag == -d || (diag != d && v[offset+diag-1] < v[offset+diag+1]) {
+					x = int(v[offset+diag+1])
+				} else {
+					x = int(v[offset+diag-1]) + 1
+				}
+				y := x - diag
+				for x < n && y < m && base[prefix+x] == target[prefix+y] {
+					x++
+					y++
+				}
+				v[offset+diag] = uint32(x)
+				if x >= n && y >= m {
+					copy(trace[d*vstride:(d+1)*vstride], v)
+					editDistance = d
+					done = true
+					break
+				}
+			}
+			if !done {
+				copy(trace[d*vstride:(d+1)*vstride], v)
+			}
+		}
+
+		x := n
+		y := m
+		for d2 := editDistance; d2 > 0; d2-- {
+			prior := trace[(d2-1)*vstride : d2*vstride]
+			diag := x - y
+			down := diag == -d2 || (diag != d2 && prior[offset+diag-1] < prior[offset+diag+1])
+			previousK := diag - 1
+			if down {
+				previousK = diag + 1
+			}
+			previousX := int(prior[offset+previousK])
+			previousY := previousX - previousK
+			for x > previousX && y > previousY {
+				x--
+				y--
+				if count >= outCap {
+					break
+				}
+				outOp[count] = 0
+				outX[count] = uint32(prefix + x)
+				outY[count] = uint32(prefix + y)
+				count++
+			}
+			if down {
+				y--
+				if count >= outCap {
+					break
+				}
+				outOp[count] = 2
+				outX[count] = uint32(prefix + x)
+				outY[count] = uint32(prefix + y)
+				count++
+			} else {
+				x--
+				if count >= outCap {
+					break
+				}
+				outOp[count] = 1
+				outX[count] = uint32(prefix + x)
+				outY[count] = uint32(prefix + y)
+				count++
+			}
+		}
+	}
+
+	// Prefix equal ops.
+	for index := prefix - 1; index >= 0; index-- {
+		if count >= outCap {
+			break
+		}
+		outOp[count] = 0
+		outX[count] = uint32(index)
+		outY[count] = uint32(index)
+		count++
+	}
+
+	// Reverse the whole script (JS rev.reverse()).
+	for i := 0; i < count/2; i++ {
+		j := count - 1 - i
+		outOp[i], outOp[j] = outOp[j], outOp[i]
+		outX[i], outX[j] = outX[j], outX[i]
+		outY[i], outY[j] = outY[j], outY[i]
+	}
+
+	if count > 0 {
+		copyU32ToJS(outOpJs, outOp[:count])
+		copyU32ToJS(outXJs, outX[:count])
+		copyU32ToJS(outYJs, outY[:count])
+	}
+	edJs.SetIndex(0, uint32(editDistance))
+	fsJs.SetIndex(0, uint32(frontierSteps))
+	return count
+}
+
+func main() {
+	done := make(chan struct{})
+	disposed := false
+	kernel := &myersKernel{}
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("myers_diff", js.FuncOf(func(this js.Value, args []js.Value) any {
+		return kernel.myersDiff(
+			args[0],
+			args[1],
+			args[2],
+			args[3],
+			args[4],
+			args[5],
+			args[6].Int(),
+			args[7],
+			args[8],
+		)
+	}))
+	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+		if !disposed {
+			disposed = true
+			close(done)
+		}
+		return nil
+	}))
+	js.Global().Set("goKernels", obj)
+	<-done
+}

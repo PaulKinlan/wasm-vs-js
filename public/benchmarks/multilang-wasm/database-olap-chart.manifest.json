@@ -64,6 +64,14 @@
       "source": "benchmarks/multilang-wasm/database-olap-chart/olap.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "olap_go.wasm",
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

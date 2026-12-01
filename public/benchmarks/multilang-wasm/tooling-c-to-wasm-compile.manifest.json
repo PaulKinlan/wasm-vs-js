@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.rs"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "c_to_wasm_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

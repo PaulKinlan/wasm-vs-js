@@ -40,6 +40,14 @@
       "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "audio_dsp_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

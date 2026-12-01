@@ -64,6 +64,14 @@
       "initialMemoryBytes": 4194304
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "nbody_step_go.wasm",
+      "source": "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

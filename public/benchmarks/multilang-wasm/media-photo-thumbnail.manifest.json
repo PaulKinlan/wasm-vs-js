@@ -49,6 +49,14 @@
       "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "photo_thumbnail_go.wasm",
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

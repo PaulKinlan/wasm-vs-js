@@ -157,11 +157,20 @@
             no optimizing C or Rust compiler involved.
           </li>
           <li>
-            <strong>Group 2 (Track A: Controlled Compilers):</strong>
-            Runs the same algorithm and data layout in C (<code>clang -O3</code>), C++
-            (<code>clang++ -O3</code>), Rust (<code>rustc -O</code>), AssemblyScript
-            (<code>asc -O3</code>), and Dart (<code>dart compile wasm</code>) without manual SIMD
-            intrinsics or algorithm swaps.
+            <strong>Group 2 (Track A: Controlled Compilers across 3 Wasm Memory Models):</strong>
+            Runs the same algorithm across all three real-world WebAssembly memory models without
+            manual SIMD intrinsics:
+            <strong>Linear memory (no GC)</strong> in C (<code>clang -O3</code>), C++
+            (<code>clang++ -O3</code>), Rust (<code>rustc -O</code>), and AssemblyScript
+            (<code>asc -O3 --runtime stub</code>);
+            <strong>Linear memory + bundled GC (pre-WasmGC style)</strong> in Go
+            (<code>GOOS=js GOARCH=wasm</code>, shipping Go's runtime and mark-and-sweep GC inside
+            linear memory) and AssemblyScript GC (<code>asc -O3 --runtime incremental</code> on
+            allocation-heavy object graphs); and
+            <strong>Pure WasmGC (browser-managed GC)</strong> in Dart
+            (<code>dart compile wasm -O2</code>, declaring zero linear memory and allocating native
+            WasmGC structs and arrays directly on the browser's GC heap). Every binary is audited at
+            the Wasm section and opcode level on <a href="/coverage/">Coverage</a>.
           </li>
           <li>
             <strong>Group 3 (Track B: Tuned &amp; SIMD128):</strong>

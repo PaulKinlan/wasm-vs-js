@@ -73,6 +73,14 @@
       "initialMemoryBytes": 16777216
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "rigid_go.wasm",
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

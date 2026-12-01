@@ -115,6 +115,14 @@
       "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "polybench_go.wasm",
+      "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

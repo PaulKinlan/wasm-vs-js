@@ -73,6 +73,14 @@
       "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "numeric_kernels_go.wasm",
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

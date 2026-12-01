@@ -98,6 +98,14 @@
       "optimizationLog": "8-way unrolled v128 i32x4_add vector accumulators summing 32 u32 values (128 B) per loop iteration using core::arch::wasm32 SIMD128 intrinsics, shuffle horizontal reduction, and 4-wide/scalar tail handling. Modulo-2^32 addition is strictly associative and commutative (bit-identical). Measured 6.71x over the Rust Track A baseline at 1M values (0.25573 ms -> 0.03810 ms) and 6.68x at 1K values (0.00024 ms -> 0.00004 ms, Node v25.3.0 arm64)."
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "fft_go.wasm",
+      "source": "benchmarks/multilang-wasm/fft_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

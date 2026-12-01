@@ -73,6 +73,14 @@
       "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "image_decode_batch_go.wasm",
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

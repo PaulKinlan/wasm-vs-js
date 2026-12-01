@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "minify_source_go.wasm",
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

@@ -52,6 +52,14 @@
       "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "viewer_go.wasm",
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

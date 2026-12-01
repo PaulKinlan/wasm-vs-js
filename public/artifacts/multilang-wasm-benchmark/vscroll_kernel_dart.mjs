@@ -106,26 +106,26 @@ class CompiledApp {
       G: s => JSON.stringify(s),
       H: Function.prototype.call.bind(Number.prototype.toString),
       I: Function.prototype.call.bind(String.prototype.indexOf),
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      K: o => o === undefined,
-      L: o => String(o),
-      M: x0 => { globalThis.dartKernels = x0 },
-      N: (l, r) => l === r,
-      O: x0 => x0.random(),
-      P: o => o,
-      Q: o => {
+      L: o => o === undefined,
+      M: o => String(o),
+      N: x0 => { globalThis.dartKernels = x0 },
+      O: (l, r) => l === r,
+      P: x0 => x0.random(),
+      Q: o => o,
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      R: () => globalThis.Math,
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       T: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3) { return wasmFunction(f,arguments.length,x0,x1,x2,x3) }),
       U: (o, p, v) => o[p] = v,
       V: Function.prototype.call.bind(DataView.prototype.getUint32),
@@ -199,7 +199,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

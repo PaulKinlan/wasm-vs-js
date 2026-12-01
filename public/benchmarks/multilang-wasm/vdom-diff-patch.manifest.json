@@ -1,8 +1,8 @@
 {
   "workloadId": "dom.vdom-diff-patch.v1",
-  "kernelLabel": "Virtual-DOM diff and patch — 1,000 nodes / 250 frozen edits (SplitMix64 seed 3976273958)",
+  "kernelLabel": "Virtual-DOM diff and patch \u2014 1,000 nodes / 250 frozen edits (SplitMix64 seed 3976273958)",
   "kernelLabels": {
-    "vdom_diff_trace": "Virtual-DOM diff — 1,000 nodes, 250 patches (100 reorder / 100 attr / 50 text)"
+    "vdom_diff_trace": "Virtual-DOM diff \u2014 1,000 nodes, 250 patches (100 reorder / 100 attr / 50 text)"
   },
   "artifactsBase": "/artifacts/multilang-wasm-benchmark",
   "kernels": [
@@ -74,6 +74,28 @@
         "vdom_diff_trace": "vdom_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts"
+    },
+    {
+      "key": "asc-gc",
+      "label": "AssemblyScript GC (Bundled GC)",
+      "kind": "linear",
+      "lang": "asc",
+      "gcModel": "linear-bundled-gc",
+      "offset": 0,
+      "initialMemoryBytes": 2097152,
+      "files": {
+        "vdom_diff_trace": "vdom_kernel_asc_gc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_gc.ts",
+      "representation": "Managed 1,000-node treeA + deep-cloned treeB of VNode objects and 250 VdomPatch objects on AssemblyScript --runtime incremental (TLSF + ITCMS) heap."
+    },
+    {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "vdom_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_go.go"
     },
     {
       "key": "dart",

@@ -65,6 +65,14 @@
       "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "pcap_decode_go.wasm",
+      "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

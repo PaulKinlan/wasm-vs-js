@@ -1,8 +1,8 @@
 {
   "workloadId": "dom.nested-tree-mutation.v1",
-  "kernelLabel": "Nested tree mutation trace — 500 nodes × 1,200 frozen ops (integer-only)",
+  "kernelLabel": "Nested tree mutation trace \u2014 500 nodes \u00d7 1,200 frozen ops (integer-only)",
   "kernelLabels": {
-    "nested_tree_trace": "Nested tree mutation — 500 nodes, 1,200 frozen insert/remove/move/update/replace ops"
+    "nested_tree_trace": "Nested tree mutation \u2014 500 nodes, 1,200 frozen insert/remove/move/update/replace ops"
   },
   "artifactsBase": "/artifacts/multilang-wasm-benchmark",
   "kernels": [
@@ -74,6 +74,28 @@
         "nested_tree_trace": "nested_tree_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts"
+    },
+    {
+      "key": "asc-gc",
+      "label": "AssemblyScript GC (Bundled GC)",
+      "kind": "linear",
+      "lang": "asc",
+      "gcModel": "linear-bundled-gc",
+      "offset": 0,
+      "initialMemoryBytes": 1048576,
+      "files": {
+        "nested_tree_trace": "nested_tree_kernel_asc_gc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_gc.ts",
+      "representation": "Managed Map<i32, TreeNode> object graph on AssemblyScript --runtime incremental (TLSF + ITCMS) heap with insert/remove/reparent allocations."
+    },
+    {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "nested_tree_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_go.go"
     },
     {
       "key": "dart",

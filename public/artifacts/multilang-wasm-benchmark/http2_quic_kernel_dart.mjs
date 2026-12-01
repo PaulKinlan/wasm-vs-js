@@ -145,43 +145,43 @@ class CompiledApp {
       HB: (t, s) => t.set(s),
       I: Function.prototype.call.bind(String.prototype.indexOf),
       IB: (o, start, length) => new Uint8Array(o.buffer, o.byteOffset + start, length),
-      J: (exn) => {
+      J: (s, p, i) => s.lastIndexOf(p, i),
+      JB: o => {
+        if (o === null || o === undefined) return 0;
+        if (o instanceof Uint8Array) return 1;
+        return 2;
+      },
+      K: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      JB: o => {
-        if (o === null || o === undefined) return 0;
-        if (o instanceof Uint8Array) return 1;
-        return 2;
-      },
-      K: o => o === undefined,
       KB: Function.prototype.call.bind(DataView.prototype.setUint32),
-      L: o => String(o),
+      L: o => o === undefined,
       LB: o => {
         if (o === null || o === undefined) return 0;
         if (o instanceof Uint32Array) return 1;
         return 2;
       },
-      M: x0 => { globalThis.dartKernels = x0 },
+      M: o => String(o),
       MB: b => !!b,
-      N: (l, r) => l === r,
+      N: x0 => { globalThis.dartKernels = x0 },
       NB: (o, p, v) => o[p] = v,
-      O: x0 => x0.random(),
+      O: (l, r) => l === r,
       OB: (o, m, a) => o[m].apply(o, a),
-      P: o => o,
+      P: x0 => x0.random(),
       PB: x0 => new Array(x0),
-      Q: o => {
+      Q: o => o,
+      QB: o => [o],
+      R: o => {
         if (o === undefined || o === null) return 0;
         if (typeof o === 'number') return 1;
         return 2;
       },
-      QB: o => [o],
-      R: () => globalThis.Math,
       RB: (o0, o1) => [o0, o1],
-      S: (s, p, i) => s.lastIndexOf(p, i),
+      S: () => globalThis.Math,
       SB: (o0, o1, o2) => [o0, o1, o2],
       T: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1) { return wasmFunction(f,arguments.length,x0,x1) }),
       TB: (o0, o1, o2, o3) => [o0, o1, o2, o3],
@@ -225,7 +225,7 @@ class CompiledApp {
     };
 
     const baseImports = {
-      dart2wasm: dart2wasm,
+      _: dart2wasm,
       Math: Math,
       Date: Date,
       Object: Object,

@@ -1726,13 +1726,15 @@ async function loadBenchmarkCatalogSpec(workloadSlug) {
 const ENGINE_TOOLCHAINS = {
   js: "V8 JIT (in-browser)",
   wat: "Handwritten WAT -> wasm",
-  as: "asc -O3 --bindings none --noAssert",
-  asc: "asc -O3 --bindings none --noAssert",
+  as: "asc -O3 --runtime stub --noAssert",
+  asc: "asc -O3 --runtime stub --noAssert",
+  "asc-gc": "asc -O3 --runtime incremental --noAssert (bundled TLSF/RC GC)",
   c: "clang --target=wasm32 -O3 -nostdlib",
   cpp: "clang++ --target=wasm32 -O3 -nostdlib",
   rs: "rustc --target wasm32-unknown-unknown -O --crate-type cdylib",
-  dart: "dart compile wasm (dart2wasm, WasmGC)",
-  kt: "kotlinc-wasm",
+  go: "GOOS=js GOARCH=wasm go build -trimpath -ldflags=\"-s -w\" (Go 1.27, bundled GC)",
+  dart: "dart compile wasm -O2 --no-source-maps (dart2wasm, WasmGC)",
+  kt: "kotlinc-wasm (WasmGC)",
   wasm: "wasm32 linear memory",
 };
 
@@ -1860,6 +1862,8 @@ export function buildExplorerRows({
     byScope.kernel.push({
       key: r.key,
       label: r.label,
+      note: r.memoryModelNote ?? null,
+      memoryModel: r.memoryModel ?? null,
       kind: isJsEngine ? "js" : "wasm",
       toolchain: resolveEngineToolchain(r.key, engineCfg),
       source: srcHref,

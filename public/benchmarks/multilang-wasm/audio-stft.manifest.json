@@ -99,6 +99,14 @@
       "source": "benchmarks/multilang-wasm/audio-stft/stft.ts"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "stft_go.wasm",
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

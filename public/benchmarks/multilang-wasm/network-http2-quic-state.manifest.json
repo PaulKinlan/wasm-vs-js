@@ -76,6 +76,14 @@
       "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.rs"
     },
     {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "http2_quic_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_go.go"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

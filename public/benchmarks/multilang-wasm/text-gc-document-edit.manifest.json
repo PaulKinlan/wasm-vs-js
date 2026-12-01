@@ -1,8 +1,8 @@
 {
   "workloadId": "text.gc-document-edit.v1",
-  "kernelLabel": "GC-rich document edit — 256 initial nodes + 10,000 frozen edits (fixture.v1.txt)",
+  "kernelLabel": "GC-rich document edit \u2014 256 initial nodes + 10,000 frozen edits (fixture.v1.txt)",
   "kernelLabels": {
-    "gc_document_edit_trace": "GC-rich document edit — 3,334 inserts / 3,333 deletes / 3,333 reparents"
+    "gc_document_edit_trace": "GC-rich document edit \u2014 3,334 inserts / 3,333 deletes / 3,333 reparents"
   },
   "artifactsBase": "/artifacts/multilang-wasm-benchmark",
   "kernels": [
@@ -77,13 +77,36 @@
       "source": "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.ts"
     },
     {
+      "key": "asc-gc",
+      "label": "AssemblyScript GC (Bundled GC)",
+      "kind": "linear",
+      "lang": "asc",
+      "gcModel": "linear-bundled-gc",
+      "offset": 0,
+      "initialMemoryBytes": 2097152,
+      "files": {
+        "gc_document_edit_trace": "gc_document_kernel_asc_gc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_gc.ts",
+      "representation": "Managed DocNode cyclic object graph on AssemblyScript --runtime incremental (TLSF + ITCMS) heap (3,590 allocations, 3,333 dropped on delete, __collect() post-run)."
+    },
+    {
+      "key": "go",
+      "label": "Go / Wasm (Bundled GC)",
+      "kind": "go",
+      "lang": "go",
+      "file": "gc_document_kernel_go.wasm",
+      "source": "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_go.go",
+      "representation": "heap-allocated *docNode pointer graph on Go's bundled GC heap (3,590 node allocations, 3,333 dropped) \u2014 the linear-memory kernels use non-allocating slot arrays. Same parse, same edits, same traversal, bit-identical counters and digest."
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",
       "file": "gc_document_kernel_dart.wasm",
       "glue": "gc_document_kernel_dart.mjs",
       "source": "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.dart",
-      "representation": "managed object graph on the WasmGC heap (3,590 node allocations, 3,333 dropped) — the linear-memory kernels use non-allocating slot arrays. Same parse, same edits, same traversal, bit-identical counters and digest."
+      "representation": "managed object graph on the WasmGC heap (3,590 node allocations, 3,333 dropped) \u2014 the linear-memory kernels use non-allocating slot arrays. Same parse, same edits, same traversal, bit-identical counters and digest."
     },
     {
       "key": "js-opt",
