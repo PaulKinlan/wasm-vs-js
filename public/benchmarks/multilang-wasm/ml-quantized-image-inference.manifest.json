@@ -109,6 +109,96 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Replaces inner-loop Int32Array jsAcc[0..7] traffic with 8 scalar Int32 register accumulators across Conv1, Conv2a, and Conv2b; transposes Conv2a/Conv2b weights once per batch into contiguous [ky][kx][oc][ic] layout; hoists ky/kx padding bounds and runs branchless fully unrolled ic=0..7 x oc=0..7 inner loops; fuses 8-channel Global Average Pool into one 64-pixel pass, unrolls Dense, uses signed | 0 FNV-1a, and reuses pre-allocated workspace TypedArrays (bit-identical classCounts, predictions, 2,000 logits, and digest 0x41786798). Measured 2.93x over JS Track A in Node v25.3.0 arm64 (12.92 ms -> 4.41 ms).",
       "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 262144,
+      "label": "AssemblyScript SIMD128 (i32x4.dot_i16x8_s)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 int8 ResNet pipeline fitting in 4 Wasm pages (262,144 B): repacks Conv1, Conv2a, and Conv2b weights once per batch into i16x8 pair-interleaved layout for i32x4.dot_i16x8_s; uses zero-padded 10x10x8 feature maps and 8-pixel row register blocking (16 i32x4 accumulators) to load weights once per row and eliminate inner spatial branches; vectorizes ReLU+skip+clamp narrowing, single-pass i16x8 Global Average Pool, and i32x4.dot_i16x8_s Dense classifier. Bit-identical across all 2,212 result words and oracle digest 0x41786798. Measured 4.31x over AssemblyScript Track A in Node v25.3.0 (2.4226 ms -> 0.5627 ms, arm64 macOS)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "int8_resnet_infer_dart_o4.wasm",
+      "glue": "int8_resnet_infer_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange with manual copy loops, scalarizes all 8 output channel accumulators into local registers across conv1/conv2a/conv2b, skips zero ReLU activations before 8-wide MACs, hoists biases and kernel bounds, and unrolls 8-channel GAP and dense dot products. Bit-identical logits and digest (0x41786798). Measured 2.01x over Dart Track A in Node v25.3.0 (11.29 ms -> 5.61 ms)."
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 1245184,
+      "label": "Rust SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit Rust core::arch::wasm32 SIMD128 INT8 ResNet inference using i32x4_dot_i16x8 over 8-element i16x8 channel strips for 3x3 conv and 1x1 pointwise layers, 4-output-channel register blocking with hoisted input loads, SIMD 2x2 max-pool, and vectorized requantization. Bit-identical output (digest 0x41786798). Measured 3.29x over Rust Track A in Node v25.3.0 (2.0907 ms -> 0.6355 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 720896,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit wasm_simd128 i32x4_dot_i16x8 over 8-element i16x8 channel strips for 3x3 and 1x1 quantized convolutions with 4-output-channel register blocking, SIMD 2x2 max-pool, and vectorized requantization. Bit-identical output (digest 0x41786798). Measured 3.21x over C++ Track A in Node v25.3.0 (2.1161 ms -> 0.6596 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 196608,
+      "label": "Raw WAT SIMD128 (i32x4.dot_i16x8_s)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 int8 ResNet preserving Track A 3-page (196,608 B) memory footprint with zero static data segments: repacks Conv1, Conv2a, and Conv2b weights once per call into contiguous [ky][ic][kx][oc] i32 blocks in page-3 scratch and pre-widens Dense weights to i16x8; 8-pixel row-register-blocked i32x4 Conv1 (stride 2), Conv2a, and Conv2b with hoisted bias vectors, branchless ky bounds, zero-border tap skipping, and single-pass input-byte reuse across kx taps; packs 2 ReLU pixels per 16-byte store via i16x8/i8x16 narrowing; fuses residual skip add and 8-channel i16x8 Global Average Pool directly into Conv2b (eliminating feat_c traffic); and computes 4-class batched Dense via i32x4.dot_i16x8_s + 4x4 transpose reduction. Bit-identical (digest 0x41786798 and all 2,212 result words). Measured 8.30x over Raw WAT Track A in Node v25.3.0 (2.4960 ms -> 0.3007 ms, arm64 macOS)."
     }
   ]
 }

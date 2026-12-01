@@ -134,6 +134,58 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Reverses the 256-tap vector once into a pre-allocated Float32Array workspace and accumulates 8 adjacent outputs (acc0..acc7) in scalar registers over a sliding 8-sample window. Iterates k = 0..255 in strict ascending input-sample order i = (n - 255) + k with Math.fround per multiply and add (0 ULP deviation, Object.is bit-identical). Measured 1.78x over the JS Track A baseline (22.2990 ms -> 12.5525 ms, 131,072 samples x 256 taps, arm64 macOS).",
       "source": "benchmarks/multilang-wasm/audio-fir/fir_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "fir": "fir_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-fir/fir_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop and immediate-offset v128.load/v128.store instructions. Accumulates every output sample in strict ascending input-sample order i = (n - tapsLen + 1) + k (0 ULP deviation, bit-identical hash 0x8a9a963f). Measured 9.84x over the AssemblyScript Track A baseline (10.8093 ms -> 1.0989 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "fir_dart_o4.wasm",
+      "glue": "fir_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/audio-fir/fir_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-iteration @JS('Math.fround') interop calls and JS typed-array proxy accesses with reusable native WasmGC Float32Lists copied via tight loops, a 4-slot Float32List rounding scratch, and 4x unrolled inner convolution. Bit-identical to strict-f32 oracle (0x8a9a963f). Measured 47.37x over Dart Track A in Node v25.3.0 (1004.07 ms -> 21.20 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 2097152,
+      "label": "Raw WAT SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "fir": "fir_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-fir/fir_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop using i8x16.shuffle tap broadcasts and positive-offset v128.load instructions, accumulating every sample in strict ascending input order (0 ULP, bit-identical digest 0x8a9a963f). Exports both fir and fir_direct ABIs. Measured 9.79x over Track A Raw WAT (11.092 ms -> 1.133 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64)."
     }
   ]
 }

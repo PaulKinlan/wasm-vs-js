@@ -1,0 +1,98 @@
+{
+  "workloadId": "network.http2-quic-state.v1",
+  "kernelLabel": "HTTP/2 + HPACK + QUIC + QPACK binary protocol state machine (256x trace = 1,536 records, 38,656 B)",
+  "kernelLabels": {
+    "http2_quic_state": "HTTP/2 framing, HPACK header table, QUIC varints/streams, and QPACK instruction decoding (1,536 records)"
+  },
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "http2_quic_state"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/v1/network-http2-quic-state/engine.js"
+    },
+    {
+      "key": "wat",
+      "initialMemoryBytes": 131072,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "http2_quic_state": "http2_quic_kernel_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.wat"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 196608,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "http2_quic_state": "http2_quic_kernel_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.ts"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 196608,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "http2_quic_state": "http2_quic_kernel_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 196608,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "http2_quic_state": "http2_quic_kernel_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 1179648,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "http2_quic_state": "http2_quic_kernel_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.rs"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "http2_quic_kernel_dart.wasm",
+      "glue": "http2_quic_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript zero-allocation scalar byte-cursor parser (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Replaces per-varint [value, nextPos] tuple allocations, per-record/frame Uint8Array.subarray() views, pending Array spreads, and Uint8Array.from(pending) copies with scalar byte cursors and a reusable 1024-byte pending Uint8Array. Verified bit-identical 64-word state digest 0x7fe3163e (0 errors) and exact match against frozen expected-state.u32le; measured 6.64x vs JS Track A in Node v25.3.0 (0.24426 ms -> 0.03680 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_opt.js"
+    }
+  ]
+}

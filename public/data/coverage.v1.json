@@ -198,11 +198,20 @@
       "pathKey": "base/network-http2-quic-state",
       "route": "/benchmarks/base/network-http2-quic-state/",
       "title": "HTTP/2 and QUIC state demo | Wasm versus JavaScript",
-      "engines": [],
+      "engines": [
+        "js",
+        "wat",
+        "asc",
+        "c",
+        "cpp",
+        "rs",
+        "dart"
+      ],
       "missingEngines": [],
-      "manifestPath": null,
+      "manifestPath": "/benchmarks/multilang-wasm/network-http2-quic-state.manifest.json",
       "domHost": null,
       "scopes": [
+        "kernel",
         "delivery",
         "pipeline"
       ],
@@ -602,11 +611,20 @@
       "pathKey": "dom-virtualized-scrolling",
       "route": "/benchmarks/dom-virtualized-scrolling/",
       "title": "Virtualized DOM Scrolling",
-      "engines": [],
+      "engines": [
+        "js",
+        "wat",
+        "asc",
+        "c",
+        "cpp",
+        "rs",
+        "dart"
+      ],
       "missingEngines": [],
-      "manifestPath": null,
+      "manifestPath": "/benchmarks/multilang-wasm/dom-virtualized-scrolling.manifest.json",
       "domHost": "/dom-hosts/base-dom-virtualized-scrolling.js",
       "scopes": [
+        "kernel",
         "delivery",
         "pipeline",
         "domJourney"
@@ -1037,11 +1055,20 @@
       "pathKey": "numeric-fft-spectral-filter-v1",
       "route": "/benchmarks/numeric-fft-spectral-filter-v1/",
       "title": "2^20-sample FFT spectral filter",
-      "engines": [],
+      "engines": [
+        "js",
+        "wat",
+        "asc",
+        "c",
+        "cpp",
+        "rs",
+        "dart"
+      ],
       "missingEngines": [],
-      "manifestPath": null,
+      "manifestPath": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter.manifest.json",
       "domHost": null,
       "scopes": [
+        "kernel",
         "delivery",
         "pipeline"
       ],
@@ -1393,11 +1420,20 @@
       "pathKey": "tooling-c-to-wasm-compile-v1",
       "route": "/benchmarks/tooling-c-to-wasm-compile-v1/",
       "title": "Compile C to Wasm",
-      "engines": [],
+      "engines": [
+        "js",
+        "wat",
+        "asc",
+        "c",
+        "cpp",
+        "rs",
+        "dart"
+      ],
       "missingEngines": [],
-      "manifestPath": null,
+      "manifestPath": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile.manifest.json",
       "domHost": null,
       "scopes": [
+        "kernel",
         "delivery",
         "pipeline"
       ],
@@ -1487,9 +1523,9 @@
   ],
   "summary": {
     "pages": 58,
-    "withMultilang": 53,
-    "withoutMultilang": 5,
-    "fullyCovered": 53,
+    "withMultilang": 57,
+    "withoutMultilang": 1,
+    "fullyCovered": 57,
     "withDomStage": 11,
     "duplicates": 0,
     "unmeasuredPages": 0,

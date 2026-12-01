@@ -4,7 +4,7 @@
     "runnable": 57,
     "excluded": 2,
     "planned": 0,
-    "withMultilang": 53,
+    "withMultilang": 56,
     "withRealDom": 11
   },
   "entries": [
@@ -27,10 +27,10 @@
       "languages": [
         "JS",
         "WAT",
-        "AssemblyScript",
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "Sums 1,000,000 integers with 32-bit overflow wrapping.",
@@ -294,6 +294,7 @@
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "Frozen tolerances, corruption seed and exact target face count.",
@@ -388,6 +389,7 @@
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "One 100-page document, fixed search and five pages at 144 dpi.",
@@ -440,6 +442,7 @@
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "100 todos and a frozen user-action sequence to final DOM/accessibility state.",
@@ -490,7 +493,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "10,000 paths with frozen order, timestamps and compression level.",
       "oracle": {
@@ -639,7 +643,10 @@
         "JS",
         "WAT",
         "C",
-        "C++"
+        "C++",
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "One fixed model, camera, viewport, 600 frames and pick trace.",
       "oracle": {
@@ -741,7 +748,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "100k rows, frozen 30 s trace, viewport, DPR and scroll offsets.",
       "oracle": {
@@ -791,7 +799,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Exactly 3,000 hops with frozen preprocessing and model.",
       "oracle": {
@@ -841,6 +850,7 @@
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "Frozen shapes, dtype, layout and operation count.",
@@ -888,10 +898,10 @@
       "languages": [
         "JS",
         "WAT",
-        "AssemblyScript",
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "One 2^20 forward/filter/inverse pipeline with frozen window.",
@@ -942,7 +952,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Decode, filter and serialize exactly 10,000 frozen messages.",
       "oracle": {
@@ -992,6 +1003,7 @@
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "One frozen feature tree and tessellation parameters.",
@@ -1140,6 +1152,7 @@
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "10,000 entities over 1,000 frames with frozen system order.",
@@ -1189,7 +1202,9 @@
         "WAT",
         "C",
         "C++",
-        "Rust"
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Frozen packet count, malformed cases and protocol subset.",
       "oracle": {
@@ -1342,7 +1357,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "1,000 responses with frozen escaping and i18n rules.",
       "oracle": {
@@ -1444,7 +1460,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "60 s stereo in fixed 128-sample blocks.",
       "oracle": {
@@ -1496,7 +1513,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Diffs 1,000 tree nodes with 250 edits to calculate DOM update patches.",
       "oracle": {
@@ -1627,7 +1645,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Scans 1 MB text log matching complex regex patterns.",
       "oracle": {
@@ -1670,7 +1689,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Simulates arcade game physics, collision detection, and audio state across 60 frames.",
       "oracle": {
@@ -1713,7 +1733,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Runs A* pathfinding for 128 game entities on a grid map with ECS updates.",
       "oracle": {
@@ -1800,7 +1821,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Parses Markdown documents into sanitized HTML syntax trees.",
       "oracle": {
@@ -1844,7 +1866,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Validates a multi-field form with field dependencies, custom regex rules, and cross-field constraints across 240 input actions.",
       "oracle": {
@@ -1888,7 +1911,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Executes 3,600 directional movements across an entity grid, updating spatial position and checking collisions.",
       "oracle": {
@@ -1932,7 +1956,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Performs 2,000 keyed list insertions, removals, reorders, swaps, and text updates on a dynamic DOM list.",
       "oracle": {
@@ -1976,7 +2001,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Executes 1,200 subtree insertions, node moves, replacements, attribute updates, and deletions on a nested DOM tree.",
       "oracle": {
@@ -2020,7 +2046,8 @@
         "C",
         "C++",
         "Rust",
-        "AssemblyScript"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Processes 120 interactive sort, filter, pagination, and cell editing actions over 5,000 table rows.",
       "oracle": {
@@ -2051,14 +2078,20 @@
       "whyCompare": "Stream framing, header table compression/decompression, and packet state machine updates.",
       "route": "/benchmarks/base/network-http2-quic-state/",
       "playgroundAnchor": "/#workload-network-http2-quic-state",
-      "hasMultilang": false,
+      "hasMultilang": true,
       "hasRealDom": false,
       "scopes": [
+        "Kernel Compute",
         "Web Worker"
       ],
       "languages": [
         "JS",
-        "Wasm"
+        "WAT",
+        "C",
+        "C++",
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Frozen frames, chunk boundaries, events and final table state.",
       "oracle": {
@@ -2097,15 +2130,21 @@
       "whyCompare": "Binary search row indexing, variable height calculations, and virtual window DOM recycling.",
       "route": "/benchmarks/dom-virtualized-scrolling/",
       "playgroundAnchor": "/#workload-dom-virtualized-scrolling",
-      "hasMultilang": false,
+      "hasMultilang": true,
       "hasRealDom": true,
       "scopes": [
+        "Kernel Compute",
         "Web Worker",
         "Real-DOM"
       ],
       "languages": [
         "JS",
-        "Wasm"
+        "WAT",
+        "C",
+        "C++",
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "Simulates 1,800 scroll offset and viewport resize events over 100,000 variable-height rows, computing visible item index windows.",
       "oracle": {
@@ -2187,14 +2226,20 @@
       "whyCompare": "Lexical analysis, AST parsing, symbol resolution, and WebAssembly binary codegen.",
       "route": "/benchmarks/tooling-c-to-wasm-compile-v1/",
       "playgroundAnchor": "/#workload-tooling-c-to-wasm-compile-v1",
-      "hasMultilang": false,
+      "hasMultilang": true,
       "hasRealDom": false,
       "scopes": [
+        "Kernel Compute",
         "Web Worker"
       ],
       "languages": [
         "JS",
-        "Wasm"
+        "WAT",
+        "C",
+        "C++",
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "20 frozen sources with pinned toolchain and exported test oracle.",
       "oracle": {
@@ -2245,6 +2290,7 @@
         "C",
         "C++",
         "Rust",
+        "AssemblyScript",
         "Dart/WasmGC"
       ],
       "fixedWork": "Scan 100 MiB with 20 frozen safe patterns and hash ordered captures.",
@@ -2343,9 +2389,12 @@
       ],
       "languages": [
         "JS",
+        "WAT",
         "C",
         "C++",
-        "Rust"
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "262,144-byte deterministic web-IDE source snapshot compressed to 68,853 bytes (3.81x) and decompressed back to exact input.",
       "oracle": {
@@ -2388,10 +2437,12 @@
       ],
       "languages": [
         "JS",
+        "WAT",
         "C",
         "C++",
         "Rust",
-        "C SIMD128 (Track B)"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "200 deterministic 16x16x3 int8 images through Conv1, ResBlock (Conv2a + Conv2b + skip), GAP, and 10-class dense layer.",
       "oracle": {
@@ -2434,9 +2485,12 @@
       ],
       "languages": [
         "JS",
+        "WAT",
         "C",
         "C++",
-        "Rust"
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "441,781-byte container of 25 binary images decoded to 230,400 RGBA pixels (921,600 bytes).",
       "oracle": {
@@ -2479,10 +2533,12 @@
       ],
       "languages": [
         "JS",
+        "WAT",
         "C",
         "C++",
         "Rust",
-        "C SIMD128 (Track B)"
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "One 640x480 RGBA photo rotated 90 deg CW, resized via Q12 Lanczos-3 to 240x320, sharpened, and encoded to a 197,203-byte QOI stream.",
       "oracle": {
@@ -2525,9 +2581,12 @@
       ],
       "languages": [
         "JS",
+        "WAT",
         "C",
         "C++",
-        "Rust"
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "65,536 multilingual Unicode 15.1 code points normalized, segmented, case-folded, and searched across 4 needles.",
       "oracle": {
@@ -2570,9 +2629,12 @@
       ],
       "languages": [
         "JS",
+        "WAT",
         "C",
         "C++",
-        "Rust"
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "2,000 signed NDJSON order requests (204,023 bytes) verified via HMAC-SHA-256 against a 256-SKU inventory table.",
       "oracle": {
@@ -2615,9 +2677,12 @@
       ],
       "languages": [
         "JS",
+        "WAT",
         "C",
         "C++",
-        "Rust"
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "72 packed JS, CSS, and HTML files (518,512 bytes) stripped of 2,568 comments and emitted as 332,216 minified bytes.",
       "oracle": {
@@ -2660,9 +2725,12 @@
       ],
       "languages": [
         "JS",
+        "WAT",
         "C",
         "C++",
-        "Rust"
+        "Rust",
+        "AssemblyScript",
+        "Dart/WasmGC"
       ],
       "fixedWork": "1,000-module workspace (1.14 MiB), edit on module 7, 270 rebuilt modules, 4,857 stripped type declarations, 158,841-byte JS bundle.",
       "oracle": {

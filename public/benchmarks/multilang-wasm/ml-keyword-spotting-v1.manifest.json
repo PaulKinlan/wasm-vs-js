@@ -124,6 +124,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Packs all boxed constants.v1.js arrays once into flat TypedArrays with precomputed 9-bit bitrev, contiguous stage twiddles, and exact Int32 saturation thresholds; fuses Hann Q15 windowing+bitrev with clz32 ilog2; replaces modulo-49 context indexing with a rolling zero-padded 58x12 buffer and 5-column register-blocked, row-clipped Conv0 writing into zero-padded 27x7x8 padA; runs channel-outer unrolled 5-col Depthwise 3x3, 2-channel-blocked Pointwise 1x1, exact Int32 (Math.imul+8388608)>>24 requantization (zero Float64/Math.floor), and hoisted Global Average Pool (12x fewer sums). Bit-identical across all 3 FNV digests (0x5d815c70/0xee979533/0x86652900). Measured 3.62x over JS Track A in Node v25.3.0 arm64 (37.23 ms -> 10.30 ms).",
       "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 7864320,
+      "label": "AssemblyScript SIMD128 (i32x4.dot + i8x16)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "kws_run": "kws_kernel_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 end-to-end KWS pipeline with raw StaticArray pointers (zero bounds checks, zero runtime imports): precomputed 9-bit bitrev swap table, contiguous stage twiddles, i64x2.extmul_i32x4_s SIMD FFT, i32x4.abs mel band sums + clz ilog2; rolling zero-padded 58x16 context window; 5-column register-blocked Conv0 and 2-element pointwise blocks via i32x4.dot_i16x8_s; sliding 3-row i8x16 depthwise blocks via i16x8.extmul_i8x16_s with branchless i32x4.abs + u64x2 requantization; hoisted i16x8 global average pool and i32x4.dot_i16x8_s dense classifier. Bit-identical across all 3 FNV digests (0x5d815c70/0xee979533/0x86652900) and all 17 counters. Measured 39.34x over AssemblyScript Track A in Node v25.3.0 (76.5243 ms -> 1.9453 ms, arm64 macOS)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "kws_kernel_dart_o4.wasm",
+      "glue": "kws_kernel_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange with manual copy, caches 9-bit FFT bit-reversal table, transposes conv0 and depthwise weights to accumulate all 8 channels in scalar registers (removing 8x redundant modulo and bounds checks), uses bit-shift Q24 requantization, unrolls 8-channel pointwise conv, and computes global average pooling once per hop instead of 12x. Bit-identical counters and FNV-1a digests (0x5d815c70). Measured 4.49x over Dart Track A in Node v25.3.0 (82.32 ms -> 18.32 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 7864320,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "kws_run": "kws_kernel_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "SIMD128 f32x4 FFT butterflies and log-Mel frontend plus INT8 quantized DS-CNN depthwise/pointwise convolutions using i32x4_dot_i16x8 and vectorized i64x2_extmul_i32x4 + i8x16_narrow_i16x8 fused ReLU/requantization (-ffp-contract=off). Bit-identical across all 3 FNV digests (0x5d815c70 / 0xee979533 / 0x86652900) and 17 counters. Measured 4.61x over C++ Track A in Node v25.3.0 (12.0863 ms -> 2.6221 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 7864320,
+      "label": "Raw WAT SIMD128 (i32x4.dot + i8x16)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "kws_run": "kws_kernel_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 end-to-end KWS pipeline with compile-time pre-packed static constant/weight tables (18,672 B binary): i16x8 SIMD Hann windowing, 4x-unrolled u16-address bit-reversal swaps, fused radix-4 Stage 1+2 and hoisted Stage 3/4 SIMD128 FFT with Stage 9 fused into L1 magnitude (skipping unused bins 257..511), branchless i32.clz Mel log-band sums and i32x4.dot_i16x8_s DCT; zero-copy 5-column register-blocked Conv0 reading directly from ALL_FEATURES with exact kernel-row bounds and paired i8x16 weights via i16x8.extmul_i8x16_s; sliding 3-row depthwise 3x3 blocks with overflow-free 3-tap i16x8 sums and branchless clamped-i32 requantization; 2-pixel register-blocked pointwise 1x1 blocks with paired i8x16 weights and fused 2-pixel i8x16 narrowing stores; and hoisted i16x8 global average pool with exact magic-multiply div-by-125 and i32x4.dot_i16x8_s 12-class dense projection. Bit-identical across all 3 FNV digests (0x5d815c70/0xee979533/0x86652900) and all 17 exact counters. Measured 9.13x over Raw WAT Track A in Node v25.3.0 (10.0248 ms -> 1.0977 ms, arm64 macOS)."
     }
   ]
 }

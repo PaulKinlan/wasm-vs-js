@@ -131,6 +131,80 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Reuses a pre-allocated TypedArray workspace with cached Uint32Array views. flood_fill uses generation-stamped Uint16Array visited marks (zero per-call visited clear), packed (y<<16)|x stack entries (zero div/mod), Uint32Array bulk copy + packed RGBA32 fill, and inlined unsigned range threshold checks (((c-lo)>>>0)<=span). luma_gaussian_pipeline fuses RGB->luma and horizontal [1,2,1] blur into a single sliding-register row pass (eliminating intermediate luma buffer traffic and %/Math.floor) and packs vertical [1,2,1] output + alpha into Uint32Array stores. Bit-identical digests (flood_fill 0x6cc3bbf1, luma_gaussian_pipeline 0x39c67cac). Measured in Node v25.3.0 (arm64 macOS): flood_fill 2.65x (0.0319 ms -> 0.0121 ms), luma_gaussian_pipeline 1.57x (0.0048 ms -> 0.0030 ms) over JS Track A.",
       "source": "benchmarks/multilang-wasm/image-editing/image_kernels_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 131072,
+      "label": "AssemblyScript SIMD128 (u8x16 + u16x8)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "flood_fill": "image_kernels_asc_simd.wasm",
+        "luma_gaussian_pipeline": "image_kernels_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Keeps flood_fill counters in local registers via exact algebraic identities, removes per-pixel div/mod using power-of-2 bitmask + interior 4-neighbor fast path (packed (index<<16)|x for general widths) and u8x16 saturating-sub 4-channel threshold tests (v128.load32_zero + i8x16.sub_sat_u), and vectorizes luma_gaussian_pipeline across 16-pixel u16x8 RGB-to-luma, 8-pixel aligned u16x8 horizontal [1,2,1] with boundary shuffles, and 8-pixel vertical [1,2,1] + RGBA alpha-splicing i8x16.shuffle. Bit-identical output digests (0x6cc3bbf1, 0x39c67cac) and all 9 ABI counters. Measured in Node v25.3.0 (arm64 macOS): flood_fill 2.41x (0.01658 ms -> 0.00688 ms), luma_gaussian_pipeline 6.67x (0.00314 ms -> 0.00047 ms) over AssemblyScript Track A."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "image_kernels_dart_o4.wasm",
+      "glue": "image_kernels_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Reuses preallocated WasmGC stack/mask/luma/horiz buffers, packs (y, x) coordinates on the flood-fill stack to eliminate % and ~/ per pixel, and runs 2D branchless interior spans for the separable Gaussian blur. Bit-identical outputs (0x6cc3bbf1, 0x39c67cac) and counters. Measured 1.74x (flood_fill) and 2.03x (luma_gaussian_pipeline) over Dart Track A in Node v25.3.0."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 131072,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "flood_fill": "image_kernels_cpp_simd.wasm",
+        "luma_gaussian_pipeline": "image_kernels_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Single C++ SIMD128 binary exporting both kernels (stack isolated above page 0 via global-base 65536): scanline span flood_fill with saturating u8x16_sub_sat RGBA threshold matching and 8-pixel i16x8 SIMD128 luma + separable 5-tap Gaussian blur pipeline. Bit-identical digests (flood_fill 0x6cc3bbf1, luma_gaussian_pipeline 0x39c67cac). Measured 3.78x on flood_fill (0.0244 ms -> 0.0065 ms) and 4.45x on luma_gaussian_pipeline (0.00333 ms -> 0.00075 ms) over C++ Track A in Node v25.3.0."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 65536,
+      "label": "Raw WAT SIMD128 (u8x16 + u16x8)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "flood_fill": "image_kernels_wat_simd.wasm",
+        "luma_gaussian_pipeline": "image_kernels_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 kernels preserving the fixed 64 KiB page-0 ABI layout. flood_fill eliminates per-pixel div/mod via a power-of-2 bitmask fast path and packed-x general path, keeps exact counters in locals with algebraic identities, uses u8x16 saturating-sub 4-channel threshold checks (v128.load32_zero + i8x16.sub_sat_u), keeps the next DFS left neighbor in a register to avoid stack round-trips, and packs replacement writes into single i32.store ops. luma_gaussian_pipeline vectorizes 16-pixel RGB-to-luma via uzp1/uzp2 deinterleave + i16x8.extmul_low/high_i8x16_u + uzp2 high-byte pack, 8-pixel v128.load8x8_u horizontal [1,2,1] with boundary shuffles, and a contiguous interior vertical [1,2,1] sweep with alpha-splicing i8x16.shuffle. Bit-identical digests (flood_fill 0x6cc3bbf1, luma_gaussian_pipeline 0x39c67cac) and all 9 ABI counters. Measured in Node v25.3.0 (arm64 macOS): flood_fill 2.85x (0.01741 ms -> 0.00610 ms), luma_gaussian_pipeline 7.20x (0.00296 ms -> 0.00041 ms) over Raw WAT Track A."
     }
   ]
 }

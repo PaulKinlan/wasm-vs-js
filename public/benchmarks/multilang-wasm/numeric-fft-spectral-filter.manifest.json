@@ -1,0 +1,98 @@
+{
+  "workloadId": "numeric.fft-spectral-filter.v1",
+  "kernelLabel": "65,536-sample strict-f32 Hann-window + forward FFT + spectral gain + inverse FFT pipeline",
+  "kernelLabels": {
+    "spectral_filter": "Hann window, forward radix-2 DIT FFT, per-bin spectral gain, conjugate, inverse FFT, and 1/N scale (N=65,536 strict f32)"
+  },
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "spectral_filter"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/base/numeric-fft-spectral-filter/workload.js"
+    },
+    {
+      "key": "wat",
+      "initialMemoryBytes": 1835008,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "spectral_filter": "spectral_filter_kernel_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.wat"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 1900544,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "spectral_filter": "spectral_filter_kernel_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.ts"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 1966080,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "spectral_filter": "spectral_filter_kernel_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 1966080,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "spectral_filter": "spectral_filter_kernel_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 2949120,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "spectral_filter": "spectral_filter_kernel_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.rs"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "spectral_filter_kernel_dart.wasm",
+      "glue": "spectral_filter_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript fused SoA + register-tiled len=2/4/8 stages (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Reuses split real/imag SoA Float32Array workspaces and a cached bit-reversal map, fuses Hann window + bit-reversal + len=2/4/8 stages in registers, fuses spectral gain + conjugate + inverse bit-reversal + len=2/4/8 stages, 4x-unrolls len>=16 stages, and fuses final conjugate + 1/N scale into the len=N stage while preserving strict IEEE-754 f32 evaluation order. Verified 100% bit-identical raw f32 digest 0x9900ce1c across all 131,072 components; measured 1.33x vs JS Track A in Node v25.3.0 (3.1714 ms -> 2.3809 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_opt.js"
+    }
+  ]
+}

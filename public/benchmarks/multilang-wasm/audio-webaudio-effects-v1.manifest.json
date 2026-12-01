@@ -131,6 +131,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Pre-allocates stereo input, zero-padded linear compressed buffers, and interleaved Float32Array/Uint32Array output views (eliminating per-call allocations and DataView.setFloat32); interleaves Left and Right channels in a single stereo biquad + envelope + soft-knee compressor loop exposing 2-way ILP with hoisted f32 constants; replaces the 16-tap circular history buffer with a 4-output register-blocked, fully unrolled 16-tap FIR in strict tap = 0..15 f32 order with +0 signed-zero normalization; computes FNV-1a over Uint32 words (0 byte diffs, exact oracle FNV 0xc4a95b57 = 3299433303). Measured 2.10x over JS Track A in Node v25.3.0 arm64 (2.97 ms -> 1.41 ms).",
       "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 7340032,
+      "label": "AssemblyScript SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "audio_dsp": "audio_dsp_kernel_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Packs Left and Right channels into 2 lanes of f32x4 for parallel branchless SIMD biquad, envelope follower, and soft-knee compressor (with v128.any_true fast skip), runs a fully unrolled 4-wide stereo SIMD128 16-tap FIR over an L1-hot rolling block buffer writing directly interleaved to OUTPUT_OFFSET with -0.0f normalization via +0.0f, and streams 4-frame sub-blocks with register-direct FNV-1a (0 byte diffs across 384,120 B, exact oracle FNV 0xc4a95b57). Measured 4.85x over the AssemblyScript Track A baseline (1.9800 ms -> 0.4082 ms, Node v25.3.0 arm64)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "audio_dsp_kernel_dart_o4.wasm",
+      "glue": "audio_dsp_kernel_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Scalarizes the 16-tap FIR ring buffer and IR taps into local variables (unrolled 16-tap MAC without cursor wrap), hoists biquad/compressor state into locals, writes directly into the interleaved stereo Float32List, and computes FNV-1a 4 bytes per Uint32 word. Bit-identical to strict-f32 oracle (0xc4a95b57). Measured 2.14x over Dart Track A in Node v25.3.0 (6.26 ms -> 2.92 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 3670016,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "audio_dsp": "audio_dsp_kernel_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Packs Left and Right channels into f32x4 lanes for parallel stereo biquad IIR, envelope follower, and branchless soft-knee compressor with fast below-knee skip, unrolled 4-wide stereo SIMD128 16-tap FIR over an L1-hot rolling block buffer, and 4-frame sub-blocking overlapping FP DSP with FNV-1a (-ffp-contract=off). Bit-identical output and counters (digest 0xc4a95b57). Measured 2.59x over C++ Track A in Node v25.3.0 (1.0349 ms -> 0.4003 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 3670016,
+      "label": "Raw WAT SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "audio_dsp": "audio_dsp_kernel_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Packs Left and Right channels into lanes 0..1 of f32x4 for parallel stereo biquad IIR, envelope follower, and branchless v128.bitselect soft-knee compressor with v128.any_true knee skip; replaces circular-buffer scalar convolution with a fully unrolled 16-tap 4-wide stereo f32x4 FIR over an L1-hot block buffer, streaming 4-frame sub-blocks with inlined FNV-1a hashing (0 ULP, bit-identical digest 0xc4a95b57 and all 384,120 output bytes). Measured 2.78x over Track A Raw WAT (0.980 ms -> 0.352 ms, 48,000 frames, Node v25.3.0 arm64)."
     }
   ]
 }

@@ -1,0 +1,98 @@
+{
+  "workloadId": "tooling.c-to-wasm-compile.v1",
+  "kernelLabel": "20 frozen C translation units compiled to WebAssembly binary modules (855 emitted Wasm bytes)",
+  "kernelLabels": {
+    "c_to_wasm_compile": "Preprocessing, lexing, recursive-descent parsing, i32 typechecking, and Wasm binary emission across 20 frozen C programs"
+  },
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "c_to_wasm_compile"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/base/tooling-c-to-wasm-compile/compiler-js.js"
+    },
+    {
+      "key": "wat",
+      "initialMemoryBytes": 131072,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "c_to_wasm_compile": "c_to_wasm_kernel_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.wat"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 131072,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "c_to_wasm_compile": "c_to_wasm_kernel_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.ts"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 196608,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "c_to_wasm_compile": "c_to_wasm_kernel_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 196608,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "c_to_wasm_compile": "c_to_wasm_kernel_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 1179648,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "c_to_wasm_compile": "c_to_wasm_kernel_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.rs"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "c_to_wasm_kernel_dart.wasm",
+      "glue": "c_to_wasm_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript single-pass byte compiler with 256-entry char-class LUT (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Compiles all 20 frozen C translation units directly from UTF-8 bytes using a 256-entry character-class LUT and reusable Uint8Array expression/module buffers, eliminating regexes, string slicing, token string arrays, and per-program allocations. Verified 100% bit-identical Wasm binary output across all 20 programs (855 bytes, digest 0xa93c847c); measured 6.59x vs JS Track A in Node v25.3.0 (0.03259 ms -> 0.00495 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_opt.js"
+    }
+  ]
+}

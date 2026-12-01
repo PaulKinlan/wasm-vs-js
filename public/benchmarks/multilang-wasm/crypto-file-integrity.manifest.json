@@ -112,6 +112,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Compresses full 64-byte blocks zero-copy directly from input with h0..h7 in Int32 scalar locals (eliminating 1 MiB byte copying and 16,384 array destructurings), uses signed | 0 arithmetic throughout for V8 TurboFan Int32 register allocation, fully unrolls all 64 FIPS 180-4 rounds with static register rotation, inline K[0..63] constants, 16-word circular register schedule w0..w15 (zero words[64] array traffic), reduced-op Ch/Maj, and LUT hex formatting. Bit-identical FIPS 180-4 digest f8a73899...d4dc803e across 1 MiB fixture and all edge lengths (0..200 B). Measured 5.90x over JS Track A in Node v25.3.0 arm64 (13.17 ms -> 2.23 ms).",
       "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 2097152,
+      "label": "AssemblyScript SIMD128 (i8x16 shuffle + unrolled)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "sha256": "sha256_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Zero-copy multi-block loop in sha256_update compressing 64-byte blocks directly from input, SIMD128 v128.load + i8x16.shuffle big-endian byte-swap for all 16 message words per block and digest output, and fully unrolled 64 FIPS 180-4 rounds with static register rotation, inline immediate K[0..63] constants (0 managed arrays, 0 imports), 16-word circular register window w0..w15, native i32.rotr, and reduced-op Ch/Maj expressions. Bit-identical SHA-256 digest (f8a73899...d4dc803e) across 1 MiB fixture and edge lengths 0..1000 B. Measured 1.85x over AssemblyScript Track A in Node v25.3.0 arm64 (3.2235 ms -> 1.7457 ms)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "sha256_dart_o4.wasm",
+      "glue": "sha256_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> state/block/schedule arrays with reusable native Uint32List/Uint8List buffers (zero per-block allocations), compresses full 64-byte input blocks directly without staging copies, and unrolls the 64-round compression 8x. Bit-identical FIPS-180-4 digest. Measured 1.64x over Dart Track A in Node v25.3.0 (11.72 ms -> 7.16 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 131072,
+      "files": {
+        "sha256": "sha256_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Zero-copy multi-block sha256_update, SIMD128 i8x16_shuffle big-endian block loads, and 4-wide i32x4 message schedule expansion (W[t] + K[t]) overlapped on vector pipes with a fully unrolled 64-round compression chain using static register rotation. Bit-identical FIPS 180-4 SHA-256 digest (f8a73899aaefadab5b430a0742cdabd33db005321d10f54ecf122e92d4dc803e). Measured 1.64x over C++ Track A in Node v25.3.0 (3.2456 ms -> 1.9768 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "Raw WAT SIMD128 (i8x16 shuffle + unrolled)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 131072,
+      "files": {
+        "sha256": "sha256_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Zero-copy multi-block compression directly from input memory in sha256_update with bulk memory.copy/memory.fill, SIMD128 v128.load + i8x16.shuffle big-endian byte-swap for all 16 message words per block plus SIMD state reset and digest store, and fully unrolled 64 FIPS 180-4 rounds with 16-word circular register schedule, static rotation, immediate K[0..63], and native i32.rotr (bit-identical SHA-256 digest). Measured 1.87x over Track A Raw WAT (3.113 ms -> 1.665 ms, 1 MiB in 64 KiB chunks, Node v25.3.0 arm64)."
     }
   ]
 }

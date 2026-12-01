@@ -253,7 +253,7 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
       runnable: 57,
       excluded: 2,
       planned: 0,
-      withMultilang: 53,
+      withMultilang: 56,
       withRealDom: 11,
     });
     expect(catalog.entries.length).toBe(59);
@@ -282,9 +282,9 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
       readFileSync(join(REPO_ROOT, "public/data/track-b.v1.json"), "utf8"),
     );
     expect(committed).toEqual(built);
-    expect(committed.summary.workloads).toBe(53);
-    expect(committed.summary.workloadsWithVariants).toBe(52);
-    expect(committed.summary.variantRows).toBe(114);
+    expect(committed.summary.workloads).toBe(57);
+    expect(committed.summary.workloadsWithVariants).toBe(56);
+    expect(committed.summary.variantRows).toBe(206);
     expect(committed.summary.workloadsWithoutRoute).toBe(0);
 
     const staticManifest = JSON.parse(
@@ -496,7 +496,7 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(runner).toContain("wvj-watch-dom-btn");
 
     const coverage = JSON.parse(readFileSync(join(REPO_ROOT, "public/data/coverage.v1.json"), "utf8"));
-    expect(coverage.summary.withMultilang).toBe(53);
-    expect(coverage.summary.fullyCovered).toBe(53);
+    expect(coverage.summary.withMultilang).toBe(57);
+    expect(coverage.summary.fullyCovered).toBe(57);
   });
 });

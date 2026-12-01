@@ -115,6 +115,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Pre-allocates spectrogram, split SoA real/imag scratch, bit-reversed index table, pre-permuted window vector, and deinterleaved SoA twiddle tables; fuses windowing + bit-reversal + stages 1..3 exploiting exact real-valued input zeros, runs twiddle-hoisted split-SoA radix-4 intermediate passes ((8,16), (32,64)), and fuses final radix-8 stages (128,256,512) with direct interleaved spectrogram stores (4 passes total, zero per-frame copy, 0 ULP Object.is bit-identical, digest 0x419ce79d). Measured 1.81x pure (5.74 ms -> 3.18 ms) and 1.72x including signal/window/twiddle setup (5.72 ms -> 3.33 ms) in Node v25.3.0 arm64.",
       "source": "benchmarks/multilang-wasm/audio-stft/stft_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "stft": "stft_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes bit-reversed 8-sample index bases, pre-permutes the window vector into SIMD quads, and deinterleaves twiddles into SoA layout in the top 64 KiB scratch region once per stft() call; runs a 4-pass split-SoA SIMD128 FFT fusing windowing+bitrev+stages 1..3, hoisted s=8 radix-4, intermediate radix-4 pairs, and final radix-8 interleaved spectrogram store (0 ULP deviation, bit-identical hash 0x419ce79d). Measured 7.30x over the AssemblyScript Track A baseline (2.9588 ms -> 0.4055 ms, 96,000 samples / 1,024-frame / 256-hop, Node v25.3.0 arm64)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "stft_dart_o4.wasm",
+      "glue": "stft_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls and JS proxy accesses with reusable native WasmGC Float32Lists, fuses windowing with a cached bit-reversal table into split real/imag buffers, and uses Float32List store demotion for exact f32 butterflies. Bit-identical to strict-f32 oracle (0x419ce79d). Measured 43.68x over Dart Track A in Node v25.3.0 (257.82 ms -> 5.90 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "stft": "stft_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Cached Hann window, bit-reversal, and radix-2 twiddle tables (placed at global-base 14680064), f32x4 SIMD128 windowing, specialized stages 1 and 2, 4-wide f32x4 SIMD complex butterflies for half >= 4, and f32x4 magnitude-squared + sqrt spectrum extraction (-ffp-contract=off). Bit-identical output (digest 0x419ce79d). Measured 4.15x over C++ Track A in Node v25.3.0 (2.4692 ms -> 0.5948 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Raw WAT SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "stft": "stft_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Caches bit-reversed 8-sample index bases, pre-permutes the window into contiguous SIMD quads, and deinterleaves twiddles into SoA layout in high memory; fuses windowing, bit-reversal, and stages 1..3 via v128.load32_lane gathers, hoists all 12 s=8 twiddle vectors into v128 locals, and fuses the final radix-8/4/2 stage with interleaved i8x16.shuffle stores directly to spectrogram (4 passes for N=1024, 0 ULP, bit-identical digest 0x419ce79d). Measured 7.12x over Track A Raw WAT (2.821 ms -> 0.396 ms, 96,000 samples / 372 frames, Node v25.3.0 arm64)."
     }
   ]
 }

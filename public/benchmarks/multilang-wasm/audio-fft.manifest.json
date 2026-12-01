@@ -117,6 +117,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Lazily caches the exact four-term f32 Taylor twiddle recurrence in flat Float32Arrays for stages 1..256, fuses stages (1,2,4) into a single 8-element register-resident pass, and fuses stage pairs ((8,16), (32,64), (128,256)) into radix-4 passes collapsing 9 memory passes into 4 (0 ULP deviation, Object.is bit-identical, digest 0x9244318b). Measured 1.57x on audio.fft.v1 including input generation (0.01750 ms -> 0.01118 ms) and 2.56x on pure FFT with pre-allocated scratch (0.01120 ms -> 0.00437 ms) in Node v25.3.0 arm64.",
       "source": "benchmarks/multilang-wasm/fft_kernel_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 65536,
+      "label": "AssemblyScript SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "fft": "fft_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 in the top 8 KiB of page 0 (compatible with both offset 0 and offset 1024), fuses stages (1,2,4) into an 8-element SIMD128 pass with v128.load64_splat twiddles, and fuses stage pairs ((8,16), (32,64), (128,256)) into contiguous 4-wide f32x4 radix-4 passes, collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.26x kernel-only (0.00324 ms -> 0.00045 ms) and 6.10x with copy (0.00331 -> 0.00054 ms) over AssemblyScript Track A at 512 floats (Node v25.3.0 arm64)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "fft_dart_o4.wasm",
+      "glue": "fft_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/fft_kernel_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 65536,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 1024,
+      "files": {
+        "fft": "fft_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Cached twiddle tables (built once per N in static upper memory at global-base 53248) plus specialized radix-2 stages 1 and 2 and 4-wide f32x4 SIMD128 complex butterflies for all stages with half >= 4 (-ffp-contract=off). Bit-identical output (digest 0x9244318b). Measured 5.12x over C++ Track A on fft-kernel in Node v25.3.0 (0.00351 ms -> 0.00069 ms; 5.24x on multilang-wasm; 1.39x on audio-fft including JS windowing)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 65536,
+      "label": "Raw WAT SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "fft": "fft_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 in high memory [61440..65536), fuses stages (1,2,4) into an 8-element f32x4 SIMD128 register pass with i8x16.shuffle, and fuses stage pairs ((8,16), (32,64), (128,256)) into 4-wide f32x4 radix-4 passes, collapsing 9 stages into 4 memory passes (0 ULP, bit-identical digest 0x9244318b). Measured 7.04x over Track A Raw WAT (0.00335 ms -> 0.00048 ms, 512 floats, Node v25.3.0 arm64)."
     }
   ]
 }

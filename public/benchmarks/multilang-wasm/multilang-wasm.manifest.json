@@ -111,6 +111,80 @@
       "equivalence": "bit-identical",
       "optimizationLog": "8-way unrolled 32-bit integer sum (1.30x: 0.2950 ms -> 0.2278 ms, digest 0x1fb74f20) and lazily cached four-term f32 Taylor twiddles with fused radix-8/radix-4 FFT passes collapsing 9 passes into 4 (2.56x with pre-allocated scratch: 0.01120 ms -> 0.00437 ms, 2.29x with fresh copies: 0.00490 ms, digest 0x9244318b), 0 ULP Object.is bit-identical in Node v25.3.0 arm64.",
       "source": "benchmarks/multilang-wasm/fft_kernel_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 65536,
+      "label": "AssemblyScript SIMD128 (i32x4 + f32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 1024,
+      "files": {
+        "sum": "sum_u32_asc_simd.wasm",
+        "fft": "fft_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "8-way unrolled AssemblyScript v128 i32x4 sum (8.45x vs AssemblyScript Track A) and lazily cached bit-identical Taylor twiddles with fused radix-8/radix-4 f32x4 FFT passes (7.26x kernel-only vs AssemblyScript Track A), 0 ULP bit-identical."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "fft_dart_o4.wasm",
+      "glue": "fft_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/fft_kernel_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 65536,
+      "label": "C++ SIMD128 (i32x4 + f32x4)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 1024,
+      "files": {
+        "sum": "sum_cpp_simd.wasm",
+        "fft": "fft_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4x unrolled C++ SIMD128 i32x4 sum (6.85x vs C++ Track A) and cached twiddles with 4-wide f32x4 SIMD128 FFT butterflies (5.12x vs C++ Track A), bit-identical (0x1fb74f20 / 0x9244318b)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 65536,
+      "label": "Raw WAT SIMD128 (i32x4 + f32x4)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "sum": "sum_wat_simd.wasm",
+        "fft": "fft_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/fft_kernel_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 combining unrolled i32x4 sum_u32 and cached-twiddle fused radix-8/radix-4 f32x4 FFT passes (7.04x over Track A Raw WAT on FFT), 0 ULP bit-identical."
     }
   ]
 }

@@ -131,6 +131,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Reuses pre-allocated Float64Array workspaces instead of per-call .slice() copies, hoists row base offsets and alpha * A[i, k] out of inner j loops, and zeroes upper-triangular Cholesky entries with TypedArray.fill. Preserves exact IEEE-754 f64 evaluation order (0 ULP deviation, bit-identical). Measured 1.06x over the JS Track A baseline (0.0746 ms -> 0.0705 ms).",
       "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (f64x2)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "polybench": "polybench_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 f64x2 vectorization across all 4 PolyBench kernels with zero static data segments: 2x8 register-blocked f64x2 GEMM hoisting alpha * A[i,k] in strict ascending k order; register-held Cholesky accumulators with 2-wide f64x2.mul subtracted sequentially lane-by-lane and f64x2 upper-triangle zeroing; 4-wide (2x f64x2) stencil5/jacobi2d with sliding i64x2.shuffle horizontal neighbors preserving exact left-to-right IEEE-754 f64 sum order. Bit-identical (0 ULP, digest 0x2676e855). Measured 2.35x over AssemblyScript Track A in Node v25.3.0 (0.0380 ms -> 0.0162 ms, arm64 macOS)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "polybench_dart_o4.wasm",
+      "glue": "polybench_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Stages Float64Arrays into reusable native WasmGC Float64Lists via manual loops, hoists alpha * a[i,k] and row offsets, keeps Cholesky inner reductions in scalar registers, and unrolls GEMM and Jacobi2D inner loops 4x in exact IEEE-754 f64 order. Bit-identical across all 4 kernels (0x2676e855). Measured 2.28x over Dart Track A in Node v25.3.0 (0.2176 ms -> 0.0952 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 4194304,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "polybench": "polybench_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit wasm_simd128 f64x2 vectorization across all 4 PolyBench kernels (-ffp-contract=off): 2x8 + 2x2 register-blocked f64x2 GEMM hoisting alpha*A[i,k] in strict ascending k order, Cholesky with 4-wide/2-wide f64x2.mul subtracted sequentially lane-by-lane and f64x2 upper-triangle zeroing, and 4-wide stencil5/jacobi2d using sliding i64x2.shuffle horizontal neighbors. Bit-identical (0 ULP, digest 0x2676e855). Measured 1.70x pure Wasm panel speedup over C++ Track A in Node v25.3.0 (0.0270 ms -> 0.0159 ms; 1.16x including per-call JS fixture rebuild)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 4194304,
+      "label": "Raw WAT SIMD128 (f64x2)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "polybench": "polybench_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 (f64x2) kernels preserving exact IEEE-754 f64 evaluation order per cell (0 ULP, bit-identical across gemm, cholesky, stencil5, and jacobi2d). gemm vectorizes beta scaling (4-wide f64x2), hoists alpha * A[i, k], unrolls k by 4 to cut C traffic 4x, and vectorizes the inner j loop 4-wide (2 x f64x2). cholesky jams 4 off-diagonal columns into two f64x2 accumulators with trn1/trn2 lane transposes for true SIMD f64x2 mul-sub in exact left-to-right k order, vectorizes diagonal squares with f64x2, and zeroes the upper triangle with v128.store. stencil5 and jacobi2d use a 4-wide sliding-window f64x2 loop with i8x16.shuffle and incrementing row pointers (6 vector loads per 4 outputs). Bit-identical panel digest (0x2676e855) and stencil5 digest (0xa6ca5e37). Measured 3.47x over Raw WAT Track A in Node v25.3.0 (0.04102 ms -> 0.01181 ms kernels + copies, arm64 macOS)."
     }
   ]
 }

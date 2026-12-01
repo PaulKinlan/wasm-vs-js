@@ -128,6 +128,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Hoists updateBasis() to once per timestep (angles invariant across all 6 velocity and 64 position iterations, cutting trig evaluations 199x) while precomputing groundRx/groundRy, hSelfU/hSelfV, and rotated joint anchors; eliminates per-call TypedArray and per-SAT testAxis closure allocations; cache-packs sorted sweep-and-prune broadphase arrays; uses algebraic 4-axis OBB SAT exploiting orthogonality with early exit, skipping dead cx/cy support math and <=0.001 slop pairs in position passes; and restricts quantizeState to modified fields with -0 normalization. Bit-identical (0 ULP Object.is exact across all 6,000 checkpoint floats, raw digest 0x3bdf2825, runnerDigest 1005079664, all 13 counters exact). Measured 4.42x over JS Track A in Node v25.3.0 (849.9501 ms -> 192.4283 ms, arm64 macOS).",
       "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (f32x4 SAT + broadphase)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "rigid_engine": "rigid_engine_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 f32x4 updateBasis() hoisted to once per timestep (angles invariant across velocity/position iterations) precomputing ground_ry, packed geom={cos,sin,hx,hy}, and exact self-projection radii; fused 16-wide + 8-wide scalar-guarded SIMD128 sweep-and-prune broadphase with v128.any_true fast skip and i32x4 vectorized c[1] counter; algebraic 4-axis f32x4 SAT using OBB orthogonality + f32x4.pmin slop fast-path; 16-wide SIMD128 ground sweep and SIMD128 state quantization. Bit-identical (0x3bdf2825, runnerDigest=1005079664, all 13 counters exact). Measured 3.92x over AssemblyScript Track A in Node v25.3.0 (171.449 ms -> 43.774 ms, arm64 macOS)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "rigid_dart_o4.wasm",
+      "glue": "rigid_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Promotes all 28 typed arrays to non-nullable top-level finals, eliminates the per-call 8-element axes List allocation in _sat(), precomputes exact f32 Taylor constants and fuses cos/sin + AABB minX/maxX in _updateBasis(), streams precomputed minX/maxX in _buildPairs(), and removes redundant f32 round-trips on sign flips and direct Float32List stores. Bit-identical checkpoints and counters. Measured 7.02x over Dart Track A in Node v25.3.0 (2411.76 ms -> 343.67 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "rigid_engine": "rigid_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit wasm_simd128 4-wide f32x4 velocity/position/angle integration with vectorized angle wrapping and spatial-hash broadphase filtering plus fast contact/joint impulse solving preserving exact f32 determinism (-ffp-contract=off). Bit-identical across all 6,000 checkpoint floats and 13 telemetry counters (digest 0x3be84c70). Measured 3.60x over C++ Track A in Node v25.3.0 (161.4198 ms -> 44.8888 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Raw WAT SIMD128 (f32x4 SAT + broadphase)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "rigid_engine": "rigid_engine_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 kernel preserving exact IEEE-754 f32 bit-identity (0 ULP across all 6,000/18,000 checkpoint floats and all 13 telemetry counters): hoists f32x4 trig/extents/negated ground_ry/packed OBB geometry and rotated joint anchor offsets to once per timestep; pre-scales body byte offsets (id << 2) in order[], interleaved pair_ab[], and 64B joint records with folded constant offsets; uses 4-wide insertion sort fused with sorted_y gather and in-place sorted_ey maintenance; runs an 8-wide SIMD128 sweep-and-prune loop with v128.load32_splat, v128.any_true fast skip, hoisted overflow checks, sentinel-masked tail, and vectorized i32x4 comparison counter c[1]; runs algebraic single-mul orthogonal 4-axis f32x4 SAT backed by a per-timestep 4096-entry direct-mapped pair geometry cache, parallel i32x4.all_true/v128.any_true slop fast-path, and branchless select argmin; runs a 32-wide remainder-free SIMD128 ground position sweep over 512 padded slots; and pipelines 2x-unrolled f32x4 quantization with exact round-half-away-from-zero and -0.0 normalization. Bit-identical (raw 0x3bdf2825, runnerDigest 1005079664, all 13 counters exact). Measured 4.40x over Raw WAT Track A in Node v25.3.0 (154.1359 ms -> 34.9944 ms, arm64 macOS)."
     }
   ]
 }

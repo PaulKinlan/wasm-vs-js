@@ -134,6 +134,58 @@
       "baseline": "rs",
       "equivalence": "bit-identical",
       "optimizationLog": "Explicit core::arch::wasm32 4×16 register-blocked f32x4 GEMM in strict ascending i = 0..W-1 order with 4× i-unrolling and bounds-check-free raw pointers, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter, zero static data segments). Bit-identical (0 ULP, 0x02f12fdb). Measured 8.15x over Rust Track A baseline in Node 25 (0.5273 ms -> 0.0647 ms kernel; 7.90x with buffer copies, arm64 macOS)."
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (f32x4 + f64x2)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "mlp_forward": "mlp_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 4x16 register-blocked f32x4 GEMM in strict ascending i = 0..width-1 order with 4x i-unrolling via v128.load and i32x4.shuffle lane splats, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter with exact Horner exp/tanh polynomial and bit-shifted 2^k, zero static data segments). Bit-identical (0 ULP, 0x02f12fdb). Measured 9.56x over AssemblyScript Track A in Node v25.3.0 (0.6642 ms -> 0.0695 ms, arm64 macOS)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "mlp_forward_dart_o4.wasm",
+      "glue": "mlp_forward_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') and JS proxy accesses with reusable native WasmGC Float32Lists, interchanges loops (bi/o/i -> bi/i/o) with 4x unrolling along contiguous weight rows while keeping strict ascending-i f32 accumulation, and reuses a single ByteData(8) for GELU pow2Exact. Bit-identical to strict-f32 oracle (0x02f12fdb). Measured 19.20x over Dart Track A in Node v25.3.0 (35.47 ms -> 1.85 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Raw WAT SIMD128 (f32x4 + f64x2)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "mlp_forward": "mlp_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 kernel with zero static data segments: 4x16 register-blocked f32x4 GEMM in strict ascending i=0..W-1 order using 4x i-unrolled v128.load and single-register lane-splat i8x16.shuffle (plus 4x4, 4x1, 1x4, 1x1 edge tails), paired with 4-chain ILP f64x2 GELU-tanh (8 elements per iteration) using exact degree-12 Horner exp/tanh polynomial, bit-shifted 2^k scaling, v128.const immediates, NaN/saturation guards, and +0.0 signed-zero normalization. Bit-identical (0 ULP, 0x02f12fdb) on 16x128x4 and odd edge shapes. Measured 9.30x over manifest v2 Raw WAT (0.5376 ms -> 0.0578 ms) and 8.53x over mlp_forward_wat (0.4932 ms -> 0.0578 ms) in Node v25.3.0 (arm64 macOS)."
     }
   ]
 }

@@ -684,18 +684,19 @@ export const KERNEL_ADAPTERS = {
           return fnv1aBytes(result.framebuffer);
         };
       }
-      const pathFb = new Uint8Array(W * H * 4);
-      const pathCt = new Int32Array(9);
-      callables.dart = {
-        render: () => {
-          const status = Number(mods.engines.dart.kernels.render(W, H, SPP, pathFb, pathCt));
-          if (status !== 0) throw new Error(`path_tracer dart render failed (${status})`);
-        },
-      };
-      if (mods.engines.dart) {
-        probes.dart = () => {
-          callables.dart.render();
-          checkCounters("dart", [
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const pathFb = new Uint8Array(W * H * 4);
+        const pathCt = new Int32Array(9);
+        callables[key] = {
+          render: () => {
+            const status = Number(loaded.kernels.render(W, H, SPP, pathFb, pathCt));
+            if (status !== 0) throw new Error(`path_tracer ${key} render failed (${status})`);
+          },
+        };
+        probes[key] = () => {
+          callables[key].render();
+          checkCounters(key, [
             pathCt[0],
             pathCt[1],
             pathCt[2],
@@ -857,16 +858,19 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
-      callables.dart = {
-        rigid_engine: () => {
-          const ret = mods.engines.dart.kernels.run(bytes, STEPS, EVERY);
-          if (ret !== 0) throw new Error(`rigid dart run failed (${ret})`);
-          const cp = new Float32Array(mods.engines.dart.kernels.checkpoints());
-          const d = digest(cp);
-          if (d !== oracleDigest) throw new Error("rigid dart output mismatch vs oracle");
-          return d;
-        },
-      };
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          rigid_engine: () => {
+            const ret = loaded.kernels.run(bytes, STEPS, EVERY);
+            if (ret !== 0) throw new Error(`rigid ${key} run failed (${ret})`);
+            const cp = new Float32Array(loaded.kernels.checkpoints());
+            const d = digest(cp);
+            if (d !== oracleDigest) throw new Error(`rigid ${key} output mismatch vs oracle`);
+            return d;
+          },
+        };
+      }
       // This used to be `() => oracleDigest` — a closure returning the digest
       // computed once at build time. The JavaScript row performed no
       // simulation at all inside the timed region, so it measured a constant
@@ -2368,16 +2372,17 @@ export const KERNEL_ADAPTERS = {
           return spectrumDigest(real, imag);
         };
       }
-      callables.dart = {
-        fft: () => {
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          fft: () => {
+            const { real, imag } = inputs();
+            loaded.kernels.fft_butterfly(real, imag, LEN);
+          },
+        };
+        probes[key] = () => {
           const { real, imag } = inputs();
-          mods.engines.dart.kernels.fft_butterfly(real, imag, LEN);
-        },
-      };
-      if (mods.engines.dart) {
-        probes.dart = () => {
-          const { real, imag } = inputs();
-          mods.engines.dart.kernels.fft_butterfly(real, imag, LEN);
+          loaded.kernels.fft_butterfly(real, imag, LEN);
           return spectrumDigest(real, imag);
         };
       }
@@ -3007,19 +3012,19 @@ export const KERNEL_ADAPTERS = {
           return fnv1aBytes(new Uint8Array(output.buffer, output.byteOffset, output.byteLength));
         };
       }
-      callables.dart = {
-        olap: () => {
-          const kernels = mods.engines.dart.kernels;
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          olap: () => {
+            const input = new Uint32Array(fixture32.buffer.slice(0));
+            const result = new Uint32Array(OUTPUT_WORDS);
+            loaded.kernels.run(input, result, fixture.length);
+          },
+        };
+        probes[key] = () => {
           const input = new Uint32Array(fixture32.buffer.slice(0));
           const result = new Uint32Array(OUTPUT_WORDS);
-          kernels.run(input, result, fixture.length);
-        },
-      };
-      if (mods.engines.dart) {
-        probes.dart = () => {
-          const input = new Uint32Array(fixture32.buffer.slice(0));
-          const result = new Uint32Array(OUTPUT_WORDS);
-          mods.engines.dart.kernels.run(input, result, fixture.length);
+          loaded.kernels.run(input, result, fixture.length);
           return fnv1aBytes(new Uint8Array(result.buffer, result.byteOffset, result.byteLength));
         };
       }
@@ -3222,20 +3227,21 @@ export const KERNEL_ADAPTERS = {
           return fnv1aBytes(new Uint8Array(out.buffer, out.byteOffset, out.byteLength));
         };
       }
-      callables.dart = {
-        fir: () =>
-          mods.engines.dart.kernels.fir(
-            signal(),
-            taps(),
-            new Float32Array(OUT_LEN),
-            SAMPLES,
-            TAPS,
-          ),
-      };
-      if (mods.engines.dart) {
-        probes.dart = () => {
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          fir: () =>
+            loaded.kernels.fir(
+              signal(),
+              taps(),
+              new Float32Array(OUT_LEN),
+              SAMPLES,
+              TAPS,
+            ),
+        };
+        probes[key] = () => {
           const out = new Float32Array(OUT_LEN);
-          mods.engines.dart.kernels.fir(signal(), taps(), out, SAMPLES, TAPS);
+          loaded.kernels.fir(signal(), taps(), out, SAMPLES, TAPS);
           return fnv1aBytes(new Uint8Array(out.buffer, out.byteOffset, out.byteLength));
         };
       }
@@ -3449,24 +3455,25 @@ export const KERNEL_ADAPTERS = {
           return fnv1aBytes(new Uint8Array(spec.buffer, spec.byteOffset, spec.byteLength));
         };
       }
-      callables.dart = {
-        stft: () =>
-          mods.engines.dart.kernels.stft(
-            signal(),
-            signal().length,
-            FRAME,
-            HOP,
-            window(),
-            twiddle(),
-            new Float32Array(FRAME * 2),
-            new Float32Array(FRAMES * FRAME * 2),
-          ),
-      };
-      if (mods.engines.dart) {
-        probes.dart = () => {
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          stft: () =>
+            loaded.kernels.stft(
+              signal(),
+              signal().length,
+              FRAME,
+              HOP,
+              window(),
+              twiddle(),
+              new Float32Array(FRAME * 2),
+              new Float32Array(FRAMES * FRAME * 2),
+            ),
+        };
+        probes[key] = () => {
           const spec = new Float32Array(FRAMES * FRAME * 2);
           const sig = signal();
-          mods.engines.dart.kernels.stft(
+          loaded.kernels.stft(
             sig,
             sig.length,
             FRAME,
@@ -3604,24 +3611,26 @@ export const KERNEL_ADAPTERS = {
         }
         callables["js-opt"] = optCall;
       }
-      if (mods.engines.dart) {
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const dk = loaded.kernels ?? {};
         const dartCall = {};
-        if (wantSum && sumData && kernels.sum_u32) {
-          dartCall.sum = () => Number(kernels.sum_u32(sumData)) >>> 0;
-          sumProbes.dart = () => dartCall.sum() >>> 0;
+        if (wantSum && sumData && dk.sum_u32) {
+          dartCall.sum = () => Number(dk.sum_u32(sumData)) >>> 0;
+          sumProbes[key] = () => dartCall.sum() >>> 0;
         }
-        if (wantFft && kernels.fft_butterfly) {
+        if (wantFft && dk.fft_butterfly) {
           dartCall.fft = () => {
             const { real, imag } = fftInput();
-            kernels.fft_butterfly(real, imag, LEN);
+            dk.fft_butterfly(real, imag, LEN);
           };
-          fftProbes.dart = () => {
+          fftProbes[key] = () => {
             const { real, imag } = fftInput();
-            kernels.fft_butterfly(real, imag, LEN);
+            dk.fft_butterfly(real, imag, LEN);
             return spectrumDigest(real, imag);
           };
         }
-        callables.dart = dartCall;
+        callables[key] = dartCall;
       }
       if (wantSum && Object.keys(sumProbes).length > 0) {
         requireEngineAgreement("multilang-wasm sum", sumProbes, 0x1fb74f20);
@@ -4599,33 +4608,34 @@ export const KERNEL_ADAPTERS = {
           return stateDigest(f.px, f.py, f.pz, f.vx, f.vy, f.vz);
         };
       }
-      callables.dart = {
-        nbody_step: () => {
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          nbody_step: () => {
+            const f = makeFixture();
+            loaded.kernels.nbody_step(
+              f.mass,
+              f.px,
+              f.py,
+              f.pz,
+              f.vx,
+              f.vy,
+              f.vz,
+              new Float64Array(N),
+              new Float64Array(N),
+              new Float64Array(N),
+              new Float64Array(N * 6),
+              N,
+              STEPS,
+              DT,
+              GRAVITY,
+              SOFT2,
+            );
+          },
+        };
+        probes[key] = () => {
           const f = makeFixture();
-          mods.engines.dart.kernels.nbody_step(
-            f.mass,
-            f.px,
-            f.py,
-            f.pz,
-            f.vx,
-            f.vy,
-            f.vz,
-            new Float64Array(N),
-            new Float64Array(N),
-            new Float64Array(N),
-            new Float64Array(N * 6),
-            N,
-            STEPS,
-            DT,
-            GRAVITY,
-            SOFT2,
-          );
-        },
-      };
-      if (mods.engines.dart) {
-        probes.dart = () => {
-          const f = makeFixture();
-          mods.engines.dart.kernels.nbody_step(
+          loaded.kernels.nbody_step(
             f.mass,
             f.px,
             f.py,
@@ -4888,21 +4898,24 @@ export const KERNEL_ADAPTERS = {
           ecs_frame_update: () => keyOf(runEcsOpt(fixture, ws)),
         };
       }
-      callables.dart = {
-        ecs_frame_update: () => {
-          const result = new Uint32Array(128 + ENTITIES * 6);
-          mods.engines.dart.kernels.run(fixture, result);
-          return keyOf({
-            stateDigest: hex(result[0]),
-            checkpointDigest: hex(result[1]),
-            pairTests: result[23],
-            collisions: result[24],
-            animationUpdates: result[25],
-            controlMutations: result[27],
-            stateMutations: result[28],
-          });
-        },
-      };
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          ecs_frame_update: () => {
+            const result = new Uint32Array(128 + ENTITIES * 6);
+            loaded.kernels.run(fixture, result);
+            return keyOf({
+              stateDigest: hex(result[0]),
+              checkpointDigest: hex(result[1]),
+              pairTests: result[23],
+              collisions: result[24],
+              animationUpdates: result[25],
+              controlMutations: result[27],
+              stateMutations: result[28],
+            });
+          },
+        };
+      }
       // One-time bit-identity guard: every engine must produce the oracle key
       // or the run fails loudly (no silent exclusion / fabricated equivalence).
       for (const key of Object.keys(callables)) {
@@ -5173,27 +5186,28 @@ export const KERNEL_ADAPTERS = {
           return fnv1aBytes(new Uint8Array(y.buffer, y.byteOffset, y.byteLength));
         };
       }
-      callables.dart = {
-        mlp_forward: () => {
-          const { x, w, bias } = inputs();
-          mods.engines.dart.kernels.mlp_forward(
-            x,
-            w,
-            bias,
-            new Float32Array(B * W),
-            new Float32Array(B * W),
-            new Float32Array(B * W),
-            B,
-            W,
-            HIDDEN,
-          );
-        },
-      };
-      if (mods.engines.dart) {
-        probes.dart = () => {
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          mlp_forward: () => {
+            const { x, w, bias } = inputs();
+            loaded.kernels.mlp_forward(
+              x,
+              w,
+              bias,
+              new Float32Array(B * W),
+              new Float32Array(B * W),
+              new Float32Array(B * W),
+              B,
+              W,
+              HIDDEN,
+            );
+          },
+        };
+        probes[key] = () => {
           const { x, w, bias } = inputs();
           const y = new Float32Array(B * W);
-          mods.engines.dart.kernels.mlp_forward(
+          loaded.kernels.mlp_forward(
             x,
             w,
             bias,
@@ -5448,38 +5462,39 @@ export const KERNEL_ADAPTERS = {
         }
         callables[key] = call;
       }
-      const dk = mods.engines.dart.kernels;
-      const dartFlood = () => {
-        const out = new Uint8Array(flood);
-        dk.flood_fill(
-          flood,
-          out,
-          new Uint8Array(FLOOD_W * FLOOD_H),
-          new Uint32Array(9),
-          FLOOD_W,
-          FLOOD_H,
-          10,
-          12,
-        );
-        return out;
-      };
-      const dartPipe = () => {
-        const out = new Uint8Array(photo.byteLength);
-        dk.luma_gaussian_pipeline(
-          photo,
-          out,
-          new Uint8Array(PIPE_W * PIPE_H),
-          new Uint16Array(PIPE_W * PIPE_H),
-          new Uint32Array(9),
-          PIPE_W,
-          PIPE_H,
-        );
-        return out;
-      };
-      callables.dart = { flood_fill: dartFlood, luma_gaussian_pipeline: dartPipe };
-      if (mods.engines.dart) {
-        floodProbes.dart = () => fnv1aBytes(dartFlood());
-        pipeProbes.dart = () => fnv1aBytes(dartPipe());
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const dk = loaded.kernels;
+        const dartFlood = () => {
+          const out = new Uint8Array(flood);
+          dk.flood_fill(
+            flood,
+            out,
+            new Uint8Array(FLOOD_W * FLOOD_H),
+            new Uint32Array(9),
+            FLOOD_W,
+            FLOOD_H,
+            10,
+            12,
+          );
+          return out;
+        };
+        const dartPipe = () => {
+          const out = new Uint8Array(photo.byteLength);
+          dk.luma_gaussian_pipeline(
+            photo,
+            out,
+            new Uint8Array(PIPE_W * PIPE_H),
+            new Uint16Array(PIPE_W * PIPE_H),
+            new Uint32Array(9),
+            PIPE_W,
+            PIPE_H,
+          );
+          return out;
+        };
+        callables[key] = { flood_fill: dartFlood, luma_gaussian_pipeline: dartPipe };
+        floodProbes[key] = () => fnv1aBytes(dartFlood());
+        pipeProbes[key] = () => fnv1aBytes(dartPipe());
       }
       requireEngineAgreement("image-editing.v1 flood_fill", floodProbes);
       requireEngineAgreement("image-editing.v1 luma_gaussian_pipeline", pipeProbes);
@@ -5681,21 +5696,22 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
-      if (mods.engines.dart) {
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
         const dartOut = new Uint32Array(5);
-        callables.dart = {
+        callables[key] = {
           audio_dsp: () => {
-            const fnv = Number(mods.engines.dart.kernels.audio_dsp(dartOut)) >>> 0;
+            const fnv = Number(loaded.kernels.audio_dsp(dartOut)) >>> 0;
             if (
               dartOut[0] !== 750 ||
               dartOut[1] !== 748 ||
               dartOut[2] !== 2 ||
               dartOut[3] !== 30
             ) {
-              throw new Error("audio_dsp dart counters drifted from the frozen oracle");
+              throw new Error(`audio_dsp ${key} counters drifted from the frozen oracle`);
             }
             if (fnv !== 3299433303) {
-              throw new Error("audio_dsp dart FNV drifted from the frozen oracle");
+              throw new Error(`audio_dsp ${key} FNV drifted from the frozen oracle`);
             }
           },
         };
@@ -7522,29 +7538,13 @@ export const KERNEL_ADAPTERS = {
           return fnv1aBytes(new Uint8Array(mem.buffer, c0Off, M * N * 4));
         };
       }
-      // Track A engines plus Track B optimization variants of c, cpp, rs, and asc.
+      // Track A engines plus Track B optimization variants (all linear engines except legacy wat ABI).
       for (
-        const key of [
-          "wat-simd",
-          "c",
-          "c-ikj",
-          "c-tiled",
-          "c-ikj-simd",
-          "c-simd-dot",
-          "cpp",
-          "cpp-ikj",
-          "cpp-tiled",
-          "cpp-ikj-simd",
-          "rs",
-          "rs-ikj",
-          "rs-tiled",
-          "rs-ikj-simd",
-          "asc",
-          "asc-ikj",
-          "asc-tiled",
-        ]
+        const key of Object.keys(mods.engines).filter(
+          (k) => k !== "wat" && mods.engines[k]?.cfg?.kind === "linear",
+        )
       ) {
-        if (!mods.engines[key]) continue;
+        if (!mods.engines[key]?.instances?.gemm) continue;
         const inst = mods.engines[key].instances.gemm.instance;
         const mem = inst.exports.memory;
         const run = () => {
@@ -7884,21 +7884,24 @@ export const KERNEL_ADAPTERS = {
           sha256: () => sha256OptHex(fixture),
         };
       }
-      callables.dart = {
-        sha256: () => {
-          const kernels = mods.engines.dart.kernels;
-          kernels.sha256_reset();
-          for (let off = 0; off < fixture.length; off += CHUNK) {
-            kernels.sha256_update(
-              fixture.subarray(off, Math.min(off + CHUNK, fixture.length)),
-              Math.min(CHUNK, fixture.length - off),
-            );
-          }
-          const out = new Uint8Array(32);
-          kernels.sha256_finish(out);
-          return hexBytes(out);
-        },
-      };
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          sha256: () => {
+            const kernels = loaded.kernels;
+            kernels.sha256_reset();
+            for (let off = 0; off < fixture.length; off += CHUNK) {
+              kernels.sha256_update(
+                fixture.subarray(off, Math.min(off + CHUNK, fixture.length)),
+                Math.min(CHUNK, fixture.length - off),
+              );
+            }
+            const out = new Uint8Array(32);
+            kernels.sha256_finish(out);
+            return hexBytes(out);
+          },
+        };
+      }
       // One-time bit-identity guard: every engine must produce the oracle digest
       // or the run fails loudly (no silent exclusion / fabricated equivalence).
       for (const key of Object.keys(callables)) {
@@ -8100,8 +8103,10 @@ export const KERNEL_ADAPTERS = {
         };
       }
 
-      for (const key of ["wat", "c", "c-opt", "c-simd", "cpp", "rs", "rs-simd", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.polybench) continue;
         const inst = mods.engines[key].instances.polybench.instance;
         const mem = inst.exports.memory;
         const exports = inst.exports;
@@ -8143,23 +8148,23 @@ export const KERNEL_ADAPTERS = {
         };
       }
 
-      callables.dart = {
-        polybench: () => {
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const k = loaded.kernels;
+        callables[key] = {
+          polybench: () => {
+            const gf = makeGemmFixture();
+            const cf = makeCholeskyFixture();
+            const jf = makeGridFixture();
+            k.gemm(gf.a, gf.b, gf.c, NI, NJ, NK, gf.alpha, gf.beta);
+            k.cholesky(cf.a, cf.n);
+            k.jacobi2d(jf.a, jf.b, jf.n, STEPS);
+          },
+        };
+        probes[key] = () => {
           const gf = makeGemmFixture();
           const cf = makeCholeskyFixture();
           const jf = makeGridFixture();
-          const k = mods.engines.dart.kernels;
-          k.gemm(gf.a, gf.b, gf.c, NI, NJ, NK, gf.alpha, gf.beta);
-          k.cholesky(cf.a, cf.n);
-          k.jacobi2d(jf.a, jf.b, jf.n, STEPS);
-        },
-      };
-      if (mods.engines.dart) {
-        probes.dart = () => {
-          const gf = makeGemmFixture();
-          const cf = makeCholeskyFixture();
-          const jf = makeGridFixture();
-          const k = mods.engines.dart.kernels;
           k.gemm(gf.a, gf.b, gf.c, NI, NJ, NK, gf.alpha, gf.beta);
           k.cholesky(cf.a, cf.n);
           k.jacobi2d(jf.a, jf.b, jf.n, STEPS);
@@ -8454,26 +8459,27 @@ export const KERNEL_ADAPTERS = {
         };
       }
 
-      const dartRun = () => {
-        const fx = generateFixtures();
-        const k = mods.engines.dart.kernels;
-        const gemmF32 = new Float32Array(GEMM_OUT);
-        const gemmI8 = new Int32Array(GEMM_OUT);
-        const convF32 = new Float32Array(CONV_OUT);
-        const convI8 = new Int32Array(CONV_OUT);
-        const softmaxF32 = new Float32Array(SM_OUT);
-        const softmaxI8 = new Uint8Array(SM_OUT);
-        k.gemmF32(fx.gemmF32A, fx.gemmF32B, gemmF32);
-        k.gemmI8(fx.gemmI8A, fx.gemmI8B, gemmI8);
-        k.convF32(fx.convF32Input, fx.convF32Weights, convF32);
-        k.convI8(fx.convI8Input, fx.convI8Weights, convI8);
-        k.softmaxF32(fx.softmaxF32Input, softmaxF32);
-        k.softmaxI8(fx.softmaxI8Input, softmaxI8);
-        return [gemmF32, gemmI8, convF32, convI8, softmaxF32, softmaxI8];
-      };
-      callables.dart = { numeric: () => dartRun() };
-      if (mods.engines.dart) {
-        probes.dart = () => concatDigest(dartRun());
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const k = loaded.kernels;
+        const dartRun = () => {
+          const fx = generateFixtures();
+          const gemmF32 = new Float32Array(GEMM_OUT);
+          const gemmI8 = new Int32Array(GEMM_OUT);
+          const convF32 = new Float32Array(CONV_OUT);
+          const convI8 = new Int32Array(CONV_OUT);
+          const softmaxF32 = new Float32Array(SM_OUT);
+          const softmaxI8 = new Uint8Array(SM_OUT);
+          k.gemmF32(fx.gemmF32A, fx.gemmF32B, gemmF32);
+          k.gemmI8(fx.gemmI8A, fx.gemmI8B, gemmI8);
+          k.convF32(fx.convF32Input, fx.convF32Weights, convF32);
+          k.convI8(fx.convI8Input, fx.convI8Weights, convI8);
+          k.softmaxF32(fx.softmaxF32Input, softmaxF32);
+          k.softmaxI8(fx.softmaxI8Input, softmaxI8);
+          return [gemmF32, gemmI8, convF32, convI8, softmaxF32, softmaxI8];
+        };
+        callables[key] = { numeric: () => dartRun() };
+        probes[key] = () => concatDigest(dartRun());
       }
       requireEngineAgreement("ml.numeric-kernels.v1", probes);
       return callables;
@@ -8659,47 +8665,49 @@ export const KERNEL_ADAPTERS = {
           return concatDigest(parts);
         };
       }
-      const dartRun = (collect) => {
-        for (const idx of FRAMES) {
-          const f = frameAt(idx);
-          const ct = new Uint8Array(f.plaintext.length);
-          const tag = new Uint8Array(16);
-          const out = new Uint8Array(f.plaintext.length);
-          mods.engines.dart.kernels.seal(
-            KEY,
-            f.nonce,
-            f.aad,
-            f.aad.length,
-            f.plaintext,
-            f.plaintext.length,
-            ct,
-            tag,
-          );
-          const opened = Number(
-            mods.engines.dart.kernels.open(
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const dk = loaded.kernels;
+        const dartRun = (collect) => {
+          for (const idx of FRAMES) {
+            const f = frameAt(idx);
+            const ct = new Uint8Array(f.plaintext.length);
+            const tag = new Uint8Array(16);
+            const out = new Uint8Array(f.plaintext.length);
+            dk.seal(
               KEY,
               f.nonce,
               f.aad,
               f.aad.length,
-              ct,
+              f.plaintext,
               f.plaintext.length,
+              ct,
               tag,
-              out,
-            ),
-          );
-          if (opened < 0) {
-            throw new Error(`crypto dart failed to authenticate frame ${idx}`);
+            );
+            const opened = Number(
+              dk.open(
+                KEY,
+                f.nonce,
+                f.aad,
+                f.aad.length,
+                ct,
+                f.plaintext.length,
+                tag,
+                out,
+              ),
+            );
+            if (opened < 0) {
+              throw new Error(`crypto ${key} failed to authenticate frame ${idx}`);
+            }
+            if (collect) {
+              collect(ct);
+              collect(tag);
+              collect(out);
+            }
           }
-          if (collect) {
-            collect(ct);
-            collect(tag);
-            collect(out);
-          }
-        }
-      };
-      callables.dart = { crypto: () => dartRun(null) };
-      if (mods.engines.dart) {
-        probes.dart = () => {
+        };
+        callables[key] = { crypto: () => dartRun(null) };
+        probes[key] = () => {
           const parts = [];
           dartRun((bytes) => parts.push(bytes));
           return concatDigest(parts);
@@ -9911,6 +9919,322 @@ export const KERNEL_ADAPTERS = {
       return callables;
     },
   },
+  "dom.virtualized-scrolling.v1": {
+    kernels: ["vscroll_trace"],
+    async build(mods) {
+      const {
+        buildPrefixSums,
+        generateScrollActions,
+        runVirtualizedScrollingJS,
+      } = await import("/benchmarks/dom-virtualized-scrolling/engine.js");
+      const prefixSums = buildPrefixSums();
+      const actions = generateScrollActions();
+      const actionsLen = actions.length;
+      const actionsPacked = new Uint32Array(actionsLen * 2);
+      for (let i = 0; i < actionsLen; i++) {
+        actionsPacked[i * 2] = actions[i].scrollTop;
+        actionsPacked[i * 2 + 1] = actions[i].viewportHeight;
+      }
+      const jsPackBuf = new Uint32Array(actionsLen * 3);
+      const callables = {
+        js: { vscroll_trace: () => runVirtualizedScrollingJS(actions, prefixSums) },
+      };
+      const probes = {
+        js: () => {
+          const res = runVirtualizedScrollingJS(actions, prefixSums);
+          for (let i = 0; i < actionsLen; i++) {
+            const w = res.windows[i];
+            jsPackBuf[i * 3] = w.startIndex;
+            jsPackBuf[i * 3 + 1] = w.endIndex;
+            jsPackBuf[i * 3 + 2] = w.visibleCount;
+          }
+          return fnv1aBytes(new Uint8Array(jsPackBuf.buffer));
+        },
+      };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runVscrollOpt } = await import(
+          "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_opt.js"
+        );
+        const optResults = new Uint32Array(actionsLen * 3);
+        callables["js-opt"] = {
+          vscroll_trace: () => runVscrollOpt(prefixSums, actionsPacked, actionsLen, optResults),
+        };
+        probes["js-opt"] = () => {
+          runVscrollOpt(prefixSums, actionsPacked, actionsLen, optResults);
+          return fnv1aBytes(new Uint8Array(optResults.buffer));
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "linear") continue;
+        const inst = loaded.instances.vscroll_trace?.instance;
+        if (!inst) continue;
+        const pPtr = inst.exports.get_prefix_ptr() >>> 0;
+        const aPtr = inst.exports.get_actions_ptr() >>> 0;
+        const rPtr = inst.exports.get_results_ptr() >>> 0;
+        new Float64Array(inst.exports.memory.buffer, pPtr, prefixSums.length).set(prefixSums);
+        new Uint32Array(inst.exports.memory.buffer, aPtr, actionsPacked.length).set(actionsPacked);
+        callables[key] = { vscroll_trace: () => inst.exports.vscroll_trace(actionsLen) >>> 0 };
+        probes[key] = () => {
+          inst.exports.vscroll_trace(actionsLen);
+          return fnv1aBytes(new Uint8Array(inst.exports.memory.buffer, rPtr, actionsLen * 12));
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const dartResults = new Uint32Array(actionsLen * 3);
+        callables[key] = {
+          vscroll_trace: () =>
+            loaded.kernels.vscroll_trace(prefixSums, actionsPacked, actionsLen, dartResults) >>> 0,
+        };
+        probes[key] = () => {
+          loaded.kernels.vscroll_trace(prefixSums, actionsPacked, actionsLen, dartResults);
+          return fnv1aBytes(new Uint8Array(dartResults.buffer));
+        };
+      }
+      requireEngineAgreement("dom.virtualized-scrolling.v1", probes, 0x14d26a90);
+      return callables;
+    },
+  },
+  "network.http2-quic-state.v1": {
+    kernels: ["http2_quic_state"],
+    async build(mods) {
+      const [{ makeProtocolTrace }, { runProtocolTrace }] = await Promise.all([
+        import("/benchmarks/v1/network-http2-quic-state/fixture.js"),
+        import("/benchmarks/v1/network-http2-quic-state/engine.js"),
+      ]);
+      const single = makeProtocolTrace();
+      const REPS = 256;
+      const input = new Uint8Array(single.length * REPS);
+      for (let i = 0; i < REPS; i++) input.set(single, i * single.length);
+      const inputLen = input.byteLength >>> 0;
+      const callables = {
+        js: { http2_quic_state: () => runProtocolTrace(input) },
+      };
+      const probes = {
+        js: () => {
+          const state = runProtocolTrace(input);
+          if (state[31] !== 0) throw new Error(`http2-quic js errors=${state[31]}`);
+          return fnv1aBytes(new Uint8Array(state.buffer));
+        },
+      };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runHttp2QuicOpt } = await import(
+          "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_opt.js"
+        );
+        const optState = new Uint32Array(64);
+        callables["js-opt"] = {
+          http2_quic_state: () => runHttp2QuicOpt(input, optState),
+        };
+        probes["js-opt"] = () => {
+          const state = runHttp2QuicOpt(input, optState);
+          if (state[31] !== 0) throw new Error(`http2-quic js-opt errors=${state[31]}`);
+          return fnv1aBytes(new Uint8Array(state.buffer));
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "linear") continue;
+        const inst = loaded.instances.http2_quic_state?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        const resPtr = inst.exports.get_result_ptr() >>> 0;
+        new Uint8Array(inst.exports.memory.buffer, inPtr, inputLen).set(input);
+        callables[key] = { http2_quic_state: () => inst.exports.http2_quic_state(inputLen) >>> 0 };
+        probes[key] = () => {
+          const errs = inst.exports.http2_quic_state(inputLen) >>> 0;
+          if (errs !== 0) throw new Error(`http2-quic ${key} errors=${errs}`);
+          return fnv1aBytes(new Uint8Array(inst.exports.memory.buffer, resPtr, 256));
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const dartState = new Uint32Array(64);
+        callables[key] = {
+          http2_quic_state: () =>
+            loaded.kernels.http2_quic_state(input, inputLen, dartState) >>> 0,
+        };
+        probes[key] = () => {
+          const errs = loaded.kernels.http2_quic_state(input, inputLen, dartState) >>> 0;
+          if (errs !== 0) throw new Error(`http2-quic ${key} errors=${errs}`);
+          return fnv1aBytes(new Uint8Array(dartState.buffer));
+        };
+      }
+      requireEngineAgreement("network.http2-quic-state.v1", probes, 0x7fe3163e);
+      return callables;
+    },
+  },
+  "numeric.fft-spectral-filter.v1": {
+    kernels: ["spectral_filter"],
+    async build(mods) {
+      const N = 65536;
+      const { generateFixture, runPipelineJs } = await import(
+        "/benchmarks/base/numeric-fft-spectral-filter/workload.js"
+      );
+      const { signal, window, twiddles, gains } = generateFixture(N);
+      const callables = {
+        js: { spectral_filter: () => runPipelineJs(signal, window, twiddles, gains) },
+      };
+      const probes = {
+        js: () => fnv1aBytes(new Uint8Array(runPipelineJs(signal, window, twiddles, gains).buffer)),
+      };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runSpectralFilterOpt } = await import(
+          "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_opt.js"
+        );
+        const optOut = new Float32Array(N * 2);
+        callables["js-opt"] = {
+          spectral_filter: () => runSpectralFilterOpt(signal, window, twiddles, gains, optOut),
+        };
+        probes["js-opt"] = () => {
+          runSpectralFilterOpt(signal, window, twiddles, gains, optOut);
+          return fnv1aBytes(new Uint8Array(optOut.buffer));
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "linear") continue;
+        const inst = loaded.instances.spectral_filter?.instance;
+        if (!inst) continue;
+        const mem = inst.exports.memory.buffer;
+        new Float32Array(mem, inst.exports.get_signal_ptr() >>> 0, N).set(signal);
+        new Float32Array(mem, inst.exports.get_window_ptr() >>> 0, N).set(window);
+        new Float32Array(mem, inst.exports.get_twiddle_ptr() >>> 0, (N - 1) * 2).set(twiddles);
+        new Float32Array(mem, inst.exports.get_gain_ptr() >>> 0, N).set(gains);
+        const dataPtr = inst.exports.get_data_ptr() >>> 0;
+        callables[key] = { spectral_filter: () => inst.exports.spectral_filter(N) >>> 0 };
+        probes[key] = () => {
+          const cnt = inst.exports.spectral_filter(N) >>> 0;
+          if (cnt !== N * 2) throw new Error(`spectral_filter ${key} returned ${cnt}`);
+          return fnv1aBytes(new Uint8Array(inst.exports.memory.buffer, dataPtr, N * 8));
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const dartOut = new Float32Array(N * 2);
+        callables[key] = {
+          spectral_filter: () =>
+            loaded.kernels.spectral_filter(signal, window, twiddles, gains, dartOut, N) >>> 0,
+        };
+        probes[key] = () => {
+          const cnt =
+            loaded.kernels.spectral_filter(signal, window, twiddles, gains, dartOut, N) >>> 0;
+          if (cnt !== N * 2) throw new Error(`spectral_filter ${key} returned ${cnt}`);
+          return fnv1aBytes(new Uint8Array(dartOut.buffer));
+        };
+      }
+      requireEngineAgreement("numeric.fft-spectral-filter.v1", probes, 0x9900ce1c);
+      return callables;
+    },
+  },
+  "tooling.c-to-wasm-compile.v1": {
+    kernels: ["c_to_wasm_compile"],
+    async build(mods) {
+      const { compileC } = await import(
+        "/benchmarks/base/tooling-c-to-wasm-compile/compiler-js.js"
+      );
+      const ids = Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(2, "0"));
+      const encoder = new TextEncoder();
+      const programs = await Promise.all(
+        ids.map(async (id) => {
+          const [sRes, hRes] = await Promise.all([
+            fetch(`/benchmarks/base/tooling-c-to-wasm-compile/fixtures/programs/${id}.c`),
+            fetch(`/benchmarks/base/tooling-c-to-wasm-compile/fixtures/headers/${id}.h`),
+          ]);
+          if (!sRes.ok || !hRes.ok) throw new Error(`fetch c-to-wasm fixture ${id} failed`);
+          const srcText = await sRes.text();
+          const hdrText = await hRes.text();
+          return {
+            srcText,
+            hdrText,
+            srcBytes: encoder.encode(srcText),
+            hdrBytes: encoder.encode(hdrText),
+          };
+        }),
+      );
+      let packedLen = 4;
+      for (const p of programs) packedLen += 8 + p.srcBytes.length + p.hdrBytes.length;
+      const batch = new Uint8Array(packedLen);
+      const dv = new DataView(batch.buffer);
+      dv.setUint32(0, programs.length, true);
+      let off = 4;
+      for (const p of programs) {
+        dv.setUint32(off, p.srcBytes.length, true);
+        dv.setUint32(off + 4, p.hdrBytes.length, true);
+        off += 8;
+        batch.set(p.srcBytes, off);
+        off += p.srcBytes.length;
+        batch.set(p.hdrBytes, off);
+        off += p.hdrBytes.length;
+      }
+
+      const callables = {
+        js: {
+          c_to_wasm_compile: () => {
+            let last = null;
+            for (let i = 0; i < programs.length; i++) {
+              last = compileC(programs[i].srcText, programs[i].hdrText);
+            }
+            return last;
+          },
+        },
+      };
+      const probes = {
+        js: () => {
+          let hash = 0x811c9dc5 >>> 0;
+          for (let i = 0; i < programs.length; i++) {
+            const { bytes } = compileC(programs[i].srcText, programs[i].hdrText);
+            for (let j = 0; j < bytes.length; j++) {
+              hash = Math.imul(hash ^ bytes[j], 0x01000193) >>> 0;
+            }
+          }
+          return hash >>> 0;
+        },
+      };
+      if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
+        const { runCToWasmOpt } = await import(
+          "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_opt.js"
+        );
+        const optOut = new Uint8Array(16384);
+        const optRes = new Uint32Array(6);
+        callables["js-opt"] = {
+          c_to_wasm_compile: () => runCToWasmOpt(batch, packedLen, optOut, optRes),
+        };
+        probes["js-opt"] = () => {
+          const outLen = runCToWasmOpt(batch, packedLen, optOut, optRes);
+          if (outLen <= 0) throw new Error(`c_to_wasm js-opt failed (${outLen})`);
+          return optRes[5] >>> 0;
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "linear") continue;
+        const inst = loaded.instances.c_to_wasm_compile?.instance;
+        if (!inst) continue;
+        const inPtr = inst.exports.get_input_ptr() >>> 0;
+        const resPtr = inst.exports.get_result_ptr() >>> 0;
+        new Uint8Array(inst.exports.memory.buffer, inPtr, packedLen).set(batch);
+        callables[key] = { c_to_wasm_compile: () => inst.exports.c_to_wasm_compile(packedLen) };
+        probes[key] = () => {
+          const outLen = inst.exports.c_to_wasm_compile(packedLen);
+          if (outLen <= 0) throw new Error(`c_to_wasm ${key} failed (${outLen})`);
+          return new Uint32Array(inst.exports.memory.buffer, resPtr, 6)[5] >>> 0;
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const dartOut = new Uint8Array(16384);
+        const dartRes = new Uint32Array(6);
+        callables[key] = {
+          c_to_wasm_compile: () =>
+            loaded.kernels.c_to_wasm_compile(batch, packedLen, dartOut, dartRes),
+        };
+        probes[key] = () => {
+          const outLen = loaded.kernels.c_to_wasm_compile(batch, packedLen, dartOut, dartRes);
+          if (outLen <= 0) throw new Error(`c_to_wasm ${key} failed (${outLen})`);
+          return dartRes[5] >>> 0;
+        };
+      }
+      requireEngineAgreement("tooling.c-to-wasm-compile.v1", probes, 0xa93c847c);
+      return callables;
+    },
+  },
 };
 
 const cache = new Map();
@@ -10005,6 +10329,7 @@ export async function loadEngines(manifest) {
     const t0 = performance.now();
     const app = await glue.compile(bytes);
     const inst = await app.instantiate({});
+    globalThis.dartKernels = null;
     inst.invokeMain();
     const initMs = performance.now() - t0;
     const kernels = globalThis.dartKernels;
@@ -10168,6 +10493,10 @@ const VERIFIED_INLINE_ORACLE_DIGESTS = {
   "server.wasi-request-handler.v1": "0x919b1f4d",
   "tooling.minify-format.v1": "0x30152841",
   "tooling.typescript-rebuild.v1": "0x09e2b833",
+  "dom.virtualized-scrolling.v1": "0x14d26a90",
+  "network.http2-quic-state.v1": "0x7fe3163e",
+  "numeric.fft-spectral-filter.v1": "0x9900ce1c",
+  "tooling.c-to-wasm-compile.v1": "0xa93c847c",
 };
 
 function resolveEngineOutputDigest(manifest, kernel, engine, firstOutput) {
@@ -10769,7 +11098,7 @@ function renderTables(
 
   // Group 1: Core Baseline — JavaScript vs Raw WebAssembly (WAT)
   const g1Results = allResults.filter((r) =>
-    r.key === "js" || r.key === "wat" || String(r.label || "").toLowerCase().includes("wat")
+    !isTrackBEngine(r) && (r.key === "js" || r.key === "wat")
   );
 
   // Group 2: Multi-Language Comparison (Track A — Controlled Compilers)

@@ -118,6 +118,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Reuses a pre-allocated SoA TypedArray workspace, hoists per-frame control velocity updates to a step-by-257 loop (zero per-entity modulo), fuses movement + unsigned >65535 bounce detection + grid insertion, replaces the 16,384-cell grid clear and empty-cell scan with a 512-word occupied bitset scanned via Math.clz32(word&-word) with register-shifted lower-row neighbor pruning and immediate in-order head[cell]=-1 reset, and inlines signed-int32 FNV-1a canonical hashing. Bit-identical digests and counters (901ffd22:63e7c852:79718:9:307200:2392:924104). Measured 11.02x over JS Track A in Node v25.3.0 (38.6523 ms -> 3.5069 ms, arm64 macOS).",
       "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (i32x4 + i8x16)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "ecs_frame_update": "ecs_frame_update_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hoists per-frame control velocity updates (step-by-257, zero per-entity modulo), fuses 4-entity i32x4 SIMD128 kinematics with unsigned >65535 bounce detection and grid cell hashing, replaces the 16,384-cell full grid clear and empty-cell scan with a 2 KiB row-oriented 128-bit occupied bitset (v128.any_true row skip, register bitmask pruning of all 4 forward neighbors before reading compact i16 heads[], immediate in-order heads[cell]=-1 reset), and vectorizes animation updates 16 entities/iter in i8x16 SIMD128. Bit-identical digests, counters (901ffd22:63e7c852:79718:9:307200:2392:924104), and all 6,272 result words (0xa2a5d89e). Measured 9.13x over AssemblyScript Track A in Node v25.3.0 arm64 (15.1873 ms -> 1.6640 ms)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "ecs_frame_update_dart_o4.wasm",
+      "glue": "ecs_frame_update_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> arrays with unboxed Int32Lists, eliminates per-entity List allocations in canonicalState, removes % 257 modulo via strided control index tracking, skips empty cells/neighbors before pair tests, and hoists/inlines collision checks with local counters. Bit-identical state, checkpoints, and counters. Measured 7.69x over Dart Track A in Node v25.3.0 (49.77 ms -> 6.47 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "ecs_frame_update": "ecs_frame_update_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "2-word-per-row sparse bitset broadphase paired with explicit 4-wide f32x4/i32x4 SIMD128 integration, branchless boundary bounce, collision resolution, and entity state updates over SoA arrays (-ffp-contract=off). Bit-identical across all digests and counters (901ffd22:63e7c852:79718:9:307200:2392:924104). Measured 5.04x over C++ Track A in Node v25.3.0 (8.0072 ms -> 1.5900 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Raw WAT SIMD128 (i32x4 + i8x16)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "ecs_frame_update": "ecs_frame_update_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hoists per-frame control velocity updates stepping by 257 (zero per-entity modulo), fuses 4-entity i32x4 SIMD128 kinematics with unsigned >65535 fast-path check, i16x8.narrow_i32x4_u packing, and inlined 16-bit grid insertion into a 32 KiB L1-hot linked list + 2 KiB 128-bit row occupancy bitset with v128.any_true empty-row skip and i64.ctz neighbor pruning, plus 16-entity i8x16 animation updates (bit-identical across all 6,272 result words, state 0x901ffd22, checkpoint 0x63e7c852). Measured 4.39x over Track A Raw WAT (7.607 ms -> 1.733 ms, 1,024 entities x 300 frames, Node v25.3.0 arm64)."
     }
   ]
 }

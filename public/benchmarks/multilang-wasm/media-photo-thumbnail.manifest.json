@@ -109,6 +109,96 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Uses 16x16 cache-blocked 4x-unrolled Uint32Array EXIF-6 transpose, border-split sliding 6-pixel register-window horizontal Lanczos-3 (3x fewer loads, 4 channels unrolled), 4x-unrolled vertical Lanczos-3, sliding 3-column register-window 3x3 unsharp mask reusing vertical column sums across adjacent pixels (3x fewer loads), single Uint32Array pixel loads in QOI encoding, and 4x-unrolled Uint32Array FNV-1a hashing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1). Measured 1.47x over JS Track A in Node v25.3.0 (3.9073 ms -> 2.6668 ms, arm64 macOS).",
       "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 4194304,
+      "label": "AssemblyScript SIMD128 (i32x4 + i16x8)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 pipeline with 16x16 cache-blocked 4x4 v128 i32x4.shuffle EXIF-6 CW transpose, sliding-window horizontal Q12 Lanczos-3 (reusing extended u16x8 pixel pairs for 4 output pixels per loop iteration via i32x4.extmul_i16x8_s + saturating narrowing), 16-byte vertical Lanczos-3, sliding-register 16-byte i16x8 3x3 unsharp mask (3 loads/iter via i32x4.shuffle + u8x16 narrowing), single-u32 pixel QOI encoding with v128 index clear, and 4x-unrolled u32 FNV-1a hashing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1). Measured 2.76x over AssemblyScript Track A in Node v25.3.0 (2.0217 ms -> 0.7323 ms, arm64 macOS)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "photo_thumbnail_dart_o4.wasm",
+      "glue": "photo_thumbnail_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Fuses JS input reading directly into EXIF orientation (removing cross-interop setRange), unrolls 4-channel RGBA loops with branchless interior spans in Lanczos-3 and unsharp mask, replaces .toSigned(8) calls with shifts in QOI encoding, and unrolls FNV-1a 4 bytes per word. Bit-identical QOI hash (0xcf0952d1). Measured 1.20x over Dart Track A in Node v25.3.0 (5.18 ms -> 4.30 ms)."
+    },
+    {
+      "key": "rs-simd",
+      "initialMemoryBytes": 5177344,
+      "label": "Rust SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_rs_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.rs",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "rs",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit Rust core::arch::wasm32 SIMD128 thumbnail pipeline: 16x16 tiled 4x4 v128 EXIF auto-orient transpose, separable Q12 6-tap Lanczos-3 resize (2-pixel sliding-window horizontal pass + 16-byte vertical i32x4_extmul_i16x8 with saturating u8x16 narrowing), 16-byte i16x8 3x3 unsharp mask, and fast QOI encode. Bit-identical output (digest 0xcf0952d1). Measured 2.21x over Rust Track A in Node v25.3.0 (1.7398 ms -> 0.7861 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 4653056,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit C++ wasm_simd128 thumbnail pipeline: 16x16 tiled 4x4 v128 EXIF auto-orient transpose, separable Q12 6-tap Lanczos-3 resize (2-pixel sliding-window horizontal pass + 16-byte vertical i32x4_extmul_i16x8 with saturating u8x16 narrowing), 16-byte i16x8 3x3 unsharp mask, and fast QOI encode. Bit-identical output (digest 0xcf0952d1). Measured 2.54x over C++ Track A in Node v25.3.0 (1.8967 ms -> 0.7479 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 4128768,
+      "label": "Raw WAT SIMD128 (i32x4 + i16x8)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 kernel preserving Track A 63-page 16-byte-aligned linear memory layout and bit-exact QOI output: 16-pixel strip-mined 4x4 v128 i8x16.shuffle EXIF-6 transpose with sequential forward destination stores (plus 16-byte SIMD copy/reverse for orient 1/3); 4-pixel (16-byte) horizontal Q12 Lanczos-3 using sliding 2-load deinterleave shuffles, hoisted borders, and linear bias-first i32x4.extmul_low/high_i16x8_s chains; 16-byte vertical Q12 Lanczos-3 with arithmetic shift-12 and saturating i16x8/i8x16 narrowing; pipelined 16-byte i16x8 column-sum 3x3 unsharp mask with algebraic (m<<5)-(ca<<1)+8 multiply elimination and saturating u8x16 narrowing; and QOI encoding with 16 v128.store hash-table clears, single-i32 pixel loads, biased LUMA/DIFF packed stores, and fused streaming FNV-1a hashing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1). Measured 4.46x over Raw WAT Track A in Node v25.3.0 (1.9420 ms -> 0.4359 ms, arm64 macOS)."
     }
   ]
 }

@@ -119,6 +119,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Eliminates 35 per-run TypedArray allocations, indirect column() gathers during sort, per-pass copy-back, and per-row 64-bit carry branches. Packs (sortKey, rowId) into exact 46-bit IEEE-754 Float64 merge keys, runs 4-block-interleaved branchless arithmetic merge sort `b + (a - b) * t` with specialized width=1 pass and batched comparison counts (preserving exact sortComparisons=207,481), and accumulates exact 64-bit category totals in Float64Array(16). Bit-identical (0x56304683 over all 560 output words and all 9 counters). Measured 2.78x over Track A JS in Node 25 (1.6360 ms -> 0.5894 ms, arm64 macOS).",
       "source": "benchmarks/multilang-wasm/database-olap-chart/olap_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (i8x16 + i32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "olap": "olap_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 i8x16.swizzle + i32x4.ge_u 4-row columnar predicate scan with fast zero-mask skip and 4-row vectorized emit; packs (sort_key ^ desc_xor, row_id) into contiguous u64 merge keys eliminating indirect key gathers; 4-block-interleaved branchless select<u64> ping-pong bottom-up merge sort preserving exact sortComparisons = 207,481. Bit-identical (0x56304683 and all 9 telemetry counters). Measured 3.16x over AssemblyScript Track A in Node v25.3.0 arm64 (1.0274 ms -> 0.3253 ms)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "olap_dart_o4.wasm",
+      "glue": "olap_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-call boxed List<int> allocations with reusable Uint32List/Int64List buffers, packs (sortKey, rowIndex) into 64-bit Int64List entries during filtering, and runs a ping-pong bottom-up merge sort with single integer compares and zero indirect column gathers. Bit-identical output (0x56304683) and comparison counts. Measured 6.73x over Dart Track A in Node v25.3.0 (6.22 ms -> 0.92 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "olap": "olap_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "SIMD128 i8x16_swizzle and u32x4_ge 4-row-at-a-time predicate evaluation with fast zero-mask skip and 4-row emit paths, packed (sort_key ^ desc_mask, row_id) u64 keys, and 4-block-interleaved branchless i64 ping-pong bottom-up merge sort preserving exact sortComparisons. Bit-identical output and counters (digest 0x56304683). Measured 3.65x over C++ Track A in Node v25.3.0 (1.2691 ms -> 0.3479 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "Raw WAT SIMD128 (i8x16 + i32x4)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "olap": "olap_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "SIMD128 i8x16.swizzle + i32x4.ge_u 4-row columnar predicate scan with fast zero-mask skip, 4-row vectorized i8x16.shuffle emit packing (sort_key ^ desc_xor, row_id) into contiguous u64 keys, and byte-addressed 4-block/2-block-interleaved branchless i64.lt_u/select ping-pong bottom-up merge sort with bulk memory.copy tails (bit-identical across all 560 output words and 9 counters including exact 207,481 sortComparisons, digest 0x56304683). Measured 3.65x over Track A Raw WAT (1.151 ms -> 0.315 ms, Node v25.3.0 arm64)."
     }
   ]
 }

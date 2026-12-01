@@ -1,0 +1,98 @@
+{
+  "workloadId": "dom.virtualized-scrolling.v1",
+  "kernelLabel": "1,800 scroll/viewport binary-search window queries over 100,000 variable-height rows",
+  "kernelLabels": {
+    "vscroll_trace": "Float64 prefix-sum binary search and visible window scan (1,800 actions over 100,000 rows)"
+  },
+  "artifactsBase": "/artifacts/multilang-wasm-benchmark",
+  "kernels": [
+    "vscroll_trace"
+  ],
+  "engines": [
+    {
+      "key": "js",
+      "label": "JavaScript",
+      "kind": "js",
+      "source": "benchmarks/dom-virtualized-scrolling/engine.js"
+    },
+    {
+      "key": "wat",
+      "initialMemoryBytes": 1048576,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "vscroll_trace": "vscroll_kernel_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.wat"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 1048576,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "vscroll_trace": "vscroll_kernel_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.ts"
+    },
+    {
+      "key": "c",
+      "initialMemoryBytes": 1048576,
+      "label": "C / Wasm",
+      "kind": "linear",
+      "lang": "c",
+      "offset": 0,
+      "files": {
+        "vscroll_trace": "vscroll_kernel_c.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.c"
+    },
+    {
+      "key": "cpp",
+      "initialMemoryBytes": 1048576,
+      "label": "C++ / Wasm",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "vscroll_trace": "vscroll_kernel_cpp.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.cpp"
+    },
+    {
+      "key": "rs",
+      "initialMemoryBytes": 2097152,
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "vscroll_trace": "vscroll_kernel_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.rs"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "vscroll_kernel_dart.wasm",
+      "glue": "vscroll_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.dart"
+    },
+    {
+      "key": "js-opt",
+      "label": "JavaScript flat typed-array + interpolation-bracketed binary search (Track B)",
+      "kind": "js",
+      "track": "B",
+      "baseline": "js",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Eliminates 1,800 per-action window object allocations and dynamic Array growth by writing directly into a flat Uint32Array(5400), using an adaptive +/-8 interpolation bracket around scrollTop * (ROW_COUNT / totalHeight) with exact monotonic binary-search fallback. Verified bit-identical digest 0x14d26a90 (20,112 visible items); measured 1.88x vs JS Track A in Node v25.3.0 (0.03964 ms -> 0.02110 ms, arm64 macOS).",
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_opt.js"
+    }
+  ]
+}

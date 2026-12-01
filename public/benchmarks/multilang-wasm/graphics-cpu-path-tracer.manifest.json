@@ -127,6 +127,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Eliminates all per-ray, per-bounce, and per-intersection array/object allocations by keeping all vectors in scalar Math.fround registers, precomputes per-ray reciprocal directions once per bounce, traverses the flat Float32/Int8 SoA BVH in a compact V8 TurboFan-friendly loop with a pre-allocated Int8Array stack reusing Node 0's identical AABB hit result for Node 1, and reuses a pre-allocated framebuffer. Bit-identical framebuffer digest (0x509d4baf) and all 7 oracle counters [3378, 3248, 35866, 6531, 1024, 10287, 1024]. Measured 5.04x over JS Track A in Node v25.3.0 (1.6168 ms -> 0.3208 ms, arm64 macOS).",
       "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (4-ray f32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "render": "path_tracer_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4-ray packet tracer in SoA f32x4 SIMD128: precomputes per-ray reciprocal directions once per bounce, unrolls the static 13-node Cornell-box BVH into branch-guided f32x4 slab tests (reusing Node 0's identical AABB hit mask for Node 1) with single bitmask+popcnt accounting, inlines sphere geometry as immediate SIMD constants, vectorizes sphere intersection (f32x4.sqrt), xorshift32 RNG (i32x4), hemisphere sampling, and Reinhard tone mapping while reducing sample radiance in strict ascending sample order. Bit-identical framebuffer digest (0x509d4baf) and all 9 ABI counters. Measured 2.23x over AssemblyScript Track A in Node v25.3.0 arm64 (0.1283 ms -> 0.0575 ms)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "path_tracer_dart_o4.wasm",
+      "glue": "path_tracer_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') and @JS('Math.sqrt') calls with a native Float32List(1) rounding slot and dart:math sqrt, eliminates all per-ray/per-node allocations (Vec3, Hit, BVH stack, 4 lists per hitBox), flattens scene/BVH tables, precomputes per-ray inverse directions, and tracks counters locally. Bit-identical framebuffer (0x509d4baf) and counters. Measured 10.56x over Dart Track A in Node v25.3.0 (14.22 ms -> 1.35 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "render": "path_tracer_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4-ray packet f32x4 SoA Cornell-box path tracer traversing the unrolled 13-node BVH, f32x4_sqrt sphere intersection, i32x4 xorshift32 RNG, and vectorized bounce shading simultaneously across 4 rays (-ffp-contract=off). Bit-identical RGBA framebuffer and all 9 ABI counters (digest 0x509d4baf). Measured 2.46x over C++ Track A in Node v25.3.0 (0.1414 ms -> 0.0574 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Raw WAT SIMD128 (4-ray f32x4)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "render": "path_tracer_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Zero-call monolithic 4-ray packet tracer in SoA f32x4 SIMD128: precomputes reciprocal ray directions once per bounce, fully unrolls the static 13-node BVH slab tests (f32x4.pmin/pmax) and 7-sphere intersections (f32x4.sqrt), runs inlined i32x4 xorshift32 RNG, Russian roulette, v128.load32_lane material gathers, and SIMD tone mapping with strict ascending sample accumulation (bit-identical framebuffer digest 0x509d4baf and all 9 ABI counters). Measured 2.29x over Track A Raw WAT (0.1316 ms -> 0.0574 ms, 16x16x4 spp, Node v25.3.0 arm64)."
     }
   ]
 }

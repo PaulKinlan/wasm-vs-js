@@ -118,6 +118,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Inlined scalar-register ChaCha20 (16 local Int32 variables with | 0, hoisted key/nonce words, direct 64-byte XOR streaming with zero per-block allocations) paired with zero-BigInt, zero-allocation streaming Poly1305 using 6x22-bit limbs (2^132 == 20 mod 2^130 - 5, 36 Float64 multiplies per block strictly within exact 53-bit integer range) and closure-free AAD/ciphertext streaming. Bit-identical across all 16 frame sizes (0..1024B), tampered-tag rejection, 0xff stress tests, and runner digest 0x4c255808. Measured 7.87x on the 7-frame runner (0.17395 ms -> 0.02210 ms) and 9.53x on 1 KiB seal+open (0.06794 ms -> 0.00713 ms) in Node v25.3.0 arm64.",
       "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript SIMD128 (i32x4 + i64x2)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "crypto": "crypto_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4-block parallel i32x4 SIMD128 ChaCha20 (256 B/iter) with i8x16.shuffle rotl16/rotl8 and direct 4x4 transpose-XOR, fast register-kept scalar ChaCha20 using native i32.rotl for Poly1305 key derivation and short tails, and 4-way interleaved SIMD128 Poly1305 emitting 100 native i64x2.extmul_low/high_i32x4_u instructions (0 emulated i64x2.mul) with pure SIMD carry propagation and a single final fold. Bit-identical across all 16 frame sizes (0..1024 B), tampered-tag rejection, and runner digest (0x4c255808). Measured in Node v25.3.0 (arm64 macOS): 2.21x on the 7-frame runner (0.02298 ms -> 0.01040 ms) and 4.30x on 1 KiB seal+open (0.00711 ms -> 0.00165 ms) over AssemblyScript Track A."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "crypto_dart_o4.wasm",
+      "glue": "crypto_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Eliminates O(N^2) Uint8List.sublist copies in Poly1305 and all per-block/per-call allocations, scalarizes the 16-word ChaCha20 state and 10 double-rounds into local registers, and uses offset-based Poly1305 accumulation. Bit-identical RFC 8439 AEAD (0x4c255808). Measured 3.15x over Dart Track A in Node v25.3.0 (0.2403 ms -> 0.0763 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 4096,
+      "files": {
+        "crypto": "crypto_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4-block parallel i32x4 SIMD128 ChaCha20 (256B/iter) with byte-shuffle rotl16/rotl8 and direct 4x4 transpose-XOR without intermediate stack buffers, plus 4-block parallel SIMD128 Poly1305 using u64x2_extmul_low/high_u32x4 with pure SIMD carry propagation. Bit-identical RFC 8439 seal/open output (digest 0x4c255808). Measured 1.36x over C++ Track A in Node v25.3.0 (0.0160 ms -> 0.0118 ms including JS frame copies)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 16777216,
+      "label": "Raw WAT SIMD128 (i32x4 + i64x2)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 4096,
+      "files": {
+        "crypto": "crypto_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "4-block parallel i32x4 SIMD128 ChaCha20 (256 B/iter) with i8x16.shuffle rotl16/rotl8 and direct 4x4 transpose-XOR without intermediate buffers, register-kept scalar ChaCha20 with native i32.rotl for Poly1305 key block 0 and tails, and 4-way interleaved SIMD128 Poly1305 using i64x2.extmul_low/high_i32x4_u with pure SIMD carry propagation and v128.any_true constant-time tag check (bit-identical RFC 8439 digest 0x4c255808). Measured 1.86x on canonical 7-frame suite (0.00865 ms -> 0.00466 ms) and 2.23x on 16 KiB seal+open (Node v25.3.0 arm64)."
     }
   ]
 }

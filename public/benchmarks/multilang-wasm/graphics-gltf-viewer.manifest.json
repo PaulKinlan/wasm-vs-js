@@ -131,6 +131,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Precomputes frame-invariant per-vertex shaded packed RGBA32 colors and SoA positions once, fuses backface culling + picking + rasterization into a single triangle pass, writes RGBA32 words directly into a reusable output workspace with dirty-bbox framebuffer/depthBuffer resets (eliminating per-frame 36 KiB clear+copy), uses exact 2^-20 rotation scaling, and steps incremental 32-bit edge functions with branchless sign-bit tests (((e0-1)&(e1-1)&(e2-1))<0). Bit-identical across all 22,137,712 output bytes (raw 0x8e3fe225, normalized 0xa594d4dd). Measured 2.52x over JS Track A in Node v25.3.0 (14.1645 ms -> 5.6264 ms, arm64 macOS).",
       "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 67108864,
+      "label": "AssemblyScript SIMD128 (f64x2 + i32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "viewer": "viewer_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes frame-invariant per-vertex shaded RGBA colors and SoA positions once, replaces per-frame 36 KiB scratch clearing + copy with single upfront bulk memory.fill plus dirty-bbox SIMD128 depthbuf reset, fuses backface culling and rasterization into a single triangle pass over cache-localized 16-byte ScreenVtx structs, vectorizes vertex rotation/projection with exact IEEE-754 f64x2 (0 ULP), and steps 32-bit incremental edge functions with branchless sign-bit tests ((e0&e1&e2)<0) and i32x4 SIMD128 spans. Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 2.78x over AssemblyScript Track A in Node v25.3.0 arm64 (8.786 ms -> 3.165 ms)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "viewer_dart_o4.wasm",
+      "glue": "viewer_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange calls with manual copy loops, merges visibility/pick and rasterization into one triangle pass, uses incremental edge stepping in the 96x96 rasterizer, writes packed RGBA Uint32 words directly into output (eliminating 22 MB of per-frame copies), and uses bit-exact shift division for _rotScale. Bit-identical output block (0xa594d4dd). Measured 1.69x over Dart Track A in Node v25.3.0 (20.38 ms -> 12.05 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 67108864,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 0,
+      "files": {
+        "viewer": "viewer_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "SIMD128 f64x2/i32x4 vertex rotation and perspective projection, i32x4 depth-buffer clear, and 4-pixel-wide i32x4 SIMD scanline edge-equation rasterizer with vectorized depth compare and bit-exact shading (-ffp-contract=off). Bit-identical normalized digest (0xa594d4dd). Measured 2.97x over C++ Track A in Node v25.3.0 (10.4457 ms -> 3.5221 ms)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 67108864,
+      "label": "Raw WAT SIMD128 (f64x2 + i32x4)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "viewer": "viewer_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Precomputes frame-invariant per-vertex shaded RGBA colors and SoA positions once, zeros the 22.1 MiB retained pixel block once via bulk memory.fill with SIMD128 dirty-bbox depth buffer resets, runs exact IEEE-754 f64x2 SIMD128 4-vertex animation transform and perspective projection, and uses a fast-path 4-pixel-wide i32x4 SIMD128 edge rasterizer with branchless sign-bit inside test ((e0 & e1 & e2) < 0) and v128.bitselect depth/color writes (bit-identical across all 22,137,712 bytes, normalized oracle 0xa594d4dd). Measured 2.99x over Track A Raw WAT (10.129 ms -> 3.391 ms, 600 frames, Node v25.3.0 arm64)."
     }
   ]
 }

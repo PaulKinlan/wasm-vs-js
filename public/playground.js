@@ -210,7 +210,14 @@ const MULTILANG_MANIFESTS = {
   "simulation-rigid-body-2d-v1":
     "/benchmarks/multilang-wasm/simulation-rigid-body-2d.manifest.json",
   "base-gltf-viewer": "/benchmarks/multilang-wasm/graphics-gltf-viewer.manifest.json",
-  "numeric-fft-spectral-filter-v1": "/benchmarks/multilang-wasm/fft-kernel.manifest.json",
+  "numeric-fft-spectral-filter-v1":
+    "/benchmarks/multilang-wasm/numeric-fft-spectral-filter.manifest.json",
+  "dom-virtualized-scrolling":
+    "/benchmarks/multilang-wasm/dom-virtualized-scrolling.manifest.json",
+  "network-http2-quic-state":
+    "/benchmarks/multilang-wasm/network-http2-quic-state.manifest.json",
+  "tooling-c-to-wasm-compile-v1":
+    "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile.manifest.json",
   "compression-zstd-roundtrip":
     "/benchmarks/multilang-wasm/compression-zstd-roundtrip.manifest.json",
   "ml-quantized-image-inference":

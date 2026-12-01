@@ -342,6 +342,25 @@
       "baseline": "wat",
       "equivalence": "bit-identical",
       "optimizationLog": "Handwritten WebAssembly v128 f32x4 SIMD vectorization in i/k/j loop order. Accumulates 4 independent output columns simultaneously with zero horizontal reduction, bit-identical to the IEEE-754 single-precision oracle."
+    },
+    {
+      "key": "asc-ikj-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "AssemblyScript i/k/j + SIMD128 (f32x4)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "gemm": "gemm_asc_ikj_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-gemm/gemm_ikj_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 4x16 register-blocked i/k/j f32x4 GEMM with 4x k-unrolling via v128.load of A rows and i32x4.shuffle lane splats, sharing 16 contiguous B columns across 4 A rows while keeping 16 f32x4 accumulators in registers in strict ascending t = 0..k-1 order and normalizing -0 via +0.0f (0 ULP deviation, bit-identical digest 0x777b8f6c). Measured 13.93x over AssemblyScript Track A in Node v25.3.0 (0.9410 ms -> 0.0675 ms, 128^3, arm64 macOS)."
     }
   ]
 }

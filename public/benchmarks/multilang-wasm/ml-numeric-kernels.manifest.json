@@ -127,6 +127,77 @@
       "equivalence": "bit-identical",
       "optimizationLog": "Pre-allocates all 6 output TypedArrays in a reusable workspace (zero per-call allocations); uses branchless sum-of-(x-x) finite checks; 7-column register-blocked row-streaming GEMM f32/i8 in strict ascending k=0..8 order; 4-channel register-accumulated Conv f32/i8 with hoisted ky/kx padding bounds and unrolled c=0..2 in strict (ky,kx,c) order; inlined 8-squaring Softmax f32 with exact * 2^-8; row-cached LUT Softmax i8 (0 ULP, Object.is bit-identical, NaN/Inf rejection verified, digest 0x82cbdd1f). Measured 5.40x pure (0.03322 ms -> 0.00615 ms) and 4.07x including generateFixtures() (0.03610 ms -> 0.00886 ms) in Node v25.3.0 arm64.",
       "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.js"
+    },
+    {
+      "key": "asc-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "AssemblyScript SIMD128 (f32x4 + i8x16)",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 1024,
+      "files": {
+        "numeric": "numeric_kernels_asc_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.ts",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "asc",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit AssemblyScript SIMD128 across all 6 frozen kernels with zero static data segments: v128 exponent-mask finite checks; preloaded B-row f32x4 and i16x8/i32x4.extmul_i16x8_s unrolled GEMM; 8-pixel row-register-blocked f32x4 and i32x4 Conv loading filter weights once per row in strict (ky,kx,c) order; 4-way ILP f32x4 Softmax preserving exact left-to-right sum; full i8x16.swizzle LUT + f32x4 Softmax-i8. Bit-identical (0 ULP, 0x82cbdd1f across all 6 kernels + NaN/Inf rejection). Measured 14.90x over AssemblyScript Track A in Node v25.3.0 (0.00782 ms -> 0.00053 ms pure steady-state, arm64 macOS)."
+    },
+    {
+      "key": "dart-o4",
+      "label": "Dart / WasmGC -O4 (Track B)",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "numeric_kernels_dart_o4.wasm",
+      "glue": "numeric_kernels_dart_o4.mjs",
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.dart",
+      "track": "B",
+      "baseline": "dart",
+      "equivalence": "bit-identical",
+      "optimizationLevel": "4",
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls with native Float32List store demotion and a 2-slot rounding scratch, stages small tensors into reusable native typed arrays, hoists 4-channel accumulators in convF32/convI8, unrolls gemmI8, and caches row deltas in softmaxI8. Bit-identical across all 6 kernels (0x82cbdd1f). Measured 5.37x over Dart Track A in Node v25.3.0 (0.2826 ms -> 0.0526 ms)."
+    },
+    {
+      "key": "cpp-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "C++ SIMD128 (Track B)",
+      "kind": "linear",
+      "lang": "cpp",
+      "offset": 1024,
+      "files": {
+        "numeric": "numeric_kernels_cpp_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.cpp",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "cpp",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Explicit wasm_simd128 f32x4 GEMM/conv2d, i32x4_dot_i16x8 int8 GEMM/conv2d, and SIMD max/scale softmax across all 6 exported numeric kernels while keeping strict left-to-right FP accumulation order (-ffp-contract=off). Bit-identical output (digest 0x82cbdd1f). Measured 1.74x over C++ Track A in Node v25.3.0 (0.00726 ms -> 0.00418 ms including JS copies)."
+    },
+    {
+      "key": "wat-simd",
+      "initialMemoryBytes": 1048576,
+      "label": "Raw WAT SIMD128 (f32x4 + i8x16)",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 1024,
+      "files": {
+        "numeric": "numeric_kernels_wat_simd.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.wat",
+      "targetFeatures": [
+        "simd128"
+      ],
+      "track": "B",
+      "baseline": "wat",
+      "equivalence": "bit-identical",
+      "optimizationLog": "Hand-written Raw WAT SIMD128 across all 6 frozen kernels with zero static data segments: 4-way unrolled v128 f32x4.sub finite checks; preloaded B-row f32x4 register-blocked GEMM in strict k=0..8 order; paired-row i32x4.dot_i16x8_s + extmul GEMM-i8; 8-pixel row-register-blocked Conv-f32 loading each 24-float input row once into 6 v128 registers in strict (ky,kx,c) order; 8-pixel row-register-blocked Conv-i8 streaming each input byte once across kx=0..2 with i32x4.mul/add; unrolled 4-way ILP f32x4 8-squaring Softmax-f32 with exact left-to-right sum; and i8x16.max_s + v128.const i8x16.swizzle LUT + f32x4 Softmax-i8. Bit-identical (0 ULP, 0x82cbdd1f across all 6 kernels + NaN/Inf rejection verified). Measured 6.72x over Raw WAT Track A in Node v25.3.0 (0.003383 ms -> 0.000503 ms steady-state, arm64 macOS)."
     }
   ]
 }

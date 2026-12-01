@@ -180,6 +180,76 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.ts",
+          "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 in the top 8 KiB of page 0 (compatible with both offset 0 and offset 1024), fuses stages (1,2,4) into an 8-element SIMD128 pass with v128.load64_splat twiddles, and fuses stage pairs ((8,16), (32,64), (128,256)) into contiguous 4-wide f32x4 radix-4 passes, collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.26x kernel-only (0.00324 ms -> 0.00045 ms) and 6.10x with copy (0.00331 -> 0.00054 ms) over AssemblyScript Track A at 512 floats (Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "optimizationLog": "Cached twiddle tables (built once per N in static upper memory at global-base 53248) plus specialized radix-2 stages 1 and 2 and 4-wide f32x4 SIMD128 complex butterflies for all stages with half >= 4 (-ffp-contract=off). Bit-identical output (digest 0x9244318b). Measured 5.12x over C++ Track A on fft-kernel in Node v25.3.0 (0.00351 ms -> 0.00069 ms; 5.24x on multilang-wasm; 1.39x on audio-fft including JS windowing).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.wat",
+          "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 in high memory [61440..65536), fuses stages (1,2,4) into an 8-element f32x4 SIMD128 register pass with i8x16.shuffle, and fuses stage pairs ((8,16), (32,64), (128,256)) into 4-wide f32x4 radix-4 passes, collapsing 9 stages into 4 memory passes (0 ULP, bit-identical digest 0x9244318b). Measured 7.04x over Track A Raw WAT (0.00335 ms -> 0.00048 ms, 512 floats, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -304,6 +374,58 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-fir/fir.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.ts",
+          "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop and immediate-offset v128.load/v128.store instructions. Accumulates every output sample in strict ascending input-sample order i = (n - tapsLen + 1) + k (0 ULP deviation, bit-identical hash 0x8a9a963f). Measured 9.84x over the AssemblyScript Track A baseline (10.8093 ms -> 1.0989 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-fir/fir.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-iteration @JS('Math.fround') interop calls and JS typed-array proxy accesses with reusable native WasmGC Float32Lists copied via tight loops, a 4-slot Float32List rounding scratch, and 4x unrolled inner convolution. Bit-identical to strict-f32 oracle (0x8a9a963f). Measured 47.37x over Dart Track A in Node v25.3.0 (1004.07 ms -> 21.20 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-fir/fir_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-fir/fir.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.wat",
+          "optimizationLog": "Output-stationary 32-sample (8 x f32x4) register-blocked direct convolution with 4-tap unrolled inner loop using i8x16.shuffle tap broadcasts and positive-offset v128.load instructions, accumulating every sample in strict ascending input order (0 ULP, bit-identical digest 0x8a9a963f). Exports both fir and fir_direct ABIs. Measured 9.79x over Track A Raw WAT (11.092 ms -> 1.133 ms, 131,072 samples x 256 taps, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -410,6 +532,76 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-stft/stft.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.ts",
+          "optimizationLog": "Precomputes bit-reversed 8-sample index bases, pre-permutes the window vector into SIMD quads, and deinterleaves twiddles into SoA layout in the top 64 KiB scratch region once per stft() call; runs a 4-pass split-SoA SIMD128 FFT fusing windowing+bitrev+stages 1..3, hoisted s=8 radix-4, intermediate radix-4 pairs, and final radix-8 interleaved spectrogram store (0 ULP deviation, bit-identical hash 0x419ce79d). Measured 7.30x over the AssemblyScript Track A baseline (2.9588 ms -> 0.4055 ms, 96,000 samples / 1,024-frame / 256-hop, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-stft/stft.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls and JS proxy accesses with reusable native WasmGC Float32Lists, fuses windowing with a cached bit-reversal table into split real/imag buffers, and uses Float32List store demotion for exact f32 butterflies. Bit-identical to strict-f32 oracle (0x419ce79d). Measured 43.68x over Dart Track A in Node v25.3.0 (257.82 ms -> 5.90 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-stft/stft.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.cpp",
+          "optimizationLog": "Cached Hann window, bit-reversal, and radix-2 twiddle tables (placed at global-base 14680064), f32x4 SIMD128 windowing, specialized stages 1 and 2, 4-wide f32x4 SIMD complex butterflies for half >= 4, and f32x4 magnitude-squared + sqrt spectrum extraction (-ffp-contract=off). Bit-identical output (digest 0x419ce79d). Measured 4.15x over C++ Track A in Node v25.3.0 (2.4692 ms -> 0.5948 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-stft/stft_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-stft/stft.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.wat",
+          "optimizationLog": "Caches bit-reversed 8-sample index bases, pre-permutes the window into contiguous SIMD quads, and deinterleaves twiddles into SoA layout in high memory; fuses windowing, bit-reversal, and stages 1..3 via v128.load32_lane gathers, hoists all 12 s=8 twiddle vectors into v128 locals, and fuses the final radix-8/4/2 stage with interleaved i8x16.shuffle stores directly to spectrogram (4 passes for N=1024, 0 ULP, bit-identical digest 0x419ce79d). Measured 7.12x over Track A Raw WAT (2.821 ms -> 0.396 ms, 96,000 samples / 372 frames, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -513,6 +705,76 @@
           "baselineSource": "/benchmarks/base/audio-webaudio-effects/workload.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/audio-webaudio-effects/workload.js",
           "optimizationLog": "Pre-allocates stereo input, zero-padded linear compressed buffers, and interleaved Float32Array/Uint32Array output views (eliminating per-call allocations and DataView.setFloat32); interleaves Left and Right channels in a single stereo biquad + envelope + soft-knee compressor loop exposing 2-way ILP with hoisted f32 constants; replaces the 16-tap circular history buffer with a 4-output register-blocked, fully unrolled 16-tap FIR in strict tap = 0..15 f32 order with +0 signed-zero normalization; computes FNV-1a over Uint32 words (0 byte diffs, exact oracle FNV 0xc4a95b57 = 3299433303). Measured 2.10x over JS Track A in Node v25.3.0 arm64 (2.97 ms -> 1.41 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.ts",
+          "optimizationLog": "Packs Left and Right channels into 2 lanes of f32x4 for parallel branchless SIMD biquad, envelope follower, and soft-knee compressor (with v128.any_true fast skip), runs a fully unrolled 4-wide stereo SIMD128 16-tap FIR over an L1-hot rolling block buffer writing directly interleaved to OUTPUT_OFFSET with -0.0f normalization via +0.0f, and streams 4-frame sub-blocks with register-direct FNV-1a (0 byte diffs across 384,120 B, exact oracle FNV 0xc4a95b57). Measured 4.85x over the AssemblyScript Track A baseline (1.9800 ms -> 0.4082 ms, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Scalarizes the 16-tap FIR ring buffer and IR taps into local variables (unrolled 16-tap MAC without cursor wrap), hoists biquad/compressor state into locals, writes directly into the interleaved stereo Float32List, and computes FNV-1a 4 bytes per Uint32 word. Bit-identical to strict-f32 oracle (0xc4a95b57). Measured 2.14x over Dart Track A in Node v25.3.0 (6.26 ms -> 2.92 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.cpp",
+          "optimizationLog": "Packs Left and Right channels into f32x4 lanes for parallel stereo biquad IIR, envelope follower, and branchless soft-knee compressor with fast below-knee skip, unrolled 4-wide stereo SIMD128 16-tap FIR over an L1-hot rolling block buffer, and 4-frame sub-blocking overlapping FP DSP with FNV-1a (-ffp-contract=off). Bit-identical output and counters (digest 0xc4a95b57). Measured 2.59x over C++ Track A in Node v25.3.0 (1.0349 ms -> 0.4003 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/audio-webaudio-effects-v1/audio_dsp.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects-v1/audio_dsp.wat",
+          "optimizationLog": "Packs Left and Right channels into lanes 0..1 of f32x4 for parallel stereo biquad IIR, envelope follower, and branchless v128.bitselect soft-knee compressor with v128.any_true knee skip; replaces circular-buffer scalar convolution with a fully unrolled 16-tap 4-wide stereo f32x4 FIR over an L1-hot block buffer, streaming 4-frame sub-blocks with inlined FNV-1a hashing (0 ULP, bit-identical digest 0xc4a95b57 and all 384,120 output bytes). Measured 2.78x over Track A Raw WAT (0.980 ms -> 0.352 ms, 48,000 frames, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -832,6 +1094,76 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i32x4 + i64x2)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.ts",
+          "optimizationLog": "4-block parallel i32x4 SIMD128 ChaCha20 (256 B/iter) with i8x16.shuffle rotl16/rotl8 and direct 4x4 transpose-XOR, fast register-kept scalar ChaCha20 using native i32.rotl for Poly1305 key derivation and short tails, and 4-way interleaved SIMD128 Poly1305 emitting 100 native i64x2.extmul_low/high_i32x4_u instructions (0 emulated i64x2.mul) with pure SIMD carry propagation and a single final fold. Bit-identical across all 16 frame sizes (0..1024 B), tampered-tag rejection, and runner digest (0x4c255808). Measured in Node v25.3.0 (arm64 macOS): 2.21x on the 7-frame runner (0.02298 ms -> 0.01040 ms) and 4.30x on 1 KiB seal+open (0.00711 ms -> 0.00165 ms) over AssemblyScript Track A.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Eliminates O(N^2) Uint8List.sublist copies in Poly1305 and all per-block/per-call allocations, scalarizes the 16-word ChaCha20 state and 10 double-rounds into local registers, and uses offset-based Poly1305 accumulation. Bit-identical RFC 8439 AEAD (0x4c255808). Measured 3.15x over Dart Track A in Node v25.3.0 (0.2403 ms -> 0.0763 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.cpp",
+          "optimizationLog": "4-block parallel i32x4 SIMD128 ChaCha20 (256B/iter) with byte-shuffle rotl16/rotl8 and direct 4x4 transpose-XOR without intermediate stack buffers, plus 4-block parallel SIMD128 Poly1305 using u64x2_extmul_low/high_u32x4 with pure SIMD carry propagation. Bit-identical RFC 8439 seal/open output (digest 0x4c255808). Measured 1.36x over C++ Track A in Node v25.3.0 (0.0160 ms -> 0.0118 ms including JS frame copies).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (i32x4 + i64x2)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.wat",
+          "optimizationLog": "4-block parallel i32x4 SIMD128 ChaCha20 (256 B/iter) with i8x16.shuffle rotl16/rotl8 and direct 4x4 transpose-XOR without intermediate buffers, register-kept scalar ChaCha20 with native i32.rotl for Poly1305 key block 0 and tails, and 4-way interleaved SIMD128 Poly1305 using i64x2.extmul_low/high_i32x4_u with pure SIMD carry propagation and v128.any_true constant-time tag check (bit-identical RFC 8439 digest 0x4c255808). Measured 1.86x on canonical 7-frame suite (0.00865 ms -> 0.00466 ms) and 2.23x on 16 KiB seal+open (Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -931,6 +1263,76 @@
           "baselineSource": "/benchmarks/base/crypto-file-integrity/sha256.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/crypto-file-integrity/sha256.js",
           "optimizationLog": "Compresses full 64-byte blocks zero-copy directly from input with h0..h7 in Int32 scalar locals (eliminating 1 MiB byte copying and 16,384 array destructurings), uses signed | 0 arithmetic throughout for V8 TurboFan Int32 register allocation, fully unrolls all 64 FIPS 180-4 rounds with static register rotation, inline K[0..63] constants, 16-word circular register schedule w0..w15 (zero words[64] array traffic), reduced-op Ch/Maj, and LUT hex formatting. Bit-identical FIPS 180-4 digest f8a73899...d4dc803e across 1 MiB fixture and all edge lengths (0..200 B). Measured 5.90x over JS Track A in Node v25.3.0 arm64 (13.17 ms -> 2.23 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i8x16 shuffle + unrolled)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
+          "optimizationLog": "Zero-copy multi-block loop in sha256_update compressing 64-byte blocks directly from input, SIMD128 v128.load + i8x16.shuffle big-endian byte-swap for all 16 message words per block and digest output, and fully unrolled 64 FIPS 180-4 rounds with static register rotation, inline immediate K[0..63] constants (0 managed arrays, 0 imports), 16-word circular register window w0..w15, native i32.rotr, and reduced-op Ch/Maj expressions. Bit-identical SHA-256 digest (f8a73899...d4dc803e) across 1 MiB fixture and edge lengths 0..1000 B. Measured 1.85x over AssemblyScript Track A in Node v25.3.0 arm64 (3.2235 ms -> 1.7457 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> state/block/schedule arrays with reusable native Uint32List/Uint8List buffers (zero per-block allocations), compresses full 64-byte input blocks directly without staging copies, and unrolls the 64-round compression 8x. Bit-identical FIPS-180-4 digest. Measured 1.64x over Dart Track A in Node v25.3.0 (11.72 ms -> 7.16 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp",
+          "optimizationLog": "Zero-copy multi-block sha256_update, SIMD128 i8x16_shuffle big-endian block loads, and 4-wide i32x4 message schedule expansion (W[t] + K[t]) overlapped on vector pipes with a fully unrolled 64-round compression chain using static register rotation. Bit-identical FIPS 180-4 SHA-256 digest (f8a73899aaefadab5b430a0742cdabd33db005321d10f54ecf122e92d4dc803e). Measured 1.64x over C++ Track A in Node v25.3.0 (3.2456 ms -> 1.9768 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (i8x16 shuffle + unrolled)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.wat",
+          "optimizationLog": "Zero-copy multi-block compression directly from input memory in sha256_update with bulk memory.copy/memory.fill, SIMD128 v128.load + i8x16.shuffle big-endian byte-swap for all 16 message words per block plus SIMD state reset and digest store, and fully unrolled 64 FIPS 180-4 rounds with 16-word circular register schedule, static rotation, immediate K[0..63], and native i32.rotr (bit-identical SHA-256 digest). Measured 1.87x over Track A Raw WAT (3.113 ms -> 1.665 ms, 1 MiB in 64 KiB chunks, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -1037,6 +1439,76 @@
           "baselineSource": "/benchmarks/base/database-olap-chart/engine.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/database-olap-chart/engine.js",
           "optimizationLog": "Eliminates 35 per-run TypedArray allocations, indirect column() gathers during sort, per-pass copy-back, and per-row 64-bit carry branches. Packs (sortKey, rowId) into exact 46-bit IEEE-754 Float64 merge keys, runs 4-block-interleaved branchless arithmetic merge sort `b + (a - b) * t` with specialized width=1 pass and batched comparison counts (preserving exact sortComparisons=207,481), and accumulates exact 64-bit category totals in Float64Array(16). Bit-identical (0x56304683 over all 560 output words and all 9 counters). Measured 2.78x over Track A JS in Node 25 (1.6360 ms -> 0.5894 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i8x16 + i32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/database-olap-chart/olap.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 i8x16.swizzle + i32x4.ge_u 4-row columnar predicate scan with fast zero-mask skip and 4-row vectorized emit; packs (sort_key ^ desc_xor, row_id) into contiguous u64 merge keys eliminating indirect key gathers; 4-block-interleaved branchless select<u64> ping-pong bottom-up merge sort preserving exact sortComparisons = 207,481. Bit-identical (0x56304683 and all 9 telemetry counters). Measured 3.16x over AssemblyScript Track A in Node v25.3.0 arm64 (1.0274 ms -> 0.3253 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/database-olap-chart/olap.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-call boxed List<int> allocations with reusable Uint32List/Int64List buffers, packs (sortKey, rowIndex) into 64-bit Int64List entries during filtering, and runs a ping-pong bottom-up merge sort with single integer compares and zero indirect column gathers. Bit-identical output (0x56304683) and comparison counts. Measured 6.73x over Dart Track A in Node v25.3.0 (6.22 ms -> 0.92 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/database-olap-chart/olap.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.cpp",
+          "optimizationLog": "SIMD128 i8x16_swizzle and u32x4_ge 4-row-at-a-time predicate evaluation with fast zero-mask skip and 4-row emit paths, packed (sort_key ^ desc_mask, row_id) u64 keys, and 4-block-interleaved branchless i64 ping-pong bottom-up merge sort preserving exact sortComparisons. Bit-identical output and counters (digest 0x56304683). Measured 3.65x over C++ Track A in Node v25.3.0 (1.2691 ms -> 0.3479 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (i8x16 + i32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/database-olap-chart/olap_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/database-olap-chart/olap.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.wat",
+          "optimizationLog": "SIMD128 i8x16.swizzle + i32x4.ge_u 4-row columnar predicate scan with fast zero-mask skip, 4-row vectorized i8x16.shuffle emit packing (sort_key ^ desc_xor, row_id) into contiguous u64 keys, and byte-addressed 4-block/2-block-interleaved branchless i64.lt_u/select ping-pong bottom-up merge sort with bulk memory.copy tails (bit-identical across all 560 output words and 9 counters including exact 207,481 sortComparisons, digest 0x56304683). Measured 3.65x over Track A Raw WAT (1.151 ms -> 0.315 ms, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -1674,6 +2146,76 @@
       ]
     },
     {
+      "workloadId": "dom.virtualized-scrolling.v1",
+      "manifest": "/benchmarks/multilang-wasm/dom-virtualized-scrolling.manifest.json",
+      "route": "/benchmarks/dom-virtualized-scrolling/",
+      "title": "Virtualized DOM Scrolling",
+      "baselineEngines": [
+        "js",
+        "wat",
+        "asc",
+        "c",
+        "cpp",
+        "rs",
+        "dart"
+      ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/dom-virtualized-scrolling/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-virtualized-scrolling/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.wat"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.ts"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.dart"
+        }
+      },
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript flat typed-array + interpolation-bracketed binary search (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_opt.js",
+          "baselineSource": "/benchmarks/dom-virtualized-scrolling/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/dom-virtualized-scrolling/engine.js",
+          "optimizationLog": "Eliminates 1,800 per-action window object allocations and dynamic Array growth by writing directly into a flat Uint32Array(5400), using an adaptive +/-8 interpolation bracket around scrollTop * (ROW_COUNT / totalHeight) with exact monotonic binary-search fallback. Verified bit-identical digest 0x14d26a90 (20,112 visible items); measured 1.88x vs JS Track A in Node v25.3.0 (0.03964 ms -> 0.02110 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
+    },
+    {
       "workloadId": "game.canvas-arcade.v1",
       "manifest": "/benchmarks/multilang-wasm/game-canvas-arcade.manifest.json",
       "route": "/benchmarks/game-canvas-arcade/",
@@ -1969,6 +2511,76 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i32x4 + i8x16)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts",
+          "optimizationLog": "Hoists per-frame control velocity updates (step-by-257, zero per-entity modulo), fuses 4-entity i32x4 SIMD128 kinematics with unsigned >65535 bounce detection and grid cell hashing, replaces the 16,384-cell full grid clear and empty-cell scan with a 2 KiB row-oriented 128-bit occupied bitset (v128.any_true row skip, register bitmask pruning of all 4 forward neighbors before reading compact i16 heads[], immediate in-order heads[cell]=-1 reset), and vectorizes animation updates 16 entities/iter in i8x16 SIMD128. Bit-identical digests, counters (901ffd22:63e7c852:79718:9:307200:2392:924104), and all 6,272 result words (0xa2a5d89e). Measured 9.13x over AssemblyScript Track A in Node v25.3.0 arm64 (15.1873 ms -> 1.6640 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> arrays with unboxed Int32Lists, eliminates per-entity List allocations in canonicalState, removes % 257 modulo via strided control index tracking, skips empty cells/neighbors before pair tests, and hoists/inlines collision checks with local counters. Bit-identical state, checkpoints, and counters. Measured 7.69x over Dart Track A in Node v25.3.0 (49.77 ms -> 6.47 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.cpp",
+          "optimizationLog": "2-word-per-row sparse bitset broadphase paired with explicit 4-wide f32x4/i32x4 SIMD128 integration, branchless boundary bounce, collision resolution, and entity state updates over SoA arrays (-ffp-contract=off). Bit-identical across all digests and counters (901ffd22:63e7c852:79718:9:307200:2392:924104). Measured 5.04x over C++ Track A in Node v25.3.0 (8.0072 ms -> 1.5900 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (i32x4 + i8x16)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.wat",
+          "optimizationLog": "Hoists per-frame control velocity updates stepping by 257 (zero per-entity modulo), fuses 4-entity i32x4 SIMD128 kinematics with unsigned >65535 fast-path check, i16x8.narrow_i32x4_u packing, and inlined 16-bit grid insertion into a 32 KiB L1-hot linked list + 2 KiB 128-bit row occupancy bitset with v128.any_true empty-row skip and i64.ctz neighbor pruning, plus 16-entity i8x16 animation updates (bit-identical across all 6,272 result words, state 0x901ffd22, checkpoint 0x63e7c852). Measured 4.39x over Track A Raw WAT (7.607 ms -> 1.733 ms, 1,024 entities x 300 frames, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -2072,6 +2684,76 @@
           "baselineSource": "/benchmarks/base-v1/graphics-cpu-path-tracer/engine.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base-v1/graphics-cpu-path-tracer/engine.js",
           "optimizationLog": "Eliminates all per-ray, per-bounce, and per-intersection array/object allocations by keeping all vectors in scalar Math.fround registers, precomputes per-ray reciprocal directions once per bounce, traverses the flat Float32/Int8 SoA BVH in a compact V8 TurboFan-friendly loop with a pre-allocated Int8Array stack reusing Node 0's identical AABB hit result for Node 1, and reuses a pre-allocated framebuffer. Bit-identical framebuffer digest (0x509d4baf) and all 7 oracle counters [3378, 3248, 35866, 6531, 1024, 10287, 1024]. Measured 5.04x over JS Track A in Node v25.3.0 (1.6168 ms -> 0.3208 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (4-ray f32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.ts",
+          "optimizationLog": "4-ray packet tracer in SoA f32x4 SIMD128: precomputes per-ray reciprocal directions once per bounce, unrolls the static 13-node Cornell-box BVH into branch-guided f32x4 slab tests (reusing Node 0's identical AABB hit mask for Node 1) with single bitmask+popcnt accounting, inlines sphere geometry as immediate SIMD constants, vectorizes sphere intersection (f32x4.sqrt), xorshift32 RNG (i32x4), hemisphere sampling, and Reinhard tone mapping while reducing sample radiance in strict ascending sample order. Bit-identical framebuffer digest (0x509d4baf) and all 9 ABI counters. Measured 2.23x over AssemblyScript Track A in Node v25.3.0 arm64 (0.1283 ms -> 0.0575 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') and @JS('Math.sqrt') calls with a native Float32List(1) rounding slot and dart:math sqrt, eliminates all per-ray/per-node allocations (Vec3, Hit, BVH stack, 4 lists per hitBox), flattens scene/BVH tables, precomputes per-ray inverse directions, and tracks counters locally. Bit-identical framebuffer (0x509d4baf) and counters. Measured 10.56x over Dart Track A in Node v25.3.0 (14.22 ms -> 1.35 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.cpp",
+          "optimizationLog": "4-ray packet f32x4 SoA Cornell-box path tracer traversing the unrolled 13-node BVH, f32x4_sqrt sphere intersection, i32x4 xorshift32 RNG, and vectorized bounce shading simultaneously across 4 rays (-ffp-contract=off). Bit-identical RGBA framebuffer and all 9 ABI counters (digest 0x509d4baf). Measured 2.46x over C++ Track A in Node v25.3.0 (0.1414 ms -> 0.0574 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (4-ray f32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/render.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/render.wat",
+          "optimizationLog": "Zero-call monolithic 4-ray packet tracer in SoA f32x4 SIMD128: precomputes reciprocal ray directions once per bounce, fully unrolls the static 13-node BVH slab tests (f32x4.pmin/pmax) and 7-sphere intersections (f32x4.sqrt), runs inlined i32x4 xorshift32 RNG, Russian roulette, v128.load32_lane material gathers, and SIMD tone mapping with strict ascending sample accumulation (bit-identical framebuffer digest 0x509d4baf and all 9 ABI counters). Measured 2.29x over Track A Raw WAT (0.1316 ms -> 0.0574 ms, 16x16x4 spp, Node v25.3.0 arm64).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -2181,6 +2863,76 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f64x2 + i32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts",
+          "optimizationLog": "Precomputes frame-invariant per-vertex shaded RGBA colors and SoA positions once, replaces per-frame 36 KiB scratch clearing + copy with single upfront bulk memory.fill plus dirty-bbox SIMD128 depthbuf reset, fuses backface culling and rasterization into a single triangle pass over cache-localized 16-byte ScreenVtx structs, vectorizes vertex rotation/projection with exact IEEE-754 f64x2 (0 ULP), and steps 32-bit incremental edge functions with branchless sign-bit tests ((e0&e1&e2)<0) and i32x4 SIMD128 spans. Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 2.78x over AssemblyScript Track A in Node v25.3.0 arm64 (8.786 ms -> 3.165 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange calls with manual copy loops, merges visibility/pick and rasterization into one triangle pass, uses incremental edge stepping in the 96x96 rasterizer, writes packed RGBA Uint32 words directly into output (eliminating 22 MB of per-frame copies), and uses bit-exact shift division for _rotScale. Bit-identical output block (0xa594d4dd). Measured 1.69x over Dart Track A in Node v25.3.0 (20.38 ms -> 12.05 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
+          "optimizationLog": "SIMD128 f64x2/i32x4 vertex rotation and perspective projection, i32x4 depth-buffer clear, and 4-pixel-wide i32x4 SIMD scanline edge-equation rasterizer with vectorized depth compare and bit-exact shading (-ffp-contract=off). Bit-identical normalized digest (0xa594d4dd). Measured 2.97x over C++ Track A in Node v25.3.0 (10.4457 ms -> 3.5221 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f64x2 + i32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.wat",
+          "optimizationLog": "Precomputes frame-invariant per-vertex shaded RGBA colors and SoA positions once, zeros the 22.1 MiB retained pixel block once via bulk memory.fill with SIMD128 dirty-bbox depth buffer resets, runs exact IEEE-754 f64x2 SIMD128 4-vertex animation transform and perspective projection, and uses a fast-path 4-pixel-wide i32x4 SIMD128 edge rasterizer with branchless sign-bit inside test ((e0 & e1 & e2) < 0) and v128.bitselect depth/color writes (bit-identical across all 22,137,712 bytes, normalized oracle 0xa594d4dd). Measured 2.99x over Track A Raw WAT (10.129 ms -> 3.391 ms, 600 frames, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -2284,6 +3036,76 @@
           "baselineSource": "/benchmarks/image-demo-js-engine.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/image-demo-js-engine.js",
           "optimizationLog": "Reuses a pre-allocated TypedArray workspace with cached Uint32Array views. flood_fill uses generation-stamped Uint16Array visited marks (zero per-call visited clear), packed (y<<16)|x stack entries (zero div/mod), Uint32Array bulk copy + packed RGBA32 fill, and inlined unsigned range threshold checks (((c-lo)>>>0)<=span). luma_gaussian_pipeline fuses RGB->luma and horizontal [1,2,1] blur into a single sliding-register row pass (eliminating intermediate luma buffer traffic and %/Math.floor) and packs vertical [1,2,1] output + alpha into Uint32Array stores. Bit-identical digests (flood_fill 0x6cc3bbf1, luma_gaussian_pipeline 0x39c67cac). Measured in Node v25.3.0 (arm64 macOS): flood_fill 2.65x (0.0319 ms -> 0.0121 ms), luma_gaussian_pipeline 1.57x (0.0048 ms -> 0.0030 ms) over JS Track A.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (u8x16 + u16x8)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/image-editing/image_kernels.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.ts",
+          "optimizationLog": "Keeps flood_fill counters in local registers via exact algebraic identities, removes per-pixel div/mod using power-of-2 bitmask + interior 4-neighbor fast path (packed (index<<16)|x for general widths) and u8x16 saturating-sub 4-channel threshold tests (v128.load32_zero + i8x16.sub_sat_u), and vectorizes luma_gaussian_pipeline across 16-pixel u16x8 RGB-to-luma, 8-pixel aligned u16x8 horizontal [1,2,1] with boundary shuffles, and 8-pixel vertical [1,2,1] + RGBA alpha-splicing i8x16.shuffle. Bit-identical output digests (0x6cc3bbf1, 0x39c67cac) and all 9 ABI counters. Measured in Node v25.3.0 (arm64 macOS): flood_fill 2.41x (0.01658 ms -> 0.00688 ms), luma_gaussian_pipeline 6.67x (0.00314 ms -> 0.00047 ms) over AssemblyScript Track A.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/image-editing/image_kernels.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Reuses preallocated WasmGC stack/mask/luma/horiz buffers, packs (y, x) coordinates on the flood-fill stack to eliminate % and ~/ per pixel, and runs 2D branchless interior spans for the separable Gaussian blur. Bit-identical outputs (0x6cc3bbf1, 0x39c67cac) and counters. Measured 1.74x (flood_fill) and 2.03x (luma_gaussian_pipeline) over Dart Track A in Node v25.3.0.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/image-editing/image_kernels.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.cpp",
+          "optimizationLog": "Single C++ SIMD128 binary exporting both kernels (stack isolated above page 0 via global-base 65536): scanline span flood_fill with saturating u8x16_sub_sat RGBA threshold matching and 8-pixel i16x8 SIMD128 luma + separable 5-tap Gaussian blur pipeline. Bit-identical digests (flood_fill 0x6cc3bbf1, luma_gaussian_pipeline 0x39c67cac). Measured 3.78x on flood_fill (0.0244 ms -> 0.0065 ms) and 4.45x on luma_gaussian_pipeline (0.00333 ms -> 0.00075 ms) over C++ Track A in Node v25.3.0.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (u8x16 + u16x8)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/image-editing/image_kernels_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_simd.wat",
+          "baselineSource": "/benchmarks/image-editing/image-editing.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/image-editing/image-editing.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 kernels preserving the fixed 64 KiB page-0 ABI layout. flood_fill eliminates per-pixel div/mod via a power-of-2 bitmask fast path and packed-x general path, keeps exact counters in locals with algebraic identities, uses u8x16 saturating-sub 4-channel threshold checks (v128.load32_zero + i8x16.sub_sat_u), keeps the next DFS left neighbor in a register to avoid stack round-trips, and packs replacement writes into single i32.store ops. luma_gaussian_pipeline vectorizes 16-pixel RGB-to-luma via uzp1/uzp2 deinterleave + i16x8.extmul_low/high_i8x16_u + uzp2 high-byte pack, 8-pixel v128.load8x8_u horizontal [1,2,1] with boundary shuffles, and a contiguous interior vertical [1,2,1] sweep with alpha-splicing i8x16.shuffle. Bit-identical digests (flood_fill 0x6cc3bbf1, luma_gaussian_pipeline 0x39c67cac) and all 9 ABI counters. Measured in Node v25.3.0 (arm64 macOS): flood_fill 2.85x (0.01741 ms -> 0.00610 ms), luma_gaussian_pipeline 7.20x (0.00296 ms -> 0.00041 ms) over Raw WAT Track A.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -2445,6 +3267,94 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i32x4 + i16x8)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 pipeline with 16x16 cache-blocked 4x4 v128 i32x4.shuffle EXIF-6 CW transpose, sliding-window horizontal Q12 Lanczos-3 (reusing extended u16x8 pixel pairs for 4 output pixels per loop iteration via i32x4.extmul_i16x8_s + saturating narrowing), 16-byte vertical Lanczos-3, sliding-register 16-byte i16x8 3x3 unsharp mask (3 loads/iter via i32x4.shuffle + u8x16 narrowing), single-u32 pixel QOI encoding with v128 index clear, and 4x-unrolled u32 FNV-1a hashing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1). Measured 2.76x over AssemblyScript Track A in Node v25.3.0 (2.0217 ms -> 0.7323 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Fuses JS input reading directly into EXIF orientation (removing cross-interop setRange), unrolls 4-channel RGBA loops with branchless interior spans in Lanczos-3 and unsharp mask, replaces .toSigned(8) calls with shifts in QOI encoding, and unrolls FNV-1a 4 bytes per word. Bit-identical QOI hash (0xcf0952d1). Measured 1.20x over Dart Track A in Node v25.3.0 (5.18 ms -> 4.30 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "rs-simd",
+          "label": "Rust SIMD128 (Track B)",
+          "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.rs",
+          "optimizationLog": "Explicit Rust core::arch::wasm32 SIMD128 thumbnail pipeline: 16x16 tiled 4x4 v128 EXIF auto-orient transpose, separable Q12 6-tap Lanczos-3 resize (2-pixel sliding-window horizontal pass + 16-byte vertical i32x4_extmul_i16x8 with saturating u8x16 narrowing), 16-byte i16x8 3x3 unsharp mask, and fast QOI encode. Bit-identical output (digest 0xcf0952d1). Measured 2.21x over Rust Track A in Node v25.3.0 (1.7398 ms -> 0.7861 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.cpp",
+          "optimizationLog": "Explicit C++ wasm_simd128 thumbnail pipeline: 16x16 tiled 4x4 v128 EXIF auto-orient transpose, separable Q12 6-tap Lanczos-3 resize (2-pixel sliding-window horizontal pass + 16-byte vertical i32x4_extmul_i16x8 with saturating u8x16 narrowing), 16-byte i16x8 3x3 unsharp mask, and fast QOI encode. Bit-identical output (digest 0xcf0952d1). Measured 2.54x over C++ Track A in Node v25.3.0 (1.8967 ms -> 0.7479 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (i32x4 + i16x8)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 kernel preserving Track A 63-page 16-byte-aligned linear memory layout and bit-exact QOI output: 16-pixel strip-mined 4x4 v128 i8x16.shuffle EXIF-6 transpose with sequential forward destination stores (plus 16-byte SIMD copy/reverse for orient 1/3); 4-pixel (16-byte) horizontal Q12 Lanczos-3 using sliding 2-load deinterleave shuffles, hoisted borders, and linear bias-first i32x4.extmul_low/high_i16x8_s chains; 16-byte vertical Q12 Lanczos-3 with arithmetic shift-12 and saturating i16x8/i8x16 narrowing; pipelined 16-byte i16x8 column-sum 3x3 unsharp mask with algebraic (m<<5)-(ca<<1)+8 multiply elimination and saturating u8x16 narrowing; and QOI encoding with 16 v128.store hash-table clears, single-i32 pixel loads, biased LUMA/DIFF packed stores, and fused streaming FNV-1a hashing. Bit-identical QOI bitstream (197,203 bytes, digest 0xcf0952d1). Measured 4.46x over Raw WAT Track A in Node v25.3.0 (1.9420 ms -> 0.4359 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -2566,6 +3476,58 @@
           "baselineSource": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.rs",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.rs",
           "optimizationLog": "Explicit core::arch::wasm32 4×16 register-blocked f32x4 GEMM in strict ascending i = 0..W-1 order with 4× i-unrolling and bounds-check-free raw pointers, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter, zero static data segments). Bit-identical (0 ULP, 0x02f12fdb). Measured 8.15x over Rust Track A baseline in Node 25 (0.5273 ms -> 0.0647 ms kernel; 7.90x with buffer copies, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f32x4 + f64x2)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 4x16 register-blocked f32x4 GEMM in strict ascending i = 0..width-1 order with 4x i-unrolling via v128.load and i32x4.shuffle lane splats, plus 4-chain ILP f64x2 vectorized GELU-tanh (8 elements/iter with exact Horner exp/tanh polynomial and bit-shifted 2^k, zero static data segments). Bit-identical (0 ULP, 0x02f12fdb). Measured 9.56x over AssemblyScript Track A in Node v25.3.0 (0.6642 ms -> 0.0695 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') and JS proxy accesses with reusable native WasmGC Float32Lists, interchanges loops (bi/o/i -> bi/i/o) with 4x unrolling along contiguous weight rows while keeping strict ascending-i f32 accumulation, and reuses a single ByteData(8) for GELU pow2Exact. Bit-identical to strict-f32 oracle (0x02f12fdb). Measured 19.20x over Dart Track A in Node v25.3.0 (35.47 ms -> 1.85 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f32x4 + f64x2)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_simd.wat",
+          "baselineSource": "/benchmarks/v2/ml-dense-mlp/ml-dense-mlp.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v2/ml-dense-mlp/ml-dense-mlp.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 kernel with zero static data segments: 4x16 register-blocked f32x4 GEMM in strict ascending i=0..W-1 order using 4x i-unrolled v128.load and single-register lane-splat i8x16.shuffle (plus 4x4, 4x1, 1x4, 1x1 edge tails), paired with 4-chain ILP f64x2 GELU-tanh (8 elements per iteration) using exact degree-12 Horner exp/tanh polynomial, bit-shifted 2^k scaling, v128.const immediates, NaN/saturation guards, and +0.0 signed-zero normalization. Bit-identical (0 ULP, 0x02f12fdb) on 16x128x4 and odd edge shapes. Measured 9.30x over manifest v2 Raw WAT (0.5376 ms -> 0.0578 ms) and 8.53x over mlp_forward_wat (0.4932 ms -> 0.0578 ms) in Node v25.3.0 (arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -2905,6 +3867,24 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-ikj-simd",
+          "label": "AssemblyScript i/k/j + SIMD128 (f32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-gemm/gemm_ikj_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm_ikj_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 4x16 register-blocked i/k/j f32x4 GEMM with 4x k-unrolling via v128.load of A rows and i32x4.shuffle lane splats, sharing 16 contiguous B columns across 4 A rows while keeping 16 f32x4 accumulators in registers in strict ascending t = 0..k-1 order and normalizing -0 via +0.0f (0 ULP deviation, bit-identical digest 0x777b8f6c). Measured 13.93x over AssemblyScript Track A in Node v25.3.0 (0.9410 ms -> 0.0675 ms, 128^3, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -3008,6 +3988,76 @@
           "baselineSource": "/benchmarks/base/ml-keyword-spotting/engine.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/ml-keyword-spotting/engine.js",
           "optimizationLog": "Packs all boxed constants.v1.js arrays once into flat TypedArrays with precomputed 9-bit bitrev, contiguous stage twiddles, and exact Int32 saturation thresholds; fuses Hann Q15 windowing+bitrev with clz32 ilog2; replaces modulo-49 context indexing with a rolling zero-padded 58x12 buffer and 5-column register-blocked, row-clipped Conv0 writing into zero-padded 27x7x8 padA; runs channel-outer unrolled 5-col Depthwise 3x3, 2-channel-blocked Pointwise 1x1, exact Int32 (Math.imul+8388608)>>24 requantization (zero Float64/Math.floor), and hoisted Global Average Pool (12x fewer sums). Bit-identical across all 3 FNV digests (0x5d815c70/0xee979533/0x86652900). Measured 3.62x over JS Track A in Node v25.3.0 arm64 (37.23 ms -> 10.30 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i32x4.dot + i8x16)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 end-to-end KWS pipeline with raw StaticArray pointers (zero bounds checks, zero runtime imports): precomputed 9-bit bitrev swap table, contiguous stage twiddles, i64x2.extmul_i32x4_s SIMD FFT, i32x4.abs mel band sums + clz ilog2; rolling zero-padded 58x16 context window; 5-column register-blocked Conv0 and 2-element pointwise blocks via i32x4.dot_i16x8_s; sliding 3-row i8x16 depthwise blocks via i16x8.extmul_i8x16_s with branchless i32x4.abs + u64x2 requantization; hoisted i16x8 global average pool and i32x4.dot_i16x8_s dense classifier. Bit-identical across all 3 FNV digests (0x5d815c70/0xee979533/0x86652900) and all 17 counters. Measured 39.34x over AssemblyScript Track A in Node v25.3.0 (76.5243 ms -> 1.9453 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange with manual copy, caches 9-bit FFT bit-reversal table, transposes conv0 and depthwise weights to accumulate all 8 channels in scalar registers (removing 8x redundant modulo and bounds checks), uses bit-shift Q24 requantization, unrolls 8-channel pointwise conv, and computes global average pooling once per hop instead of 12x. Bit-identical counters and FNV-1a digests (0x5d815c70). Measured 4.49x over Dart Track A in Node v25.3.0 (82.32 ms -> 18.32 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.cpp",
+          "optimizationLog": "SIMD128 f32x4 FFT butterflies and log-Mel frontend plus INT8 quantized DS-CNN depthwise/pointwise convolutions using i32x4_dot_i16x8 and vectorized i64x2_extmul_i32x4 + i8x16_narrow_i16x8 fused ReLU/requantization (-ffp-contract=off). Bit-identical across all 3 FNV digests (0x5d815c70 / 0xee979533 / 0x86652900) and 17 counters. Measured 4.61x over C++ Track A in Node v25.3.0 (12.0863 ms -> 2.6221 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (i32x4.dot + i8x16)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-keyword-spotting-v1/kws_run.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting-v1/kws_run.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 end-to-end KWS pipeline with compile-time pre-packed static constant/weight tables (18,672 B binary): i16x8 SIMD Hann windowing, 4x-unrolled u16-address bit-reversal swaps, fused radix-4 Stage 1+2 and hoisted Stage 3/4 SIMD128 FFT with Stage 9 fused into L1 magnitude (skipping unused bins 257..511), branchless i32.clz Mel log-band sums and i32x4.dot_i16x8_s DCT; zero-copy 5-column register-blocked Conv0 reading directly from ALL_FEATURES with exact kernel-row bounds and paired i8x16 weights via i16x8.extmul_i8x16_s; sliding 3-row depthwise 3x3 blocks with overflow-free 3-tap i16x8 sums and branchless clamped-i32 requantization; 2-pixel register-blocked pointwise 1x1 blocks with paired i8x16 weights and fused 2-pixel i8x16 narrowing stores; and hoisted i16x8 global average pool with exact magic-multiply div-by-125 and i32x4.dot_i16x8_s 12-class dense projection. Bit-identical across all 3 FNV digests (0x5d815c70/0xee979533/0x86652900) and all 17 exact counters. Measured 9.13x over Raw WAT Track A in Node v25.3.0 (10.0248 ms -> 1.0977 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3117,6 +4167,76 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f32x4 + i8x16)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 across all 6 frozen kernels with zero static data segments: v128 exponent-mask finite checks; preloaded B-row f32x4 and i16x8/i32x4.extmul_i16x8_s unrolled GEMM; 8-pixel row-register-blocked f32x4 and i32x4 Conv loading filter weights once per row in strict (ky,kx,c) order; 4-way ILP f32x4 Softmax preserving exact left-to-right sum; full i8x16.swizzle LUT + f32x4 Softmax-i8. Bit-identical (0 ULP, 0x82cbdd1f across all 6 kernels + NaN/Inf rejection). Measured 14.90x over AssemblyScript Track A in Node v25.3.0 (0.00782 ms -> 0.00053 ms pure steady-state, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls with native Float32List store demotion and a 2-slot rounding scratch, stages small tensors into reusable native typed arrays, hoists 4-channel accumulators in convF32/convI8, unrolls gemmI8, and caches row deltas in softmaxI8. Bit-identical across all 6 kernels (0x82cbdd1f). Measured 5.37x over Dart Track A in Node v25.3.0 (0.2826 ms -> 0.0526 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.cpp",
+          "optimizationLog": "Explicit wasm_simd128 f32x4 GEMM/conv2d, i32x4_dot_i16x8 int8 GEMM/conv2d, and SIMD max/scale softmax across all 6 exported numeric kernels while keeping strict left-to-right FP accumulation order (-ffp-contract=off). Bit-identical output (digest 0x82cbdd1f). Measured 1.74x over C++ Track A in Node v25.3.0 (0.00726 ms -> 0.00418 ms including JS copies).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f32x4 + i8x16)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 across all 6 frozen kernels with zero static data segments: 4-way unrolled v128 f32x4.sub finite checks; preloaded B-row f32x4 register-blocked GEMM in strict k=0..8 order; paired-row i32x4.dot_i16x8_s + extmul GEMM-i8; 8-pixel row-register-blocked Conv-f32 loading each 24-float input row once into 6 v128 registers in strict (ky,kx,c) order; 8-pixel row-register-blocked Conv-i8 streaming each input byte once across kx=0..2 with i32x4.mul/add; unrolled 4-way ILP f32x4 8-squaring Softmax-f32 with exact left-to-right sum; and i8x16.max_s + v128.const i8x16.swizzle LUT + f32x4 Softmax-i8. Bit-identical (0 ULP, 0x82cbdd1f across all 6 kernels + NaN/Inf rejection verified). Measured 6.72x over Raw WAT Track A in Node v25.3.0 (0.003383 ms -> 0.000503 ms steady-state, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -3202,6 +4322,94 @@
           "baselineSource": "/benchmarks/ml-quantized-image-inference/engine.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/ml-quantized-image-inference/engine.js",
           "optimizationLog": "Replaces inner-loop Int32Array jsAcc[0..7] traffic with 8 scalar Int32 register accumulators across Conv1, Conv2a, and Conv2b; transposes Conv2a/Conv2b weights once per batch into contiguous [ky][kx][oc][ic] layout; hoists ky/kx padding bounds and runs branchless fully unrolled ic=0..7 x oc=0..7 inner loops; fuses 8-channel Global Average Pool into one 64-pixel pass, unrolls Dense, uses signed | 0 FNV-1a, and reuses pre-allocated workspace TypedArrays (bit-identical classCounts, predictions, 2,000 logits, and digest 0x41786798). Measured 2.93x over JS Track A in Node v25.3.0 arm64 (12.92 ms -> 4.41 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i32x4.dot_i16x8_s)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 int8 ResNet pipeline fitting in 4 Wasm pages (262,144 B): repacks Conv1, Conv2a, and Conv2b weights once per batch into i16x8 pair-interleaved layout for i32x4.dot_i16x8_s; uses zero-padded 10x10x8 feature maps and 8-pixel row register blocking (16 i32x4 accumulators) to load weights once per row and eliminate inner spatial branches; vectorizes ReLU+skip+clamp narrowing, single-pass i16x8 Global Average Pool, and i32x4.dot_i16x8_s Dense classifier. Bit-identical across all 2,212 result words and oracle digest 0x41786798. Measured 4.31x over AssemblyScript Track A in Node v25.3.0 (2.4226 ms -> 0.5627 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange with manual copy loops, scalarizes all 8 output channel accumulators into local registers across conv1/conv2a/conv2b, skips zero ReLU activations before 8-wide MACs, hoists biases and kernel bounds, and unrolls 8-channel GAP and dense dot products. Bit-identical logits and digest (0x41786798). Measured 2.01x over Dart Track A in Node v25.3.0 (11.29 ms -> 5.61 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "rs-simd",
+          "label": "Rust SIMD128 (Track B)",
+          "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.rs",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.rs",
+          "optimizationLog": "Explicit Rust core::arch::wasm32 SIMD128 INT8 ResNet inference using i32x4_dot_i16x8 over 8-element i16x8 channel strips for 3x3 conv and 1x1 pointwise layers, 4-output-channel register blocking with hoisted input loads, SIMD 2x2 max-pool, and vectorized requantization. Bit-identical output (digest 0x41786798). Measured 3.29x over Rust Track A in Node v25.3.0 (2.0907 ms -> 0.6355 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.cpp",
+          "optimizationLog": "Explicit wasm_simd128 i32x4_dot_i16x8 over 8-element i16x8 channel strips for 3x3 and 1x1 quantized convolutions with 4-output-channel register blocking, SIMD 2x2 max-pool, and vectorized requantization. Bit-identical output (digest 0x41786798). Measured 3.21x over C++ Track A in Node v25.3.0 (2.1161 ms -> 0.6596 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (i32x4.dot_i16x8_s)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 int8 ResNet preserving Track A 3-page (196,608 B) memory footprint with zero static data segments: repacks Conv1, Conv2a, and Conv2b weights once per call into contiguous [ky][ic][kx][oc] i32 blocks in page-3 scratch and pre-widens Dense weights to i16x8; 8-pixel row-register-blocked i32x4 Conv1 (stride 2), Conv2a, and Conv2b with hoisted bias vectors, branchless ky bounds, zero-border tap skipping, and single-pass input-byte reuse across kx taps; packs 2 ReLU pixels per 16-byte store via i16x8/i8x16 narrowing; fuses residual skip add and 8-channel i16x8 Global Average Pool directly into Conv2b (eliminating feat_c traffic); and computes 4-class batched Dense via i32x4.dot_i16x8_s + 4x4 transpose reduction. Bit-identical (digest 0x41786798 and all 2,212 result words). Measured 8.30x over Raw WAT Track A in Node v25.3.0 (2.4960 ms -> 0.3007 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3311,6 +4519,76 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.ts",
+          "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 in the top 8 KiB of page 0 (compatible with both offset 0 and offset 1024), fuses stages (1,2,4) into an 8-element SIMD128 pass with v128.load64_splat twiddles, and fuses stage pairs ((8,16), (32,64), (128,256)) into contiguous 4-wide f32x4 radix-4 passes, collapsing 9 stages into 4 memory passes (0 ULP deviation, bit-identical hash 0x9244318b). Measured 7.26x kernel-only (0.00324 ms -> 0.00045 ms) and 6.10x with copy (0.00331 -> 0.00054 ms) over AssemblyScript Track A at 512 floats (Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "optimizationLog": "Cached twiddle tables (built once per N in static upper memory at global-base 53248) plus specialized radix-2 stages 1 and 2 and 4-wide f32x4 SIMD128 complex butterflies for all stages with half >= 4 (-ffp-contract=off). Bit-identical output (digest 0x9244318b). Measured 5.12x over C++ Track A on fft-kernel in Node v25.3.0 (0.00351 ms -> 0.00069 ms; 5.24x on multilang-wasm; 1.39x on audio-fft including JS windowing).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.wat",
+          "optimizationLog": "Lazily caches the exact four-term Taylor f32 twiddle recurrence for stages 1..256 in high memory [61440..65536), fuses stages (1,2,4) into an 8-element f32x4 SIMD128 register pass with i8x16.shuffle, and fuses stage pairs ((8,16), (32,64), (128,256)) into 4-wide f32x4 radix-4 passes, collapsing 9 stages into 4 memory passes (0 ULP, bit-identical digest 0x9244318b). Measured 7.04x over Track A Raw WAT (0.00335 ms -> 0.00048 ms, 512 floats, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -3414,6 +4692,76 @@
           "baselineSource": "/demo-assets/audio/benchmarks/audio-fft/workload.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/demo-assets/audio/benchmarks/audio-fft/workload.js",
           "optimizationLog": "8-way unrolled 32-bit integer sum (1.30x: 0.2950 ms -> 0.2278 ms, digest 0x1fb74f20) and lazily cached four-term f32 Taylor twiddles with fused radix-8/radix-4 FFT passes collapsing 9 passes into 4 (2.56x with pre-allocated scratch: 0.01120 ms -> 0.00437 ms, 2.29x with fresh copies: 0.00490 ms, digest 0x9244318b), 0 ULP Object.is bit-identical in Node v25.3.0 arm64.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i32x4 + f32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.ts",
+          "optimizationLog": "8-way unrolled AssemblyScript v128 i32x4 sum (8.45x vs AssemblyScript Track A) and lazily cached bit-identical Taylor twiddles with fused radix-8/radix-4 f32x4 FFT passes (7.26x kernel-only vs AssemblyScript Track A), 0 ULP bit-identical.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (i32x4 + f32x4)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.cpp",
+          "optimizationLog": "4x unrolled C++ SIMD128 i32x4 sum (6.85x vs C++ Track A) and cached twiddles with 4-wide f32x4 SIMD128 FFT butterflies (5.12x vs C++ Track A), bit-identical (0x1fb74f20 / 0x9244318b).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (i32x4 + f32x4)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 combining unrolled i32x4 sum_u32 and cached-twiddle fused radix-8/radix-4 f32x4 FFT passes (7.04x over Track A Raw WAT on FFT), 0 ULP bit-identical.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3541,6 +4889,128 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (i32x4)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/sum_u32_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/sum_u32.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.ts",
+          "optimizationLog": "8-way unrolled AssemblyScript v128 i32x4.add vector accumulators summing 32 u32 values (128 B) per loop iteration with immediate-offset v128.load instructions, shuffle horizontal reduction, and 4-wide/scalar tail handling (--enable simd -O3 --runtime stub --noAssert). Modulo-2^32 addition is strictly associative and commutative (bit-identical digest 0x1fb74f20). Measured 8.45x over the AssemblyScript Track A baseline at 1M values (0.30107 ms -> 0.03562 ms, Node v25.3.0 arm64).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/fft_kernel_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0.",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/sum_u32_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/sum_u32.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/sum_u32.cpp",
+          "optimizationLog": "4x unrolled 128-bit SIMD128 i32x4 reduction (16 u32 elements per iteration across 4 independent vector accumulators) with horizontal lane fold and scalar tail. Exact wrapping u32 sum (digest 0x1fb74f20). Measured 6.85x over C++ Track A in Node v25.3.0 on sum-u32 (0.2515 ms -> 0.0367 ms; 6.80x on multilang-wasm).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
+    },
+    {
+      "workloadId": "network.http2-quic-state.v1",
+      "manifest": "/benchmarks/multilang-wasm/network-http2-quic-state.manifest.json",
+      "route": "/benchmarks/base/network-http2-quic-state/",
+      "title": "HTTP/2 and QUIC state demo | Wasm versus JavaScript",
+      "baselineEngines": [
+        "js",
+        "wat",
+        "asc",
+        "c",
+        "cpp",
+        "rs",
+        "dart"
+      ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/v1/network-http2-quic-state/engine.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/network-http2-quic-state/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.wat"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.ts"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.dart"
+        }
+      },
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript zero-allocation scalar byte-cursor parser (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_opt.js",
+          "baselineSource": "/benchmarks/v1/network-http2-quic-state/engine.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/network-http2-quic-state/engine.js",
+          "optimizationLog": "Replaces per-varint [value, nextPos] tuple allocations, per-record/frame Uint8Array.subarray() views, pending Array spreads, and Uint8Array.from(pending) copies with scalar byte cursors and a reusable 1024-byte pending Uint8Array. Verified bit-identical 64-word state digest 0x7fe3163e (0 errors) and exact match against frozen expected-state.u32le; measured 6.64x vs JS Track A in Node v25.3.0 (0.24426 ms -> 0.03680 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -3608,6 +5078,76 @@
           "baselineSource": "/benchmarks/base/network-pcap-decode/engine.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/network-pcap-decode/engine.js",
           "optimizationLog": "Replaces per-packet subarray slices, heap flow objects, spread-pushed JS reassembly arrays, and property-name comparator sorting with a pre-allocated struct-of-arrays flow table, flat 16x256 byte reassembly workspace, inlined endian/DNS decoders, and inline insertion sort. Verified bit-identical 208-byte output (FNV-1a 0x578064ea); measured 5.92x in Node 25 (0.0028 ms -> 0.0005 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
+    },
+    {
+      "workloadId": "numeric.fft-spectral-filter.v1",
+      "manifest": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter.manifest.json",
+      "route": "/benchmarks/numeric-fft-spectral-filter-v1/",
+      "title": "2^20-sample FFT spectral filter",
+      "baselineEngines": [
+        "js",
+        "wat",
+        "asc",
+        "c",
+        "cpp",
+        "rs",
+        "dart"
+      ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/numeric-fft-spectral-filter/workload.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/numeric-fft-spectral-filter/workload.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.wat"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.ts"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.dart"
+        }
+      },
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript fused SoA + register-tiled len=2/4/8 stages (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_opt.js",
+          "baselineSource": "/benchmarks/base/numeric-fft-spectral-filter/workload.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/numeric-fft-spectral-filter/workload.js",
+          "optimizationLog": "Reuses split real/imag SoA Float32Array workspaces and a cached bit-reversal map, fuses Hann window + bit-reversal + len=2/4/8 stages in registers, fuses spectral gain + conjugate + inverse bit-reversal + len=2/4/8 stages, 4x-unrolls len>=16 stages, and fuses final conjugate + 1/N scale into the len=N stage while preserving strict IEEE-754 f32 evaluation order. Verified 100% bit-identical raw f32 digest 0x9900ce1c across all 131,072 components; measured 1.33x vs JS Track A in Node v25.3.0 (3.1714 ms -> 2.3809 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3730,6 +5270,76 @@
           "baselineSource": "/benchmarks/base/numeric-polybench-panel/workload.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/numeric-polybench-panel/workload.js",
           "optimizationLog": "Reuses pre-allocated Float64Array workspaces instead of per-call .slice() copies, hoists row base offsets and alpha * A[i, k] out of inner j loops, and zeroes upper-triangular Cholesky entries with TypedArray.fill. Preserves exact IEEE-754 f64 evaluation order (0 ULP deviation, bit-identical). Measured 1.06x over the JS Track A baseline (0.0746 ms -> 0.0705 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f64x2)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 f64x2 vectorization across all 4 PolyBench kernels with zero static data segments: 2x8 register-blocked f64x2 GEMM hoisting alpha * A[i,k] in strict ascending k order; register-held Cholesky accumulators with 2-wide f64x2.mul subtracted sequentially lane-by-lane and f64x2 upper-triangle zeroing; 4-wide (2x f64x2) stencil5/jacobi2d with sliding i64x2.shuffle horizontal neighbors preserving exact left-to-right IEEE-754 f64 sum order. Bit-identical (0 ULP, digest 0x2676e855). Measured 2.35x over AssemblyScript Track A in Node v25.3.0 (0.0380 ms -> 0.0162 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Stages Float64Arrays into reusable native WasmGC Float64Lists via manual loops, hoists alpha * a[i,k] and row offsets, keeps Cholesky inner reductions in scalar registers, and unrolls GEMM and Jacobi2D inner loops 4x in exact IEEE-754 f64 order. Bit-identical across all 4 kernels (0x2676e855). Measured 2.28x over Dart Track A in Node v25.3.0 (0.2176 ms -> 0.0952 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp",
+          "optimizationLog": "Explicit wasm_simd128 f64x2 vectorization across all 4 PolyBench kernels (-ffp-contract=off): 2x8 + 2x2 register-blocked f64x2 GEMM hoisting alpha*A[i,k] in strict ascending k order, Cholesky with 4-wide/2-wide f64x2.mul subtracted sequentially lane-by-lane and f64x2 upper-triangle zeroing, and 4-wide stencil5/jacobi2d using sliding i64x2.shuffle horizontal neighbors. Bit-identical (0 ULP, digest 0x2676e855). Measured 1.70x pure Wasm panel speedup over C++ Track A in Node v25.3.0 (0.0270 ms -> 0.0159 ms; 1.16x including per-call JS fixture rebuild).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f64x2)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 (f64x2) kernels preserving exact IEEE-754 f64 evaluation order per cell (0 ULP, bit-identical across gemm, cholesky, stencil5, and jacobi2d). gemm vectorizes beta scaling (4-wide f64x2), hoists alpha * A[i, k], unrolls k by 4 to cut C traffic 4x, and vectorizes the inner j loop 4-wide (2 x f64x2). cholesky jams 4 off-diagonal columns into two f64x2 accumulators with trn1/trn2 lane transposes for true SIMD f64x2 mul-sub in exact left-to-right k order, vectorizes diagonal squares with f64x2, and zeroes the upper triangle with v128.store. stencil5 and jacobi2d use a 4-wide sliding-window f64x2 loop with i8x16.shuffle and incrementing row pointers (6 vector loads per 4 outputs). Bit-identical panel digest (0x2676e855) and stencil5 digest (0xa6ca5e37). Measured 3.47x over Raw WAT Track A in Node v25.3.0 (0.04102 ms -> 0.01181 ms kernels + copies, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -4189,6 +5799,76 @@
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f64x2 symmetric)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 f64x2 4-outer-i x 2-inner-j Newton's 3rd law symmetric pairwise force accumulation (i < j), halving pairwise sqrt/div count and quartering body-j loads/stores while strictly preserving ascending neighbor accumulation order 0..k-1, k+1..n-1 per body, plus precomputed gm[j] = gravity * mass[j] in out scratch and f64x2 leapfrog KDK integration + v128 slab copy. Bit-identical (0 ULP, 0xcc38c1bc on both state and output). Measured 1.99x over AssemblyScript Track A in Node v25.3.0 (0.7756 ms -> 0.3894 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Stages all body arrays into reusable native WasmGC Float64Lists via manual copy loops, precomputes gravity * mass[j] once in exact left-to-right f64 order, and splits j < i and j > i loops to remove the inner self-interaction branch. Bit-identical final state (0xcc38c1bc). Measured 2.12x over Dart Track A in Node v25.3.0 (1.65 ms -> 0.78 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.cpp",
+          "optimizationLog": "Newton's 3rd law symmetry (i < j) with 4-outer-i x 2-inner-j f64x2 blocking preserving strict ascending neighbor accumulation order per body, precomputed gm[j] = gravity * mass[j] scratch, and vectorized f64x2 leapfrog KDK integration (-ffp-contract=off). Bit-identical output (digest 0xcc38c1bc). Measured 2.19x over C++ Track A in Node v25.3.0 (0.8529 ms -> 0.3894 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f64x2 symmetric)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 kernel with zero static data segments: precomputes gm[j] = gravity * mass[j] into out scratch with f64x2, applies Newton's 3rd law symmetry (i < j) with spill-free 2-outer-i x 4-inner-j f64x2 register blocking (pre-splatted outer coordinates via v128.load64_splat eliminating inner-loop coordinate shuffles, inlined intra-block (i, i+1) update, and packed f64x2 accumulators with trn1/trn2 i8x16.shuffle preserving strict ascending neighbor accumulation order 0..k-1, k+1..n-1 for every body k), plus vectorized f64x2 leapfrog KDK integration and contiguous final state copy to out. Bit-identical (0 ULP, 0xcc38c1bc on both state and out). Measured 2.54x over Raw WAT Track A in Node v25.3.0 (0.7793 ms -> 0.3069 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
         }
       ]
     },
@@ -4292,6 +5972,76 @@
           "baselineSource": "/benchmarks/v1/simulation-rigid-body-2d/engine.js",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/v1/simulation-rigid-body-2d/engine.js",
           "optimizationLog": "Hoists updateBasis() to once per timestep (angles invariant across all 6 velocity and 64 position iterations, cutting trig evaluations 199x) while precomputing groundRx/groundRy, hSelfU/hSelfV, and rotated joint anchors; eliminates per-call TypedArray and per-SAT testAxis closure allocations; cache-packs sorted sweep-and-prune broadphase arrays; uses algebraic 4-axis OBB SAT exploiting orthogonality with early exit, skipping dead cx/cy support math and <=0.001 slop pairs in position passes; and restricts quantizeState to modified fields with -0 normalization. Bit-identical (0 ULP Object.is exact across all 6,000 checkpoint floats, raw digest 0x3bdf2825, runnerDigest 1005079664, all 13 counters exact). Measured 4.42x over JS Track A in Node v25.3.0 (849.9501 ms -> 192.4283 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "asc-simd",
+          "label": "AssemblyScript SIMD128 (f32x4 SAT + broadphase)",
+          "baseline": "asc",
+          "baselineLabel": "AssemblyScript / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.ts",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.ts",
+          "optimizationLog": "Explicit AssemblyScript SIMD128 f32x4 updateBasis() hoisted to once per timestep (angles invariant across velocity/position iterations) precomputing ground_ry, packed geom={cos,sin,hx,hy}, and exact self-projection radii; fused 16-wide + 8-wide scalar-guarded SIMD128 sweep-and-prune broadphase with v128.any_true fast skip and i32x4 vectorized c[1] counter; algebraic 4-axis f32x4 SAT using OBB orthogonality + f32x4.pmin slop fast-path; 16-wide SIMD128 ground sweep and SIMD128 state quantization. Bit-identical (0x3bdf2825, runnerDigest=1005079664, all 13 counters exact). Measured 3.92x over AssemblyScript Track A in Node v25.3.0 (171.449 ms -> 43.774 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "dart-o4",
+          "label": "Dart / WasmGC -O4 (Track B)",
+          "baseline": "dart",
+          "baselineLabel": "Dart / WasmGC",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.dart",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Promotes all 28 typed arrays to non-nullable top-level finals, eliminates the per-call 8-element axes List allocation in _sat(), precomputes exact f32 Taylor constants and fuses cos/sin + AABB minX/maxX in _updateBasis(), streams precomputed minX/maxX in _buildPairs(), and removes redundant f32 round-trips on sign flips and direct Float32List stores. Bit-identical checkpoints and counters. Measured 7.02x over Dart Track A in Node v25.3.0 (2411.76 ms -> 343.67 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "cpp-simd",
+          "label": "C++ SIMD128 (Track B)",
+          "baseline": "cpp",
+          "baselineLabel": "C++ / Wasm",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.cpp",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.cpp",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.cpp",
+          "optimizationLog": "Explicit wasm_simd128 4-wide f32x4 velocity/position/angle integration with vectorized angle wrapping and spatial-hash broadphase filtering plus fast contact/joint impulse solving preserving exact f32 determinism (-ffp-contract=off). Bit-identical across all 6,000 checkpoint floats and 13 telemetry counters (digest 0x3be84c70). Measured 3.60x over C++ Track A in Node v25.3.0 (161.4198 ms -> 44.8888 ms).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        },
+        {
+          "key": "wat-simd",
+          "label": "Raw WAT SIMD128 (f32x4 SAT + broadphase)",
+          "baseline": "wat",
+          "baselineLabel": "Raw WAT",
+          "equivalence": "bit-identical",
+          "targetFeatures": [
+            "simd128"
+          ],
+          "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_simd.wat",
+          "baselineSource": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.wat",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.wat",
+          "optimizationLog": "Hand-written Raw WAT SIMD128 kernel preserving exact IEEE-754 f32 bit-identity (0 ULP across all 6,000/18,000 checkpoint floats and all 13 telemetry counters): hoists f32x4 trig/extents/negated ground_ry/packed OBB geometry and rotated joint anchor offsets to once per timestep; pre-scales body byte offsets (id << 2) in order[], interleaved pair_ab[], and 64B joint records with folded constant offsets; uses 4-wide insertion sort fused with sorted_y gather and in-place sorted_ey maintenance; runs an 8-wide SIMD128 sweep-and-prune loop with v128.load32_splat, v128.any_true fast skip, hoisted overflow checks, sentinel-masked tail, and vectorized i32x4 comparison counter c[1]; runs algebraic single-mul orthogonal 4-axis f32x4 SAT backed by a per-timestep 4096-entry direct-mapped pair geometry cache, parallel i32x4.all_true/v128.any_true slop fast-path, and branchless select argmin; runs a 32-wide remainder-free SIMD128 ground position sweep over 512 padded slots; and pipelines 2x-unrolled f32x4 quantization with exact round-half-away-from-zero and -0.0 normalization. Bit-identical (raw 0x3bdf2825, runnerDigest 1005079664, all 13 counters exact). Measured 4.40x over Raw WAT Track A in Node v25.3.0 (154.1359 ms -> 34.9944 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -4649,6 +6399,76 @@
       ]
     },
     {
+      "workloadId": "tooling.c-to-wasm-compile.v1",
+      "manifest": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile.manifest.json",
+      "route": "/benchmarks/tooling-c-to-wasm-compile-v1/",
+      "title": "Compile C to Wasm",
+      "baselineEngines": [
+        "js",
+        "wat",
+        "asc",
+        "c",
+        "cpp",
+        "rs",
+        "dart"
+      ],
+      "baselineSources": {
+        "js": {
+          "label": "JavaScript",
+          "source": "/benchmarks/base/tooling-c-to-wasm-compile/compiler-js.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/tooling-c-to-wasm-compile/compiler-js.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.wat"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.ts"
+        },
+        "c": {
+          "label": "C / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.c",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.c"
+        },
+        "cpp": {
+          "label": "C++ / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.cpp",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.rs"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.dart"
+        }
+      },
+      "variants": [
+        {
+          "key": "js-opt",
+          "label": "JavaScript single-pass byte compiler with 256-entry char-class LUT (Track B)",
+          "baseline": "js",
+          "baselineLabel": "JavaScript",
+          "equivalence": "bit-identical",
+          "targetFeatures": [],
+          "source": "/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_opt.js",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_opt.js",
+          "baselineSource": "/benchmarks/base/tooling-c-to-wasm-compile/compiler-js.js",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/tooling-c-to-wasm-compile/compiler-js.js",
+          "optimizationLog": "Compiles all 20 frozen C translation units directly from UTF-8 bytes using a 256-entry character-class LUT and reusable Uint8Array expression/module buffers, eliminating regexes, string slicing, token string arrays, and per-program allocations. Verified 100% bit-identical Wasm binary output across all 20 programs (855 bytes, digest 0xa93c847c); measured 6.59x vs JS Track A in Node v25.3.0 (0.03259 ms -> 0.00495 ms, arm64 macOS).",
+          "maxUlpDeviation": null,
+          "maxRelativeDeviation": null,
+          "declaredTolerance": null
+        }
+      ]
+    },
+    {
       "workloadId": "tooling.minify-format.v1",
       "manifest": "/benchmarks/multilang-wasm/tooling-minify-format.manifest.json",
       "route": "/benchmarks/tooling-minify-format/",
@@ -4790,12 +6610,12 @@
     }
   ],
   "summary": {
-    "workloads": 53,
-    "baselineEngineRows": 371,
-    "variantRows": 114,
-    "workloadsWithVariants": 52,
+    "workloads": 57,
+    "baselineEngineRows": 399,
+    "variantRows": 206,
+    "workloadsWithVariants": 56,
     "workloadsWithoutVariants": 1,
-    "bitIdenticalVariants": 113,
+    "bitIdenticalVariants": 205,
     "reassociatedVariants": 1,
     "workloadsWithoutRoute": 0
   }
