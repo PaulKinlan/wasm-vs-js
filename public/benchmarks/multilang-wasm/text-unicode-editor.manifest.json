@@ -16,6 +16,18 @@
       "source": "benchmarks/text-unicode-editor/engine.js"
     },
     {
+      "key": "wat",
+      "initialMemoryBytes": 3342336,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "unicode_editor": "unicode_editor_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.wat"
+    },
+    {
       "key": "c",
       "initialMemoryBytes": 3866624,
       "label": "C / Wasm",
@@ -50,6 +62,27 @@
         "unicode_editor": "unicode_editor_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.rs"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 3407872,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "unicode_editor": "unicode_editor_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "unicode_editor_dart.wasm",
+      "glue": "unicode_editor_dart.mjs",
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.dart"
     },
     {
       "key": "js-opt",

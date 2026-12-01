@@ -61,6 +61,18 @@
       }
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 1048576,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 1024,
+      "files": {
+        "numeric": "numeric_kernels_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

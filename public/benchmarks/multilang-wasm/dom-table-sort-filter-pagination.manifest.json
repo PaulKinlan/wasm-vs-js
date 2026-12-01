@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "table_sort_kernel_dart.wasm",
+      "glue": "table_sort_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript columnar TypedArrays + O(N) stable radix/counting sort (Track B)",
       "kind": "js",

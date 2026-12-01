@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "grid_trace_kernel_dart.wasm",
+      "glue": "grid_trace_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript packed f64 4-block branchless merge + direct loop (Track B)",
       "kind": "js",

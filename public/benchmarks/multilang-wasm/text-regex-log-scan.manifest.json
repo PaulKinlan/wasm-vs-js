@@ -52,6 +52,18 @@
       "source": "benchmarks/multilang-wasm/text-regex-log-scan/scan_log.rs"
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 4194304,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "scan_log": "scan_log_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/text-regex-log-scan/scan_log.ts"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

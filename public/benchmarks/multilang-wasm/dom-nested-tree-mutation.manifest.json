@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "nested_tree_kernel_dart.wasm",
+      "glue": "nested_tree_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript flat Int32Array parent table (Track B)",
       "kind": "js",

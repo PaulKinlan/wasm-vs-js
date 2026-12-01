@@ -40,6 +40,15 @@
       "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "audio_dsp_kernel_dart.wasm",
+      "glue": "audio_dsp_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart"
+    },
+    {
       "key": "c-simd",
       "initialMemoryBytes": 3670016,
       "label": "C stereo pipelined + SIMD128 (f32x4)",

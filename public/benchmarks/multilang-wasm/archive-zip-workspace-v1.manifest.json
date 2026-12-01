@@ -77,6 +77,15 @@
       "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "zip_kernel_dart.wasm",
+      "glue": "zip_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript hash-chain deflate + LUT inflate + flat workspace (Track B)",
       "kind": "js",

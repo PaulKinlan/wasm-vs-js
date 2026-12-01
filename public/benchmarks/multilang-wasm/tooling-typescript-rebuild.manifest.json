@@ -16,6 +16,18 @@
       "source": "benchmarks/tooling-typescript-rebuild/engine.js"
     },
     {
+      "key": "wat",
+      "initialMemoryBytes": 2293760,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "ts_rebuild": "ts_rebuild_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.wat"
+    },
+    {
       "key": "c",
       "label": "C / Wasm",
       "kind": "linear",
@@ -50,6 +62,27 @@
       },
       "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.rs",
       "initialMemoryBytes": 3342336
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 2359296,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "ts_rebuild": "ts_rebuild_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "ts_rebuild_dart.wasm",
+      "glue": "ts_rebuild_dart.mjs",
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.dart"
     },
     {
       "key": "js-opt",

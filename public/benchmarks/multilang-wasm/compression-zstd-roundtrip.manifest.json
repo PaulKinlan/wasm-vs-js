@@ -13,6 +13,18 @@
       "source": "benchmarks/compression-zstd-roundtrip/engine.js"
     },
     {
+      "key": "wat",
+      "initialMemoryBytes": 1245184,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "zstd_roundtrip": "zstd_roundtrip_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.wat"
+    },
+    {
       "key": "c",
       "initialMemoryBytes": 1769472,
       "label": "C / Wasm",
@@ -47,6 +59,27 @@
         "zstd_roundtrip": "zstd_roundtrip_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.rs"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 1310720,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "zstd_roundtrip": "zstd_roundtrip_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "zstd_roundtrip_dart.wasm",
+      "glue": "zstd_roundtrip_dart.mjs",
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.dart"
     },
     {
       "key": "js-opt",

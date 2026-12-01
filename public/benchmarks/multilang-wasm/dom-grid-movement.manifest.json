@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "grid_kernel_dart.wasm",
+      "glue": "grid_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript Flat Coordinates (Optimized)",
       "kind": "js",

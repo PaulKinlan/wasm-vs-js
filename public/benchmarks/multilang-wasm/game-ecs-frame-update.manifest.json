@@ -90,6 +90,18 @@
       "optimizationLog": "Hoists step-by-257 control velocity updates, fuses core::arch::wasm32 i32x4 kinematics + unsigned >65535 bounce check + grid insertion, replaces the 16,384-cell grid scan/clear with a 2 KiB row-oriented 128-bit occupied bitset (v128_any_true row skip, register bitmask pruning of forward neighbors before reading compact .bss i16 HEADS/NEXT, and immediate in-order HEADS[cell]=-1 reset), and vectorizes animation updates 16 entities/iter in i8x16 SIMD128. Bit-identical digests, counters (901ffd22:63e7c852:79718:9:307200:2392:924104), and all 6,272 result words (0xa2a5d89e). Measured 18.25x over Rust Track A in Node 25 (29.8701 ms -> 1.6365 ms, arm64 macOS)."
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "ecs_frame_update": "ecs_frame_update_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

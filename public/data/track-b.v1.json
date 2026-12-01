@@ -18,7 +18,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -50,6 +51,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.dart"
         }
       },
       "variants": [
@@ -416,6 +422,7 @@
         "js",
         "wat",
         "c",
+        "dart",
         "cpp",
         "rs",
         "asc"
@@ -435,6 +442,11 @@
           "label": "C / Wasm",
           "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.c"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart"
         },
         "cpp": {
           "label": "C++ / Wasm",
@@ -518,6 +530,7 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
       "baselineSources": {
@@ -545,6 +558,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.ts"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -582,6 +600,7 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
       "baselineSources": {
@@ -609,6 +628,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/cad-parametric-bracket/bracket.ts"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -642,15 +666,23 @@
       "title": "Zstd Round-Trip Codec",
       "baselineEngines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
+        "rs",
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
           "label": "JavaScript",
           "source": "/benchmarks/compression-zstd-roundtrip/engine.js",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/compression-zstd-roundtrip/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.wat"
         },
         "c": {
           "label": "C / Wasm",
@@ -666,6 +698,16 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.dart"
         }
       },
       "variants": [
@@ -1012,6 +1054,7 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
       "baselineSources": {
@@ -1039,6 +1082,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.ts"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1076,7 +1124,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1108,6 +1157,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.dart"
         }
       },
       "variants": [
@@ -1140,7 +1194,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1172,6 +1227,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.dart"
         }
       },
       "variants": [
@@ -1204,7 +1264,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1236,6 +1297,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.dart"
         }
       },
       "variants": [
@@ -1268,7 +1334,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1300,6 +1367,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.dart"
         }
       },
       "variants": [
@@ -1332,7 +1404,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1364,6 +1437,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.dart"
         }
       },
       "variants": [
@@ -1396,6 +1474,7 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
       "baselineSources": {
@@ -1423,6 +1502,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.ts"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1460,7 +1544,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1492,6 +1577,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.dart"
         }
       },
       "variants": [
@@ -1524,7 +1614,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1556,6 +1647,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.dart"
         }
       },
       "variants": [
@@ -1588,7 +1684,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1620,6 +1717,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.dart"
         }
       },
       "variants": []
@@ -1635,7 +1737,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -1667,6 +1770,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.dart"
         }
       },
       "variants": [
@@ -1769,6 +1877,7 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
       "baselineSources": {
@@ -1796,6 +1905,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.ts"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -1973,7 +2087,10 @@
         "js",
         "wat",
         "c",
-        "cpp"
+        "asc",
+        "dart",
+        "cpp",
+        "rs"
       ],
       "baselineSources": {
         "js": {
@@ -1991,10 +2108,25 @@
           "source": "/benchmarks/base/graphics-gltf-viewer/viewer.c",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/viewer.c"
         },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart"
+        },
         "cpp": {
           "label": "C++ / Wasm",
           "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.cpp"
+        },
+        "rs": {
+          "label": "Rust / Wasm",
+          "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs"
         }
       },
       "variants": [
@@ -2019,16 +2151,16 @@
         {
           "key": "rs-simd",
           "label": "Rust SIMD128 (f64x2/i32x4)",
-          "baseline": "c",
-          "baselineLabel": "C / Wasm",
+          "baseline": "rs",
+          "baselineLabel": "Rust / Wasm",
           "equivalence": "bit-identical",
           "targetFeatures": [
             "simd128"
           ],
           "source": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_simd.rs",
-          "baselineSource": "/benchmarks/base/graphics-gltf-viewer/viewer.c",
-          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/base/graphics-gltf-viewer/viewer.c",
+          "baselineSource": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs",
+          "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs",
           "optimizationLog": "Rust no_std cdylib using core::arch::wasm32 f64x2 exact vertex rotation/projection, precomputed per-vertex RGBA shading, upfront bulk memory.fill + dirty-bbox SIMD128 depthbuf resets, fused single-pass triangle culling + incremental 32-bit edge stepping with branchless sign-bit tests and i32x4 SIMD spans. Attached to Track A C baseline (no Track A Rust engine in this manifest). Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 3.49x over C Track A in Node 25 (12.219 ms -> 3.506 ms, arm64 macOS).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
@@ -2165,15 +2297,23 @@
       "title": "Modern Image Decode Batch",
       "baselineEngines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
+        "rs",
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
           "label": "JavaScript",
           "source": "/benchmarks/media-image-decode-batch/engine.js",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/media-image-decode-batch/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.wat"
         },
         "c": {
           "label": "C / Wasm",
@@ -2189,6 +2329,16 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.dart"
         }
       },
       "variants": [
@@ -2217,7 +2367,10 @@
       "title": "Photo Thumbnail Pipeline",
       "baselineEngines": [
         "js",
+        "wat",
         "c",
+        "asc",
+        "dart",
         "cpp",
         "rs"
       ],
@@ -2227,10 +2380,25 @@
           "source": "/benchmarks/media-photo-thumbnail/engine.js",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/media-photo-thumbnail/engine.js"
         },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.wat"
+        },
         "c": {
           "label": "C / Wasm",
           "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart"
         },
         "cpp": {
           "label": "C++ / Wasm",
@@ -2751,7 +2919,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -2783,6 +2952,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart"
         }
       },
       "variants": [
@@ -2851,6 +3025,7 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
       "baselineSources": {
@@ -2878,6 +3053,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.ts"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -2947,15 +3127,23 @@
       "title": "Quantized Int8 Image Inference",
       "baselineEngines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
+        "rs",
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
           "label": "JavaScript",
           "source": "/benchmarks/ml-quantized-image-inference/engine.js",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/ml-quantized-image-inference/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.wat"
         },
         "c": {
           "label": "C / Wasm",
@@ -2971,6 +3159,16 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart"
         }
       },
       "variants": [
@@ -3356,7 +3554,9 @@
         "wat",
         "c",
         "cpp",
-        "rs"
+        "rs",
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -3383,6 +3583,16 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.dart"
         }
       },
       "variants": [
@@ -3537,7 +3747,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -3569,6 +3780,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.dart"
         }
       },
       "variants": [
@@ -3671,7 +3887,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -3703,6 +3920,11 @@
           "label": "AssemblyScript",
           "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.dart"
         }
       },
       "variants": [
@@ -3735,7 +3957,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -3767,6 +3990,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.dart"
         }
       },
       "variants": [
@@ -3795,15 +4023,23 @@
       "title": "WASI Order Request Handler",
       "baselineEngines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
+        "rs",
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
           "label": "JavaScript",
           "source": "/benchmarks/server-wasi-request-handler/engine.js",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/server-wasi-request-handler/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.wat"
         },
         "c": {
           "label": "C / Wasm",
@@ -3819,6 +4055,16 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.dart"
         }
       },
       "variants": [
@@ -4203,7 +4449,8 @@
         "c",
         "cpp",
         "rs",
-        "asc"
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
@@ -4235,6 +4482,11 @@
           "label": "AssemblyScript / Wasm",
           "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.dart"
         }
       },
       "variants": [
@@ -4267,6 +4519,7 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
       "baselineSources": {
@@ -4294,6 +4547,11 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.ts"
         },
         "dart": {
           "label": "Dart / WasmGC",
@@ -4327,15 +4585,23 @@
       "title": "Unicode Normalization, Grapheme, and Search",
       "baselineEngines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
+        "rs",
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
           "label": "JavaScript",
           "source": "/benchmarks/text-unicode-editor/engine.js",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/text-unicode-editor/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.wat"
         },
         "c": {
           "label": "C / Wasm",
@@ -4351,6 +4617,16 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.dart"
         }
       },
       "variants": [
@@ -4379,15 +4655,23 @@
       "title": "Minify and Format Source",
       "baselineEngines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
+        "rs",
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
           "label": "JavaScript",
           "source": "/benchmarks/tooling-minify-format/engine.js",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/tooling-minify-format/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.wat"
         },
         "c": {
           "label": "C / Wasm",
@@ -4403,6 +4687,16 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/tooling-minify-format/minify_source.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-minify-format/minify_source.dart"
         }
       },
       "variants": [
@@ -4431,15 +4725,23 @@
       "title": "TypeScript Incremental Rebuild",
       "baselineEngines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
+        "rs",
+        "asc",
+        "dart"
       ],
       "baselineSources": {
         "js": {
           "label": "JavaScript",
           "source": "/benchmarks/tooling-typescript-rebuild/engine.js",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/public/benchmarks/tooling-typescript-rebuild/engine.js"
+        },
+        "wat": {
+          "label": "Raw WAT",
+          "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.wat",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.wat"
         },
         "c": {
           "label": "C / Wasm",
@@ -4455,6 +4757,16 @@
           "label": "Rust / Wasm",
           "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.rs",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.rs"
+        },
+        "asc": {
+          "label": "AssemblyScript",
+          "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.ts",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.ts"
+        },
+        "dart": {
+          "label": "Dart / WasmGC",
+          "source": "/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.dart",
+          "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.dart"
         }
       },
       "variants": [
@@ -4479,7 +4791,7 @@
   ],
   "summary": {
     "workloads": 53,
-    "baselineEngineRows": 319,
+    "baselineEngineRows": 371,
     "variantRows": 114,
     "workloadsWithVariants": 52,
     "workloadsWithoutVariants": 1,

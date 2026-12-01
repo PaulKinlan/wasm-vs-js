@@ -48,6 +48,18 @@
       "source": "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.rs"
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 1048576,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "todomvc_engine": "todomvc_engine_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.ts"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

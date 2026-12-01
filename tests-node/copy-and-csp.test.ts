@@ -494,5 +494,9 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(runner).toContain("attachDomVisualInspector");
     expect(runner).toContain("Live DOM Verification Inspector");
     expect(runner).toContain("wvj-watch-dom-btn");
+
+    const coverage = JSON.parse(readFileSync(join(REPO_ROOT, "public/data/coverage.v1.json"), "utf8"));
+    expect(coverage.summary.withMultilang).toBe(53);
+    expect(coverage.summary.fullyCovered).toBe(53);
   });
 });

@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "markdown_cms_kernel_dart.wasm",
+      "glue": "markdown_cms_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript SIMD line-split + direct UTF-8 emit (Track B)",
       "kind": "js",

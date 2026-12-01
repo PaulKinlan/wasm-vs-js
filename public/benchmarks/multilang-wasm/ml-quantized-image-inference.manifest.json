@@ -13,6 +13,18 @@
       "source": "benchmarks/ml-quantized-image-inference/engine.js"
     },
     {
+      "key": "wat",
+      "initialMemoryBytes": 196608,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.wat"
+    },
+    {
       "key": "c",
       "initialMemoryBytes": 720896,
       "label": "C / Wasm",
@@ -47,6 +59,27 @@
         "int8_resnet_infer": "int8_resnet_infer_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.rs"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 262144,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "int8_resnet_infer": "int8_resnet_infer_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "int8_resnet_infer_dart.wasm",
+      "glue": "int8_resnet_infer_dart.mjs",
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart"
     },
     {
       "key": "c-simd",

@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "protobuf_gateway_kernel_dart.wasm",
+      "glue": "protobuf_gateway_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript 32-bit varint + direct UTF-8 ProtoJSON (Track B)",
       "kind": "js",

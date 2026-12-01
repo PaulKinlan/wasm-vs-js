@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "pathfinding_kernel_dart.wasm",
+      "glue": "pathfinding_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript 3-level bitset A* + unrolled ECS (Track B)",
       "kind": "js",

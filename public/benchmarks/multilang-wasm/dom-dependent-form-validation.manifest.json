@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "form_validate_kernel_dart.wasm",
+      "glue": "form_validate_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript flat byte buffers + incremental rules (Track B)",
       "kind": "js",

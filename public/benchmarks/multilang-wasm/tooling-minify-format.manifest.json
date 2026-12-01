@@ -16,6 +16,18 @@
       "source": "benchmarks/tooling-minify-format/engine.js"
     },
     {
+      "key": "wat",
+      "initialMemoryBytes": 1638400,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "minify_source": "minify_source_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.wat"
+    },
+    {
       "key": "c",
       "label": "C / Wasm",
       "kind": "linear",
@@ -50,6 +62,27 @@
       },
       "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.rs",
       "initialMemoryBytes": 2686976
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 1703936,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "minify_source": "minify_source_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "minify_source_dart.wasm",
+      "glue": "minify_source_dart.mjs",
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.dart"
     },
     {
       "key": "js-opt",

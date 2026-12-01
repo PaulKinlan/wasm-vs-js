@@ -456,6 +456,41 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      const dartPcm = pcmBytes.subarray(0, 193280);
+      const dartOut = new Uint32Array(20);
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          kws_run: () => {
+            const status = Number(loaded.kernels.kws_run(dartPcm, dartOut));
+            if (status !== 0) {
+              throw new Error(`kws_run ${key} failed with status ${status}`);
+            }
+            if (
+              dartOut[0] !== 300 || dartOut[1] !== 300 || dartOut[2] !== 144000 ||
+              dartOut[3] !== 300 || dartOut[4] !== 691200 || dartOut[5] !== 76800 ||
+              dartOut[6] !== 3000 || dartOut[7] !== 12000000 || dartOut[8] !== 10800000 ||
+              dartOut[9] !== 9600000 || dartOut[10] !== 300000 || dartOut[11] !== 28800 ||
+              dartOut[12] !== 3600 || dartOut[13] !== 3000 || dartOut[14] !== 193280 ||
+              dartOut[15] !== 17448 || dartOut[16] !== 12
+            ) {
+              throw new Error(`KWS ${key} counter mismatch`);
+            }
+            if (
+              (dartOut[17] >>> 0) !== 0x5d815c70 ||
+              (dartOut[18] >>> 0) !== 0xee979533 ||
+              (dartOut[19] >>> 0) !== 0x86652900
+            ) {
+              throw new Error(
+                `KWS ${key} FNV mismatch: ${(dartOut[17] >>> 0).toString(16)}/${
+                  (dartOut[18] >>> 0).toString(16)
+                }/${(dartOut[19] >>> 0).toString(16)}`,
+              );
+            }
+            return dartOut[17] >>> 0;
+          },
+        };
+      }
       return callables;
     },
   },
@@ -537,6 +572,27 @@ export const KERNEL_ADAPTERS = {
               mem[base + 15] !== 0xe0265a32 || mem[base + 16] !== 0x3e7ffce3
             ) {
               throw new Error(`zip_build ${key} counters/FNV drifted from the frozen oracle`);
+            }
+          },
+        };
+      }
+      if (mods.engines.dart) {
+        const dartOut = new Uint32Array(17);
+        callables.dart = {
+          zip_build: () => {
+            const status = Number(mods.engines.dart.kernels.zip_build(dartOut));
+            if (status !== 0) {
+              throw new Error(`zip_build dart failed with status ${status}`);
+            }
+            if (
+              dartOut[0] !== 1000 || dartOut[1] !== 103184 || dartOut[2] !== 103184 ||
+              dartOut[3] !== 42558 || dartOut[4] !== 750 || dartOut[5] !== 60626 ||
+              dartOut[6] !== 1000 || dartOut[7] !== 1000 || dartOut[8] !== 1000 ||
+              dartOut[9] !== 0 || dartOut[10] !== 1000 || dartOut[11] !== 4 ||
+              dartOut[12] !== 303 || dartOut[13] !== 0 || dartOut[14] !== 0 ||
+              (dartOut[15] >>> 0) !== 0xe0265a32 || (dartOut[16] >>> 0) !== 0x3e7ffce3
+            ) {
+              throw new Error("zip_build dart counters/FNV drifted from the frozen oracle");
             }
           },
         };
@@ -2169,8 +2225,10 @@ export const KERNEL_ADAPTERS = {
       };
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.pdf_parse) continue;
         const inst = mods.engines[key].instances.pdf_parse.instance;
         const mem = inst.exports.memory;
         const run = () => {
@@ -2355,8 +2413,10 @@ export const KERNEL_ADAPTERS = {
       // The manifest declares Rust as well; the adapter only ran C and C++, so
       // Rust appeared in the comparison's engine list and was silently skipped
       // by runWorkload's missing-callable branch.
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.bracket) continue;
         const inst = mods.engines[key].instances.bracket.instance;
         const run = () => {
           const input = fixture();
@@ -2659,8 +2719,10 @@ export const KERNEL_ADAPTERS = {
       };
 
       const callables = {};
-      for (const key of ["wat", "c", "cpp", "rs"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.mesh_repair) continue;
         const inst = mods.engines[key].instances.mesh_repair.instance;
         const mem = inst.exports.memory;
         let verifiedOnce = false;
@@ -3625,8 +3687,10 @@ export const KERNEL_ADAPTERS = {
       };
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.myers_diff) continue;
         const inst = mods.engines[key].instances.myers_diff.instance;
         const mem = inst.exports.memory;
         // The scratch band alone is 8.7 MB at these input sizes. The Rust
@@ -3904,8 +3968,10 @@ export const KERNEL_ADAPTERS = {
         view.setUint32(count * 12 + 12, tailCmp, true);
         return fnv1aBytes(bytes);
       };
-      for (const key of ["wat", "c", "cpp", "rs"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.scan_log) continue;
         const inst = mods.engines[key].instances.scan_log.instance;
         const mem = inst.exports.memory;
         const run = () => {
@@ -4300,8 +4366,10 @@ export const KERNEL_ADAPTERS = {
       // discarded, so both engines were reported as extremely fast while
       // parsing nothing. Rust survived only because its layout differs.
       const INPUT_BASE = 262144;
-      for (const key of ["wat", "c", "cpp", "rs", "asc"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.telemetry) continue;
         const inst = mods.engines[key].instances.telemetry.instance;
         const run = () => {
           const bytes = fixture();
@@ -5529,6 +5597,20 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      if (mods.engines.dart) {
+        const dartOut = new Uint32Array(3);
+        callables.dart = {
+          grid_trace: () => {
+            const sum = Number(mods.engines.dart.kernels.grid_trace(dartOut));
+            if (dartOut[0] !== 2869 || dartOut[1] !== 731) {
+              throw new Error("grid_trace dart counters drifted from the frozen oracle");
+            }
+            if (sum !== 33583) {
+              throw new Error("grid_trace dart finalPosSum drifted from the frozen oracle");
+            }
+          },
+        };
+      }
       return callables;
     },
   },
@@ -5595,6 +5677,25 @@ export const KERNEL_ADAPTERS = {
             }
             if (fnv !== 3299433303) {
               throw new Error(`audio_dsp ${key} FNV drifted from the frozen oracle`);
+            }
+          },
+        };
+      }
+      if (mods.engines.dart) {
+        const dartOut = new Uint32Array(5);
+        callables.dart = {
+          audio_dsp: () => {
+            const fnv = Number(mods.engines.dart.kernels.audio_dsp(dartOut)) >>> 0;
+            if (
+              dartOut[0] !== 750 ||
+              dartOut[1] !== 748 ||
+              dartOut[2] !== 2 ||
+              dartOut[3] !== 30
+            ) {
+              throw new Error("audio_dsp dart counters drifted from the frozen oracle");
+            }
+            if (fnv !== 3299433303) {
+              throw new Error("audio_dsp dart FNV drifted from the frozen oracle");
             }
           },
         };
@@ -5691,6 +5792,23 @@ export const KERNEL_ADAPTERS = {
               throw new Error(
                 `keyed_list_trace ${key} finalKeySum drifted from the frozen oracle`,
               );
+            }
+          },
+        };
+      }
+      if (mods.engines.dart) {
+        const dartOut = new Uint32Array(4);
+        callables.dart = {
+          keyed_list_trace: () => {
+            const sum = Number(mods.engines.dart.kernels.keyed_list_trace(dartOut));
+            if (
+              dartOut[0] !== 1853 || dartOut[1] !== 375 ||
+              dartOut[2] !== 1059 || dartOut[3] !== 520890
+            ) {
+              throw new Error("keyed_list_trace dart counters drifted from the frozen oracle");
+            }
+            if (sum !== 520890) {
+              throw new Error("keyed_list_trace dart finalKeySum drifted from the frozen oracle");
             }
           },
         };
@@ -5800,6 +5918,23 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      if (mods.engines.dart) {
+        const dartOut = new Uint32Array(4);
+        callables.dart = {
+          nested_tree_trace: () => {
+            const sum = Number(mods.engines.dart.kernels.nested_tree_trace(dartOut));
+            if (
+              dartOut[0] !== 644 || dartOut[1] !== 199 ||
+              dartOut[2] !== 495 || dartOut[3] !== 272047
+            ) {
+              throw new Error("nested_tree_trace dart counters drifted from the frozen oracle");
+            }
+            if (sum !== 272047) {
+              throw new Error("nested_tree_trace dart finalNodeIdSum drifted from the frozen oracle");
+            }
+          },
+        };
+      }
       return callables;
     },
   },
@@ -5866,6 +6001,24 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      if (mods.engines.dart) {
+        const dartOut = new Uint32Array(5);
+        callables.dart = {
+          table_sort_trace: () => {
+            const sum = Number(mods.engines.dart.kernels.table_sort_trace(dartOut));
+            if (
+              dartOut[0] !== 1000 || dartOut[1] !== 44 ||
+              dartOut[2] !== 40 || dartOut[3] !== 50 ||
+              dartOut[4] !== 24888
+            ) {
+              throw new Error("table_sort_trace dart counters drifted from the frozen oracle");
+            }
+            if (sum !== 24888) {
+              throw new Error("table_sort_trace dart pageScoreSum drifted from the frozen oracle");
+            }
+          },
+        };
+      }
       return callables;
     },
   },
@@ -5925,6 +6078,20 @@ export const KERNEL_ADAPTERS = {
               throw new Error(
                 `form_validate_trace ${key} totalErrors drifted from the frozen oracle`,
               );
+            }
+          },
+        };
+      }
+      if (mods.engines.dart) {
+        const dartOut = new Uint32Array(3);
+        callables.dart = {
+          form_validate_trace: () => {
+            const total = Number(mods.engines.dart.kernels.form_validate_trace(dartOut));
+            if (dartOut[0] !== 449 || dartOut[1] !== 1 || dartOut[2] !== 240) {
+              throw new Error("form_validate_trace dart counters drifted from the frozen oracle");
+            }
+            if (total !== 449) {
+              throw new Error("form_validate_trace dart totalErrors drifted from the frozen oracle");
             }
           },
         };
@@ -6113,6 +6280,31 @@ export const KERNEL_ADAPTERS = {
               throw new Error(
                 `vdom_diff_trace ${key} return value drifted from the frozen oracle`,
               );
+            }
+          },
+        };
+      }
+      if (mods.engines.dart) {
+        const results = new Uint32Array(6);
+        callables.dart = {
+          vdom_diff_trace: () => {
+            const ret = Number(mods.engines.dart.kernels.vdom_diff_trace(results));
+            if (
+              results[0] !== patchesExpected ||
+              results[1] !== op1Expected ||
+              results[2] !== op2Expected ||
+              results[3] !== op6Expected
+            ) {
+              throw new Error("vdom_diff_trace dart counters drifted from the frozen oracle");
+            }
+            if (
+              (results[4] >>> 0) !== oracleTreeBFnv ||
+              (results[5] >>> 0) !== oraclePatchFnv
+            ) {
+              throw new Error("vdom_diff_trace dart FNV digests drifted from the JS oracle");
+            }
+            if (ret !== patchesExpected) {
+              throw new Error("vdom_diff_trace dart return value drifted from the frozen oracle");
             }
           },
         };
@@ -6374,6 +6566,40 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      const dartOut = new Uint32Array(8);
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          arcade_trace: () => {
+            const ret = Number(
+              loaded.kernels.arcade_trace(
+                fixtureBytes,
+                dartOut,
+                fixtureBytes.byteLength,
+              ),
+            );
+            if (ret !== 0) {
+              throw new Error(`arcade_trace ${key} run failed with status ${ret}`);
+            }
+            if (
+              (dartOut[0] >>> 0) !== ORACLE.semantic ||
+              (dartOut[1] >>> 0) !== ORACLE.state ||
+              (dartOut[2] >>> 0) !== ORACLE.draw ||
+              (dartOut[3] >>> 0) !== ORACLE.audio
+            ) {
+              throw new Error(`arcade_trace ${key} digests drifted from the frozen oracle`);
+            }
+            if (
+              dartOut[4] !== ORACLE.entityUpdates ||
+              dartOut[5] !== ORACLE.collisionTests ||
+              dartOut[6] !== ORACLE.drawCommands ||
+              dartOut[7] !== ORACLE.audioEvents
+            ) {
+              throw new Error(`arcade_trace ${key} counters drifted from the frozen oracle`);
+            }
+          },
+        };
+      }
       return callables;
     },
   },
@@ -6512,6 +6738,44 @@ export const KERNEL_ADAPTERS = {
               throw new Error(
                 `pathfinding_trace ${key} counters drifted from the frozen oracle`,
               );
+            }
+          },
+        };
+      }
+      const dartOut = new Uint32Array(12);
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          pathfinding_trace: () => {
+            const ret = Number(
+              loaded.kernels.pathfinding_trace(
+                fixtureBytes,
+                dartOut,
+                fixtureBytes.byteLength,
+              ),
+            );
+            if (ret !== 0) {
+              throw new Error(`pathfinding_trace ${key} run failed with status ${ret}`);
+            }
+            if (
+              (dartOut[0] >>> 0) !== ORACLE.semantic ||
+              (dartOut[1] >>> 0) !== ORACLE.path ||
+              (dartOut[2] >>> 0) !== ORACLE.tie ||
+              (dartOut[3] >>> 0) !== ORACLE.ecs ||
+              (dartOut[4] >>> 0) !== ORACLE.animation ||
+              (dartOut[5] >>> 0) !== ORACLE.draw ||
+              (dartOut[6] >>> 0) !== ORACLE.audio
+            ) {
+              throw new Error(`pathfinding_trace ${key} digests drifted from the frozen oracle`);
+            }
+            if (
+              dartOut[7] !== ORACLE.systemUpdates ||
+              dartOut[8] !== ORACLE.pathNodesExpanded ||
+              dartOut[9] !== ORACLE.frontierOperations ||
+              dartOut[10] !== ORACLE.drawCommands ||
+              dartOut[11] !== ORACLE.audioEvents
+            ) {
+              throw new Error(`pathfinding_trace ${key} counters drifted from the frozen oracle`);
             }
           },
         };
@@ -6678,6 +6942,51 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      if (mods.engines.dart) {
+        const dartOut = new Uint32Array(18);
+        callables.dart = {
+          grid_trace: () => {
+            const ret = Number(
+              mods.engines.dart.kernels.grid_trace(
+                fixtureBytes,
+                dartOut,
+                fixtureBytes.byteLength,
+              ),
+            );
+            if (ret !== 0) {
+              throw new Error(`grid_trace dart run failed with status ${ret}`);
+            }
+            if ((dartOut[0] >>> 0) !== ORACLE.commandDigest) {
+              throw new Error("grid_trace dart commandDigest drifted from the frozen oracle");
+            }
+            if (
+              dartOut[1] !== ORACLE.rowsScanned ||
+              dartOut[2] !== ORACLE.comparisons ||
+              dartOut[3] !== ORACLE.events ||
+              dartOut[4] !== ORACLE.commands ||
+              dartOut[5] !== ORACLE.physicalCreates ||
+              dartOut[6] !== ORACLE.physicalReuses ||
+              dartOut[7] !== ORACLE.physicalUpdates ||
+              dartOut[8] !== ORACLE.physicalPlacements ||
+              dartOut[9] !== ORACLE.physicalHides ||
+              dartOut[10] !== ORACLE.focusOperations ||
+              dartOut[11] !== ORACLE.layoutReads
+            ) {
+              throw new Error("grid_trace dart counters drifted from the frozen oracle");
+            }
+            if (
+              dartOut[12] !== ORACLE.finalStart ||
+              dartOut[13] !== ORACLE.finalEnd ||
+              dartOut[14] !== ORACLE.finalVisibleLength ||
+              dartOut[15] !== ORACLE.focused ||
+              dartOut[16] !== ORACLE.selected ||
+              dartOut[17] !== ORACLE.filteredLength
+            ) {
+              throw new Error("grid_trace dart final checkpoint drifted from the frozen oracle");
+            }
+          },
+        };
+      }
       return callables;
     },
   },
@@ -6829,6 +7138,39 @@ export const KERNEL_ADAPTERS = {
               new Uint8Array(inst.exports.memory.buffer, outputOffset, OUTPUT_BYTES).slice(),
             ),
           );
+        };
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const kernels = loaded.kernels;
+        const run = () => {
+          const validated = Number(
+            kernels.validate_gltf(gltfBytes, gltfBytes.length),
+          );
+          if (validated !== 0) {
+            throw new Error(`gltf viewer ${key}: validate_gltf rejected the model (${validated})`);
+          }
+          const status = Number(
+            kernels.run(
+              positions,
+              normals,
+              texcoords,
+              indices,
+              texture,
+              animation,
+              vertexCount,
+              indices.length,
+              DECODER.allocations,
+              DECODER.apiCalls,
+              DECODER.wasmBoundaryCrossings,
+            ),
+          );
+          if (status !== 0) throw new Error(`gltf viewer ${key}: run failed (${status})`);
+        };
+        callables[key] = { viewer: run };
+        probes[key] = () => {
+          run();
+          return fnv1aBytes(normalizeControlledOutput(kernels.output_bytes()));
         };
       }
       requireEngineAgreement("graphics.gltf-viewer.v1", probes);
@@ -7924,8 +8266,10 @@ export const KERNEL_ADAPTERS = {
       };
       const callables = {};
       const probes = {};
-      for (const key of ["wat", "c", "cpp", "rs"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.todomvc_engine) continue;
         const inst = mods.engines[key].instances.todomvc_engine.instance;
         const mem = inst.exports.memory;
         const run = () => {
@@ -8511,6 +8855,40 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      if (mods.engines.dart) {
+        const results = new Uint32Array(12);
+        callables.dart = {
+          ssr_render: () => {
+            const ret = Number(
+              mods.engines.dart.kernels.ssr_render(
+                fixtureBytes,
+                results,
+                fixtureBytes.byteLength,
+              ),
+            );
+            if (ret !== 0) {
+              throw new Error(`ssr_render dart run failed with status ${ret}`);
+            }
+            if (
+              results[0] !== ORACLE.responses ||
+              results[1] !== ORACLE.parsedFields ||
+              results[2] !== ORACLE.templateTokens ||
+              results[3] !== ORACLE.textEscapes ||
+              results[4] !== ORACLE.attributeEscapes ||
+              results[5] !== ORACLE.urlEscapes ||
+              results[6] !== ORACLE.integerFormats ||
+              results[7] !== ORACLE.dateFormats ||
+              results[8] !== ORACLE.inputBytes ||
+              results[9] !== ORACLE.outputBytes
+            ) {
+              throw new Error("ssr_render dart counters drifted from the frozen oracle");
+            }
+            if ((results[10] >>> 0) !== ORACLE.outputFnv1a) {
+              throw new Error("ssr_render dart output FNV-1a drifted from the frozen oracle");
+            }
+          },
+        };
+      }
       return callables;
     },
   },
@@ -8625,6 +9003,36 @@ export const KERNEL_ADAPTERS = {
               throw new Error(
                 `protobuf_gateway ${key} summary FNV-1a drifted from the frozen oracle`,
               );
+            }
+          },
+        };
+      }
+      if (mods.engines.dart) {
+        const results = new Uint32Array(8);
+        callables.dart = {
+          protobuf_gateway: () => {
+            const ret = Number(
+              mods.engines.dart.kernels.protobuf_gateway(
+                fixtureBytes,
+                results,
+                fixtureBytes.byteLength,
+              ),
+            );
+            if (ret !== 0) {
+              throw new Error(`protobuf_gateway dart run failed with status ${ret}`);
+            }
+            if (
+              results[0] !== ORACLE.messages ||
+              results[1] !== ORACLE.fields ||
+              results[2] !== ORACLE.varintBytes ||
+              results[3] !== ORACLE.unknownFields ||
+              results[4] !== ORACLE.filtered ||
+              results[5] !== ORACLE.wireBytes
+            ) {
+              throw new Error("protobuf_gateway dart counters drifted from the frozen oracle");
+            }
+            if ((results[6] >>> 0) !== ORACLE.summaryFnv1a) {
+              throw new Error("protobuf_gateway dart summary FNV-1a drifted from the frozen oracle");
             }
           },
         };
@@ -8807,6 +9215,38 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      if (mods.engines.dart) {
+        const results = new Uint32Array(10);
+        callables.dart = {
+          markdown_cms_render: () => {
+            const ret = Number(
+              mods.engines.dart.kernels.markdown_cms_render(
+                fixtureBytes,
+                results,
+                fixtureBytes.byteLength,
+              ),
+            );
+            if (ret !== 0) {
+              throw new Error(`markdown_cms_render dart run failed with status ${ret}`);
+            }
+            if (
+              results[0] !== ORACLE.documents ||
+              results[1] !== ORACLE.inputBytes ||
+              results[2] !== ORACLE.tokens ||
+              results[3] !== ORACLE.astNodes ||
+              results[4] !== ORACLE.transforms ||
+              results[5] !== ORACLE.sanitizerChecks ||
+              results[6] !== ORACLE.outputBytes ||
+              results[7] !== ORACLE.rejected
+            ) {
+              throw new Error("markdown_cms_render dart counters drifted from the frozen oracle");
+            }
+            if ((results[8] >>> 0) !== ORACLE.outputFnv1a) {
+              throw new Error("markdown_cms_render dart output FNV-1a drifted from the frozen oracle");
+            }
+          },
+        };
+      }
       return callables;
     },
   },
@@ -8957,6 +9397,38 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
+      const dartOut = new Uint32Array(9);
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        callables[key] = {
+          regex_scan: () => {
+            const ret = Number(
+              loaded.kernels.regex_scan(
+                fixtureBytes,
+                dartOut,
+                fixtureBytes.byteLength,
+              ),
+            );
+            if (ret !== 0) {
+              throw new Error(`regex_scan ${key} run failed with status ${ret}`);
+            }
+            if (
+              dartOut[0] !== ORACLE.matchesFound ||
+              dartOut[1] !== ORACLE.patternsExecuted ||
+              dartOut[2] !== ORACLE.codePointsSearched ||
+              dartOut[3] !== ORACLE.capturesExtracted ||
+              dartOut[4] !== ORACLE.boundaryCrossings ||
+              dartOut[5] !== ORACLE.inputBytes ||
+              dartOut[6] !== ORACLE.corpusBytes
+            ) {
+              throw new Error(`regex_scan ${key} counters drifted from the frozen oracle`);
+            }
+            if ((dartOut[7] >>> 0) !== ORACLE.tupleFnv1a) {
+              throw new Error(`regex_scan ${key} tuple FNV-1a drifted from the frozen oracle`);
+            }
+          },
+        };
+      }
       return callables;
     },
   },
@@ -9001,8 +9473,10 @@ export const KERNEL_ADAPTERS = {
         probes["js-opt"] = () => fnv1aBytes(runPcapOpt(fixture).bytes);
       }
 
-      for (const key of ["wat", "c", "cpp", "rs"]) {
-        if (!mods.engines[key]) continue;
+      for (
+        const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
+      ) {
+        if (!mods.engines[key]?.instances?.pcap_decode) continue;
         const inst = mods.engines[key].instances.pcap_decode.instance;
         const exports = inst.exports;
         const run = () => {
@@ -9025,6 +9499,26 @@ export const KERNEL_ADAPTERS = {
             run();
           },
         };
+        probes[key] = () => run();
+      }
+      const dartOut = new Uint8Array(4096);
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const run = () => {
+          const outLen = Number(
+            loaded.kernels.pcap_decode(fixture, fixture.length, dartOut),
+          );
+          if (outLen < 0) {
+            throw new Error(`pcap_decode ${key} failed with status ${outLen}`);
+          }
+          const out = dartOut.subarray(0, outLen);
+          const hash = fnv1aBytes(out);
+          if (outLen !== EXPECTED_LEN || hash !== EXPECTED_FNV) {
+            throw new Error(`pcap_decode ${key} output drifted from reference-output.bin`);
+          }
+          return hash;
+        };
+        callables[key] = { pcap_decode: () => { run(); } };
         probes[key] = () => run();
       }
       requireEngineAgreement("network.pcap-decode.v1", probes);
@@ -9062,6 +9556,11 @@ export const KERNEL_ADAPTERS = {
         const run = () => inst.exports.zstd_roundtrip(inputLen) >>> 0;
         callables[key] = { zstd_roundtrip: run };
         probes[key] = run;
+      }
+      if (mods.engines.dart) {
+        const run = () => Number(mods.engines.dart.kernels.zstd_roundtrip(input, inputLen)) >>> 0;
+        callables.dart = { zstd_roundtrip: run };
+        probes.dart = run;
       }
       requireEngineAgreement("compression.zstd-gzip-roundtrip.v1", probes, 0x5407d0ad);
       return callables;
@@ -9104,6 +9603,19 @@ export const KERNEL_ADAPTERS = {
         callables[key] = { int8_resnet_infer: run };
         probes[key] = run;
       }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const run = () =>
+          Number(
+            loaded.kernels.int8_resnet_infer(
+              fixture.images,
+              fixture.weights,
+              numImages,
+            ),
+          ) >>> 0;
+        callables[key] = { int8_resnet_infer: run };
+        probes[key] = run;
+      }
       requireEngineAgreement("ml.quantized-image-inference.v1", probes, 0x41786798);
       return callables;
     },
@@ -9137,6 +9649,13 @@ export const KERNEL_ADAPTERS = {
         const inPtr = inst.exports.get_input_ptr() >>> 0;
         new Uint8Array(inst.exports.memory.buffer, inPtr, inputLen).set(input);
         const run = () => inst.exports.image_decode_batch(inputLen) >>> 0;
+        callables[key] = { image_decode_batch: run };
+        probes[key] = run;
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const run = () =>
+          Number(loaded.kernels.image_decode_batch(input, inputLen)) >>> 0;
         callables[key] = { image_decode_batch: run };
         probes[key] = run;
       }
@@ -9175,6 +9694,20 @@ export const KERNEL_ADAPTERS = {
         );
         const run = () =>
           inst.exports.photo_thumbnail(fixture.width, fixture.height, fixture.orient) >>> 0;
+        callables[key] = { photo_thumbnail: run };
+        probes[key] = run;
+      }
+      for (const [key, loaded] of Object.entries(mods.engines)) {
+        if (loaded?.cfg?.kind !== "dart") continue;
+        const run = () =>
+          Number(
+            loaded.kernels.photo_thumbnail(
+              fixture.rgba,
+              fixture.width,
+              fixture.height,
+              fixture.orient,
+            ),
+          ) >>> 0;
         callables[key] = { photo_thumbnail: run };
         probes[key] = run;
       }
@@ -9218,6 +9751,15 @@ export const KERNEL_ADAPTERS = {
         callables[key] = { unicode_editor: run };
         probes[key] = run;
       }
+      if (mods.engines.dart) {
+        const results = new Uint32Array(6);
+        const dartRun = () => {
+          mods.engines.dart.kernels.unicode_editor(codePoints, results, cpLen);
+          return results[5] >>> 0;
+        };
+        callables.dart = { unicode_editor: dartRun };
+        probes.dart = dartRun;
+      }
       requireEngineAgreement("text.unicode-editor.v1", probes, 0xf63237de);
       return callables;
     },
@@ -9257,6 +9799,15 @@ export const KERNEL_ADAPTERS = {
         };
         callables[key] = { request_handler: run };
         probes[key] = run;
+      }
+      if (mods.engines.dart) {
+        const results = new Uint32Array(6);
+        const dartRun = () => {
+          mods.engines.dart.kernels.request_handler(input, results, inputLen);
+          return results[5] >>> 0;
+        };
+        callables.dart = { request_handler: dartRun };
+        probes.dart = dartRun;
       }
       requireEngineAgreement("server.wasi-request-handler.v1", probes, 0x919b1f4d);
       return callables;
@@ -9298,6 +9849,15 @@ export const KERNEL_ADAPTERS = {
         callables[key] = { minify_source: run };
         probes[key] = run;
       }
+      if (mods.engines.dart) {
+        const results = new Uint32Array(5);
+        const dartRun = () => {
+          mods.engines.dart.kernels.minify_source(input, results, inputLen);
+          return results[4] >>> 0;
+        };
+        callables.dart = { minify_source: dartRun };
+        probes.dart = dartRun;
+      }
       requireEngineAgreement("tooling.minify-format.v1", probes, 0x30152841);
       return callables;
     },
@@ -9337,6 +9897,15 @@ export const KERNEL_ADAPTERS = {
         };
         callables[key] = { ts_rebuild: run };
         probes[key] = run;
+      }
+      if (mods.engines.dart) {
+        const results = new Uint32Array(6);
+        const dartRun = () => {
+          mods.engines.dart.kernels.ts_rebuild(input, results, inputLen);
+          return results[5] >>> 0;
+        };
+        callables.dart = { ts_rebuild: dartRun };
+        probes.dart = dartRun;
       }
       requireEngineAgreement("tooling.typescript-rebuild.v1", probes, 0x09e2b833);
       return callables;

@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "server_ssr_kernel_dart.wasm",
+      "glue": "server_ssr_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript pre-encoded templates + byte LUTs (Track B)",
       "kind": "js",

@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "keyed_list_kernel_dart.wasm",
+      "glue": "keyed_list_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript flat Int32Array + key frequency table (Track B)",
       "kind": "js",

@@ -52,6 +52,18 @@
       "source": "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_rs.rs"
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 8388608,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "bracket": "bracket_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/cad-parametric-bracket/bracket.ts"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

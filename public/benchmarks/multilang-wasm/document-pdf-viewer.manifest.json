@@ -59,6 +59,18 @@
       }
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 16777216,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "pdf_parse": "pdf_engine_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.ts"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

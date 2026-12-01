@@ -13,6 +13,18 @@
       "source": "benchmarks/media-photo-thumbnail/engine.js"
     },
     {
+      "key": "wat",
+      "initialMemoryBytes": 4128768,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.wat"
+    },
+    {
       "key": "c",
       "initialMemoryBytes": 4653056,
       "label": "C / Wasm",
@@ -23,6 +35,27 @@
         "photo_thumbnail": "photo_thumbnail_c.wasm"
       },
       "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.c"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 4194304,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "photo_thumbnail": "photo_thumbnail_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "photo_thumbnail_dart.wasm",
+      "glue": "photo_thumbnail_dart.mjs",
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart"
     },
     {
       "key": "c-simd",

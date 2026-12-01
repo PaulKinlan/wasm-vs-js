@@ -13,6 +13,18 @@
       "source": "benchmarks/media-image-decode-batch/engine.js"
     },
     {
+      "key": "wat",
+      "initialMemoryBytes": 2359296,
+      "label": "Raw WAT",
+      "kind": "linear",
+      "lang": "wat",
+      "offset": 0,
+      "files": {
+        "image_decode_batch": "image_decode_batch_wat.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.wat"
+    },
+    {
       "key": "c",
       "initialMemoryBytes": 2883584,
       "label": "C / Wasm",
@@ -47,6 +59,27 @@
         "image_decode_batch": "image_decode_batch_rs.wasm"
       },
       "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.rs"
+    },
+    {
+      "key": "asc",
+      "initialMemoryBytes": 2424832,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "image_decode_batch": "image_decode_batch_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "image_decode_batch_dart.wasm",
+      "glue": "image_decode_batch_dart.mjs",
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.dart"
     },
     {
       "key": "js-opt",

@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "vdom_kernel_dart.wasm",
+      "glue": "vdom_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript dense-ID single-pass diff + inline FNV (Track B)",
       "kind": "js",

@@ -76,6 +76,15 @@
       "source": "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.ts"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "regex_scan_kernel_dart.wasm",
+      "glue": "regex_scan_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript ASCII DFA + SIMD prefix skip (Track B)",
       "kind": "js",

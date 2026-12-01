@@ -70,6 +70,15 @@
       "label": "AssemblyScript / Wasm"
     },
     {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "kws_kernel_dart.wasm",
+      "glue": "kws_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart"
+    },
+    {
       "key": "c-simd",
       "initialMemoryBytes": 7864320,
       "label": "C SIMD128 DS-CNN + FFT",

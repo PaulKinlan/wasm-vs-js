@@ -53,6 +53,27 @@
       "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.rs"
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 1048576,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "pcap_decode": "pcap_decode_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "pcap_decode_dart.wasm",
+      "glue": "pcap_decode_dart.mjs",
+      "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.dart"
+    },
+    {
       "key": "js-opt",
       "label": "JavaScript SoA flow table + flat workspace (Track B)",
       "kind": "js",

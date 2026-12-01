@@ -49,6 +49,18 @@
       "source": "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.rs"
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 1048576,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "mesh_repair": "mesh_repair_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.ts"
+    },
+    {
       "key": "dart",
       "label": "Dart / WasmGC",
       "kind": "dart",

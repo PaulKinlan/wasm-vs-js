@@ -74,6 +74,15 @@
         "arcade_trace": "arcade_kernel_asc.wasm"
       },
       "source": "benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "arcade_kernel_dart.wasm",
+      "glue": "arcade_kernel_dart.mjs",
+      "source": "benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.dart"
     }
   ]
 }

@@ -21,11 +21,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/archive-zip-workspace-v1.manifest.json",
       "domHost": null,
       "scopes": [
@@ -126,11 +125,10 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
-      "missingEngines": [
-        "asc"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/base-dom-todomvc-journey.manifest.json",
       "domHost": "/dom-hosts/base-dom-todomvc-journey.js",
       "scopes": [
@@ -152,13 +150,12 @@
         "js",
         "wat",
         "c",
-        "cpp"
-      ],
-      "missingEngines": [
         "asc",
-        "rs",
-        "dart"
+        "dart",
+        "cpp",
+        "rs"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/graphics-gltf-viewer.manifest.json",
       "domHost": null,
       "scopes": [
@@ -179,13 +176,12 @@
         "js",
         "wat",
         "c",
+        "dart",
         "cpp",
         "rs",
         "asc"
       ],
-      "missingEngines": [
-        "dart"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/audio-webaudio-effects-v1.manifest.json",
       "domHost": null,
       "scopes": [
@@ -225,11 +221,10 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
-      "missingEngines": [
-        "asc"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/text-regex-log-scan.manifest.json",
       "domHost": null,
       "scopes": [
@@ -252,11 +247,10 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
-      "missingEngines": [
-        "asc"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/cad-mesh-repair.manifest.json",
       "domHost": null,
       "scopes": [
@@ -279,11 +273,10 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
-      "missingEngines": [
-        "asc"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/cad-parametric-bracket.manifest.json",
       "domHost": null,
       "scopes": [
@@ -302,15 +295,14 @@
       "title": "Zstd Round-Trip Codec",
       "engines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
-      ],
-      "missingEngines": [
-        "wat",
+        "rs",
         "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/compression-zstd-roundtrip.manifest.json",
       "domHost": null,
       "scopes": [
@@ -428,11 +420,10 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
-      "missingEngines": [
-        "asc"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/document-pdf-viewer.manifest.json",
       "domHost": null,
       "scopes": [
@@ -455,11 +446,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/dom-dependent-form-validation.manifest.json",
       "domHost": "/dom-hosts/base-dom-dependent-form-validation.js",
       "scopes": [
@@ -483,11 +473,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/dom-grid-movement.manifest.json",
       "domHost": "/dom-hosts/base-dom-grid-movement.js",
       "scopes": [
@@ -511,11 +500,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/dom-keyed-list-mutation.manifest.json",
       "domHost": "/dom-hosts/base-dom-keyed-list-mutation.js",
       "scopes": [
@@ -539,11 +527,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/dom-nested-tree-mutation.manifest.json",
       "domHost": "/dom-hosts/base-dom-nested-tree-mutation.js",
       "scopes": [
@@ -567,11 +554,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/dom-table-sort-filter-pagination.manifest.json",
       "domHost": "/dom-hosts/base-dom-table-sort-filter-pagination.js",
       "scopes": [
@@ -595,11 +581,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/dom-virtualized-grid-v1.manifest.json",
       "domHost": "/dom-hosts/base-dom-virtualized-grid.js",
       "scopes": [
@@ -641,11 +626,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/game-canvas-arcade.manifest.json",
       "domHost": null,
       "scopes": [
@@ -668,11 +652,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/game-canvas-entity-pathfinding.manifest.json",
       "domHost": null,
       "scopes": [
@@ -722,11 +705,10 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
-      "missingEngines": [
-        "asc"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/game-ecs-frame-update.manifest.json",
       "domHost": null,
       "scopes": [
@@ -823,15 +805,14 @@
       "title": "Modern Image Decode Batch",
       "engines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
-      ],
-      "missingEngines": [
-        "wat",
+        "rs",
         "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/media-image-decode-batch.manifest.json",
       "domHost": null,
       "scopes": [
@@ -850,15 +831,14 @@
       "title": "Photo Thumbnail Pipeline",
       "engines": [
         "js",
+        "wat",
         "c",
+        "asc",
+        "dart",
         "cpp",
         "rs"
       ],
-      "missingEngines": [
-        "wat",
-        "asc",
-        "dart"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/media-photo-thumbnail.manifest.json",
       "domHost": null,
       "scopes": [
@@ -933,11 +913,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/ml-keyword-spotting-v1.manifest.json",
       "domHost": null,
       "scopes": [
@@ -960,11 +939,10 @@
         "c",
         "cpp",
         "rs",
+        "asc",
         "dart"
       ],
-      "missingEngines": [
-        "asc"
-      ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/ml-numeric-kernels.manifest.json",
       "domHost": null,
       "scopes": [
@@ -983,15 +961,14 @@
       "title": "Quantized Int8 Image Inference",
       "engines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
-      ],
-      "missingEngines": [
-        "wat",
+        "rs",
         "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/ml-quantized-image-inference.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1039,12 +1016,11 @@
         "wat",
         "c",
         "cpp",
-        "rs"
-      ],
-      "missingEngines": [
+        "rs",
         "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/network-pcap-decode.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1110,11 +1086,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/regex-automata-duel-demo.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1137,11 +1112,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/serialization-protobuf-gateway.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1186,15 +1160,14 @@
       "title": "WASI Order Request Handler",
       "engines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
-      ],
-      "missingEngines": [
-        "wat",
+        "rs",
         "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/server-wasi-request-handler.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1217,11 +1190,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/server-ssr-template-v1.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1318,15 +1290,14 @@
       "title": "Unicode Normalization, Grapheme, and Search",
       "engines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
-      ],
-      "missingEngines": [
-        "wat",
+        "rs",
         "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/text-unicode-editor.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1402,11 +1373,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/text-markdown-cms.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1442,15 +1412,14 @@
       "title": "Minify and Format Source",
       "engines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
-      ],
-      "missingEngines": [
-        "wat",
+        "rs",
         "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/tooling-minify-format.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1469,15 +1438,14 @@
       "title": "TypeScript Incremental Rebuild",
       "engines": [
         "js",
+        "wat",
         "c",
         "cpp",
-        "rs"
-      ],
-      "missingEngines": [
-        "wat",
+        "rs",
         "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/tooling-typescript-rebuild.manifest.json",
       "domHost": null,
       "scopes": [
@@ -1500,11 +1468,10 @@
         "c",
         "cpp",
         "rs",
-        "asc"
-      ],
-      "missingEngines": [
+        "asc",
         "dart"
       ],
+      "missingEngines": [],
       "manifestPath": "/benchmarks/multilang-wasm/vdom-diff-patch.manifest.json",
       "domHost": "/dom-hosts/base-vdom-diff-patch.js",
       "scopes": [
@@ -1522,7 +1489,7 @@
     "pages": 58,
     "withMultilang": 53,
     "withoutMultilang": 5,
-    "fullyCovered": 20,
+    "fullyCovered": 53,
     "withDomStage": 11,
     "duplicates": 0,
     "unmeasuredPages": 0,

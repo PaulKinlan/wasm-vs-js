@@ -40,6 +40,27 @@
       "initialMemoryBytes": 67108864
     },
     {
+      "key": "asc",
+      "initialMemoryBytes": 67108864,
+      "label": "AssemblyScript",
+      "kind": "linear",
+      "lang": "asc",
+      "offset": 0,
+      "files": {
+        "viewer": "viewer_asc.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.ts"
+    },
+    {
+      "key": "dart",
+      "label": "Dart / WasmGC",
+      "kind": "dart",
+      "lang": "dart",
+      "file": "viewer_dart.wasm",
+      "glue": "viewer_dart.mjs",
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart"
+    },
+    {
       "key": "c-simd",
       "label": "C SIMD128 (f64x2/i32x4)",
       "kind": "linear",
@@ -71,6 +92,18 @@
       "initialMemoryBytes": 67108864
     },
     {
+      "key": "rs",
+      "label": "Rust / Wasm",
+      "kind": "linear",
+      "lang": "rs",
+      "offset": 0,
+      "files": {
+        "viewer": "viewer_rs.wasm"
+      },
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.rs",
+      "initialMemoryBytes": 67108864
+    },
+    {
       "key": "rs-simd",
       "label": "Rust SIMD128 (f64x2/i32x4)",
       "kind": "linear",
@@ -85,7 +118,7 @@
         "simd128"
       ],
       "track": "B",
-      "baseline": "c",
+      "baseline": "rs",
       "equivalence": "bit-identical",
       "optimizationLog": "Rust no_std cdylib using core::arch::wasm32 f64x2 exact vertex rotation/projection, precomputed per-vertex RGBA shading, upfront bulk memory.fill + dirty-bbox SIMD128 depthbuf resets, fused single-pass triangle culling + incremental 32-bit edge stepping with branchless sign-bit tests and i32x4 SIMD spans. Attached to Track A C baseline (no Track A Rust engine in this manifest). Bit-identical across all 22,137,712 output bytes (raw 0x9f4fff0c, normalized 0xa594d4dd). Measured 3.49x over C Track A in Node 25 (12.219 ms -> 3.506 ms, arm64 macOS)."
     },
