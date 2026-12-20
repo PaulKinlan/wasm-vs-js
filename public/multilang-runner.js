@@ -457,9 +457,9 @@ export const KERNEL_ADAPTERS = {
         };
       }
       const dartPcm = pcmBytes.subarray(0, 193280);
-      const dartOut = new Uint32Array(20);
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dartOut = new Uint32Array(20);
         callables[key] = {
           kws_run: () => {
             const status = Number(loaded.kernels.kws_run(dartPcm, dartOut));
@@ -2294,6 +2294,13 @@ export const KERNEL_ADAPTERS = {
             const ret = loaded.kernels.parse(pdf.buffer);
             if (ret !== 0) throw new Error(`pdf ${key} parse failed (${ret})`);
           },
+        };
+        probes[key] = () => {
+          callables[key].pdf_parse();
+          const counters = Array.from(loaded.kernels.counters());
+          const pageCount = Number(loaded.kernels.pageCount());
+          const hitPages = Array.from(loaded.kernels.hits());
+          return parseDigest(counters, pageCount, hitPages);
         };
       }
       requireEngineAgreement("document.pdf-viewer.v1", probes);
@@ -5586,11 +5593,11 @@ export const KERNEL_ADAPTERS = {
             }
             for (let i = 0; i < 3600; i++) {
               seed = (seed ^ (seed << 13)) >>> 0;
-              seed = (seed ^ (seed >>> 17)) >>> 0;
+              seed = (seed ^ (seed >> 17)) >>> 0;
               seed = (seed ^ (seed << 5)) >>> 0;
               const entityId = Math.floor((seed / 4294967296) * 128);
               seed = (seed ^ (seed << 13)) >>> 0;
-              seed = (seed ^ (seed >>> 17)) >>> 0;
+              seed = (seed ^ (seed >> 17)) >>> 0;
               seed = (seed ^ (seed << 5)) >>> 0;
               const dir = Math.floor((seed / 4294967296) * 4);
               let nx = xs[entityId];
@@ -6462,9 +6469,9 @@ export const KERNEL_ADAPTERS = {
       // Dart/WasmGC has no linear memory the host can write into: the fixture
       // goes in as a zero-copy JSUint8Array and the eight counters come back
       // through a caller-owned Uint32Array. Same oracle, same check.
-      const dartOut = new Uint32Array(8);
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dartOut = new Uint32Array(8);
         callables[key] = {
           gc_document_edit_trace: () => {
             const ret = Number(
@@ -6596,9 +6603,9 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
-      const dartOut = new Uint32Array(8);
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dartOut = new Uint32Array(8);
         callables[key] = {
           arcade_trace: () => {
             const ret = Number(
@@ -6772,9 +6779,9 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
-      const dartOut = new Uint32Array(12);
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dartOut = new Uint32Array(12);
         callables[key] = {
           pathfinding_trace: () => {
             const ret = Number(
@@ -9425,9 +9432,9 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
-      const dartOut = new Uint32Array(9);
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dartOut = new Uint32Array(9);
         callables[key] = {
           regex_scan: () => {
             const ret = Number(
@@ -9529,9 +9536,9 @@ export const KERNEL_ADAPTERS = {
         };
         probes[key] = () => run();
       }
-      const dartOut = new Uint8Array(4096);
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dartOut = new Uint8Array(4096);
         const run = () => {
           const outLen = Number(
             loaded.kernels.pcap_decode(fixture, fixture.length, dartOut),
@@ -10446,8 +10453,8 @@ export async function loadEngines(manifest) {
       }
       const fetchMs = performance.now() - tFetch0;
       const t0 = performance.now();
-      const mod = new WebAssembly.Module(bytes);
-      const instance = new WebAssembly.Instance(
+      const mod = await WebAssembly.compile(bytes);
+      const instance = await WebAssembly.instantiate(
         mod,
         {
           env: {
@@ -10714,11 +10721,11 @@ function resolveEngineOutputDigest(manifest, kernel, engine, firstOutput) {
   const wid = manifest?.workloadId ?? "";
   const rec = agreementRecords.get(`${wid} ${kernel}`) ?? agreementRecords.get(wid) ?? null;
   if (rec) {
-    if (rec.perEngine.has(engine.key)) return rec.perEngine.get(engine.key);
     if (engine.equivalence === "reassociated") {
       return engine.declaredTolerance != null ? `tol≤${engine.declaredTolerance}` : "reassociated";
     }
-    return rec.agreedHex;
+    if (rec.perEngine.has(engine.key)) return rec.perEngine.get(engine.key);
+    return null;
   }
   if (typeof firstOutput === "number" && Number.isFinite(firstOutput)) {
     return `0x${(firstOutput >>> 0).toString(16).padStart(8, "0")}`;
