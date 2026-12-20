@@ -10572,14 +10572,27 @@ async function runOnce(fn) {
   return maybe && typeof maybe.then === "function" ? await maybe : maybe;
 }
 
-// Warm-up is bounded by time as well as count. A flat 50 iterations is cheap
-// for a 2 ms kernel and unusable for a 1 s one: at the workload's real input
-// size Dart/WasmGC takes ~1 s per FIR run, so 50 warm-ups alone would be 50
-// seconds before a single sample. The count actually achieved is reported, so
-// an engine that got fewer warm-ups is visible rather than silently different.
-const WARMUP_MAX_RUNS = 50;
+// Warm-up is bounded by time, not by a call count. A count is the wrong bound
+// at both ends: at the workload's real input size Dart/WasmGC takes ~1 s per
+// FIR run, so 50 warm-ups alone would be 50 seconds before a single sample,
+// while a few hundred calls of a microsecond kernel are over before V8 has
+// optimized the JavaScript around it. How many calls that takes depends on
+// the code: we have seen V8 need hundreds of calls for a loop that takes
+// milliseconds per call and thousands for a callable that takes microseconds.
+//
+// Every engine warms up for WARMUP_BUDGET_MS, and for at least WARMUP_MIN_RUNS
+// calls. A kernel averaging under WARMUP_TIER_MAX_CALL_MS per call keeps going
+// until it has WARMUP_TIER_MIN_RUNS calls or WARMUP_TIER_BUDGET_MS have passed.
+// WARMUP_MAX_RUNS no longer limits anything: reading the clock once per call
+// already takes too long for a kernel to get there within the budget. It is
+// the loop's formal bound. The count actually achieved is reported, so an
+// engine that got fewer warm-ups is visible rather than silently different.
+const WARMUP_MAX_RUNS = 1000000000;
 const WARMUP_MIN_RUNS = 3;
 const WARMUP_BUDGET_MS = 400;
+const WARMUP_TIER_MIN_RUNS = 300;
+const WARMUP_TIER_BUDGET_MS = 1500;
+const WARMUP_TIER_MAX_CALL_MS = 10;
 
 const yieldToPaint = () => new Promise((r) => setTimeout(r, 0));
 
@@ -10598,11 +10611,13 @@ async function benchmarkOne(fn, iterations, onIter = null) {
     if (isAsync) await runOnce(fn);
     else fn();
     warmupRuns++;
-    if (
-      warmupRuns >= WARMUP_MIN_RUNS &&
-      performance.now() - warmupStart >= WARMUP_BUDGET_MS
-    ) {
-      break;
+    if (warmupRuns >= WARMUP_MIN_RUNS) {
+      const elapsed = performance.now() - warmupStart;
+      const avgMs = elapsed / warmupRuns;
+      const budgetMs = warmupRuns < WARMUP_TIER_MIN_RUNS && avgMs < WARMUP_TIER_MAX_CALL_MS
+        ? WARMUP_TIER_BUDGET_MS
+        : WARMUP_BUDGET_MS;
+      if (elapsed >= budgetMs) break;
     }
   }
 
