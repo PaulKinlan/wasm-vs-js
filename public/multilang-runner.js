@@ -418,11 +418,10 @@ export const KERNEL_ADAPTERS = {
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         const inst = mods.engines[key].instances.kws_run.instance;
+        const memView = new Uint8Array(inst.exports.memory.buffer);
+        memView.set(pcmBytes.subarray(0, 193280), PCM_OFFSET);
         callables[key] = {
           kws_run: () => {
-            const memView = new Uint8Array(inst.exports.memory.buffer);
-            memView.set(pcmBytes.subarray(0, 193280), PCM_OFFSET);
-
             const status = Number(inst.exports.kws_run());
             if (status !== 0) {
               throw new Error(`kws_run ${key} failed with status ${status}`);
@@ -860,10 +859,10 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.rigid_engine) continue;
         const inst = mods.engines[key].instances.rigid_engine.instance;
         const mem = inst.exports.memory;
+        const fp = inst.exports.fixture_ptr();
+        new Uint8Array(mem.buffer, fp, bytes.byteLength).set(bytes);
         callables[key] = {
           rigid_engine: () => {
-            const fp = inst.exports.fixture_ptr();
-            new Uint8Array(mem.buffer, fp, bytes.byteLength).set(bytes);
             const code = inst.exports.run(STEPS, EVERY);
             if (code !== 0) throw new Error(`rigid ${key} run failed (${code})`);
           },
@@ -2263,9 +2262,9 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.pdf_parse) continue;
         const inst = mods.engines[key].instances.pdf_parse.instance;
         const mem = inst.exports.memory;
+        const inputAt = inst.exports.input_ptr();
+        new Uint8Array(mem.buffer, inputAt, pdf.length).set(pdf);
         const run = () => {
-          const inputAt = inst.exports.input_ptr();
-          new Uint8Array(mem.buffer, inputAt, pdf.length).set(pdf);
           const ret = Number(inst.exports.parse(pdf.length));
           if (ret !== 0) throw new Error(`pdf ${key} parse failed (${ret})`);
         };
@@ -2366,9 +2365,11 @@ export const KERNEL_ADAPTERS = {
         const cfg = mods.manifest.engines.find((e) => e.key === key);
         const inst = mods.engines[key].instances.fft.instance;
         const mem = inst.exports.memory;
+        const realView = new Float32Array(mem.buffer, cfg.offset, LEN);
+        const imagView = new Float32Array(mem.buffer, cfg.offset + LEN * 4, LEN);
         const run = () => {
-          new Float32Array(mem.buffer, cfg.offset, LEN).set(baseReal);
-          new Float32Array(mem.buffer, cfg.offset + LEN * 4, LEN).set(baseImag);
+          realView.set(baseReal);
+          imagView.set(baseImag);
           inst.exports.fft_butterfly(cfg.offset, cfg.offset + LEN * 4, LEN);
         };
         callables[key] = { fft: run };
@@ -2459,9 +2460,9 @@ export const KERNEL_ADAPTERS = {
       ) {
         if (!mods.engines[key]?.instances?.bracket) continue;
         const inst = mods.engines[key].instances.bracket.instance;
+        const mem = inst.exports.memory;
+        new Uint8Array(mem.buffer, inst.exports.input_ptr(), INPUT_BYTES).set(input);
         const run = () => {
-          const mem = inst.exports.memory;
-          new Uint8Array(mem.buffer, inst.exports.input_ptr(), INPUT_BYTES).set(input);
           // run() returns 0 on any validation or geometry failure. Discarding
           // it would report a kernel that bailed immediately as very fast.
           const outputBytes = Number(inst.exports.run());
@@ -2767,10 +2768,10 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.mesh_repair) continue;
         const inst = mods.engines[key].instances.mesh_repair.instance;
         const mem = inst.exports.memory;
+        const inPtr = Number(inst.exports.input_ptr());
+        new Uint8Array(mem.buffer, inPtr, meshInput.length).set(meshInput);
         callables[key] = {
           mesh_repair: () => {
-            const inPtr = Number(inst.exports.input_ptr());
-            new Uint8Array(mem.buffer, inPtr, meshInput.length).set(meshInput);
             const ret = Number(inst.exports.run(meshInput.length));
             if (ret <= 0) throw new Error(`mesh_repair ${key} run failed (${ret})`);
             return ret === expectedWords.byteLength ? ret / 4 : ret;
@@ -2993,9 +2994,9 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.olap) continue;
         const inst = mods.engines[key].instances.olap.instance;
         const mem = inst.exports.memory;
+        const inPtr = inst.exports.input_ptr();
+        new Uint32Array(mem.buffer, inPtr, fixture32.length).set(fixture32);
         const run = () => {
-          const inPtr = inst.exports.input_ptr();
-          new Uint32Array(mem.buffer, inPtr, fixture32.length).set(fixture32);
           // run() returns the number of output words, or 0 if it rejected the
           // header. Discarding that meant an engine that validated the fixture
           // away and computed nothing was still timed, and timed as the
@@ -3045,8 +3046,7 @@ export const KERNEL_ADAPTERS = {
         const result = new Uint32Array(OUTPUT_WORDS);
         callables[key] = {
           olap: () => {
-            const input = new Uint32Array(fixture32.buffer.slice(0));
-            loaded.kernels.run(input, result, fixture.length);
+            loaded.kernels.run(fixture32, result, fixture.length);
           },
         };
         probes[key] = () => {
@@ -3125,12 +3125,13 @@ export const KERNEL_ADAPTERS = {
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         if (!mods.engines[key]?.instances?.fir) continue;
+        if (key === "wat") continue; // staged and called by its own block below
         const inst = mods.engines[key].instances.fir.instance;
         const mem = inst.exports.memory;
         const inOff = 0, tapsOff = sig.byteLength, outOff = tapsOff + tp.byteLength;
+        new Float32Array(mem.buffer, inOff, sig.length).set(sig);
+        new Float32Array(mem.buffer, tapsOff, tp.length).set(tp);
         const run = () => {
-          new Float32Array(mem.buffer, inOff, sig.length).set(sig);
-          new Float32Array(mem.buffer, tapsOff, tp.length).set(tp);
           inst.exports.fir(inOff, tapsOff, outOff, sig.length, tp.length);
           return outOff;
         };
@@ -3152,9 +3153,9 @@ export const KERNEL_ADAPTERS = {
             );
           }
         }
+        new Float32Array(mem.buffer, inOff, sig.length).set(sig);
+        new Float32Array(mem.buffer, tapsOff, tp.length).set(tp);
         const run = () => {
-          new Float32Array(mem.buffer, inOff, sig.length).set(sig);
-          new Float32Array(mem.buffer, tapsOff, tp.length).set(tp);
           inst.exports.fir_direct(inOff, sig.length, tapsOff, tp.length, outOff);
           return outOff;
         };
@@ -3395,6 +3396,7 @@ export const KERNEL_ADAPTERS = {
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         if (!mods.engines[key]?.instances?.stft) continue;
+        if (key === "wat") continue; // staged and called by its own block below
         const inst = mods.engines[key].instances.stft.instance;
         const mem = inst.exports.memory;
         let off = 0;
@@ -3407,10 +3409,10 @@ export const KERNEL_ADAPTERS = {
         const scratchOff = off;
         off += FRAME * 2 * 4;
         const specOff = off;
+        new Float32Array(mem.buffer, inOff, sig.length).set(sig);
+        new Float32Array(mem.buffer, winOff, win.length).set(win);
+        new Float32Array(mem.buffer, twOff, tw.length).set(tw);
         const run = () => {
-          new Float32Array(mem.buffer, inOff, sig.length).set(sig);
-          new Float32Array(mem.buffer, winOff, win.length).set(win);
-          new Float32Array(mem.buffer, twOff, tw.length).set(tw);
           inst.exports.stft(inOff, sig.length, FRAME, HOP, winOff, twOff, scratchOff, specOff);
           return specOff;
         };
@@ -3446,10 +3448,10 @@ export const KERNEL_ADAPTERS = {
             );
           }
         }
+        new Float32Array(mem.buffer, inOff, sig.length).set(sig);
+        new Float32Array(mem.buffer, winOff, win.length).set(win);
+        new Float32Array(mem.buffer, twOff, tw.length).set(tw);
         const run = () => {
-          new Float32Array(mem.buffer, inOff, sig.length).set(sig);
-          new Float32Array(mem.buffer, winOff, win.length).set(win);
-          new Float32Array(mem.buffer, twOff, tw.length).set(tw);
           inst.exports.stft(inOff, winOff, twOff, scratchOff, specOff, FRAME, HOP, FRAMES);
           return specOff;
         };
@@ -3548,9 +3550,11 @@ export const KERNEL_ADAPTERS = {
         }
         if (wantFft && instances.fft) {
           const exports = instances.fft.instance.exports;
+          const realView = new Float32Array(exports.memory.buffer, cfg.offset, LEN);
+          const imagView = new Float32Array(exports.memory.buffer, cfg.offset + LEN * 4, LEN);
           const run = () => {
-            new Float32Array(exports.memory.buffer, cfg.offset, LEN).set(fftBaseReal);
-            new Float32Array(exports.memory.buffer, cfg.offset + LEN * 4, LEN).set(fftBaseImag);
+            realView.set(fftBaseReal);
+            imagView.set(fftBaseImag);
             exports.fft_butterfly(cfg.offset, cfg.offset + LEN * 4, LEN);
           };
           call.fft = run;
@@ -3719,9 +3723,9 @@ export const KERNEL_ADAPTERS = {
         if (mem.buffer.byteLength < need) {
           mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
         }
+        new Uint32Array(mem.buffer, baseOff, base.length).set(base);
+        new Uint32Array(mem.buffer, targetOff, target.length).set(target);
         const run = () => {
-          new Uint32Array(mem.buffer, baseOff, base.length).set(base);
-          new Uint32Array(mem.buffer, targetOff, target.length).set(target);
           const count = Number(
             inst.exports.myers_diff(
               baseOff,
@@ -3992,8 +3996,8 @@ export const KERNEL_ADAPTERS = {
         if (mem.buffer.byteLength < need) {
           mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
         }
+        new Uint8Array(mem.buffer, dataOff, bytes.length).set(bytes);
         const run = () => {
-          new Uint8Array(mem.buffer, dataOff, bytes.length).set(bytes);
           const count = Number(
             inst.exports.scan_log(
               dataOff,
@@ -4382,8 +4386,8 @@ export const KERNEL_ADAPTERS = {
         if (mem.buffer.byteLength < need) {
           mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
         }
+        new Uint8Array(inst.exports.memory.buffer, inOff, bytes.length).set(bytes);
         const run = () => {
-          new Uint8Array(inst.exports.memory.buffer, inOff, bytes.length).set(bytes);
           const written = Number(inst.exports.process(inOff, bytes.length, outOff, outCap));
           // A rejection must never be reported as a timing.
           if (written <= 0) {
@@ -4553,14 +4557,20 @@ export const KERNEL_ADAPTERS = {
             mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
           }
         }
+        new Float64Array(mem.buffer, off(0), N).set(base.mass);
+        const pxV = new Float64Array(mem.buffer, off(1), N);
+        const pyV = new Float64Array(mem.buffer, off(2), N);
+        const pzV = new Float64Array(mem.buffer, off(3), N);
+        const vxV = new Float64Array(mem.buffer, off(4), N);
+        const vyV = new Float64Array(mem.buffer, off(5), N);
+        const vzV = new Float64Array(mem.buffer, off(6), N);
         const run = () => {
-          new Float64Array(mem.buffer, off(0), N).set(base.mass);
-          new Float64Array(mem.buffer, off(1), N).set(base.px);
-          new Float64Array(mem.buffer, off(2), N).set(base.py);
-          new Float64Array(mem.buffer, off(3), N).set(base.pz);
-          new Float64Array(mem.buffer, off(4), N).set(base.vx);
-          new Float64Array(mem.buffer, off(5), N).set(base.vy);
-          new Float64Array(mem.buffer, off(6), N).set(base.vz);
+          pxV.set(base.px);
+          pyV.set(base.py);
+          pzV.set(base.pz);
+          vxV.set(base.vx);
+          vyV.set(base.vy);
+          vzV.set(base.vz);
           inst.exports.nbody_step(
             off(0),
             off(1),
@@ -4869,10 +4879,10 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.ecs_frame_update) continue;
         const inst = mods.engines[key].instances.ecs_frame_update.instance;
         const mem = inst.exports.memory;
+        const input = new Uint8Array(mem.buffer, inst.exports.input_ptr(), fixture.length);
+        input.set(fixture);
         callables[key] = {
           ecs_frame_update: () => {
-            const input = new Uint8Array(mem.buffer, inst.exports.input_ptr(), fixture.length);
-            input.set(fixture);
             if (inst.exports.run(fixture.length) !== 0) throw new Error(`${key} ecs run failed`);
           },
         };
@@ -5018,16 +5028,17 @@ export const KERNEL_ADAPTERS = {
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         if (!mods.engines[key]?.instances?.mlp_forward) continue;
+        if (key === "wat") continue; // staged and called by its own block below
         const inst = mods.engines[key].instances.mlp_forward.instance;
         const mem = inst.exports.memory;
         const xOff = 0, wOff = xOff + B * W * 4, biasOff = wOff + LAYERS * W * W * 4;
         const sAOff = biasOff + LAYERS * W * 4,
           sBOff = sAOff + B * W * 4,
           yOff = sBOff + B * W * 4;
+        new Float32Array(mem.buffer, xOff, B * W).set(x);
+        new Float32Array(mem.buffer, wOff, LAYERS * W * W).set(w);
+        new Float32Array(mem.buffer, biasOff, LAYERS * W).set(bias);
         const run = () => {
-          new Float32Array(mem.buffer, xOff, B * W).set(x);
-          new Float32Array(mem.buffer, wOff, LAYERS * W * W).set(w);
-          new Float32Array(mem.buffer, biasOff, LAYERS * W).set(bias);
           inst.exports.mlp_forward(xOff, wOff, biasOff, sAOff, sBOff, yOff, B, W, HIDDEN);
           return yOff;
         };
@@ -5043,13 +5054,13 @@ export const KERNEL_ADAPTERS = {
           const sAOff = biasOff + LAYERS * W * 4,
             sBOff = sAOff + B * W * 4,
             yOff = sBOff + B * W * 4;
+          const heap = new Float32Array(mem.buffer);
+          heap.set(x, xOff / 4);
+          heap.set(w, wOff / 4);
+          heap.set(bias, biasOff / 4);
           // Neither branch taken used to mean the callable returned having
           // done nothing, and it would still have been timed.
           const watRun = () => {
-            const heap = new Float32Array(mem.buffer);
-            heap.set(x, xOff / 4);
-            heap.set(w, wOff / 4);
-            heap.set(bias, biasOff / 4);
             if (exp.mlp_forward) {
               exp.mlp_forward(xOff, wOff, biasOff, sAOff, sBOff, yOff, B, W, HIDDEN);
             } else if (exp.linear_f32 && exp.gelu_f32) {
@@ -5436,12 +5447,20 @@ export const KERNEL_ADAPTERS = {
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         const insts = mods.engines[key].instances;
+        // Both kernels read their image at SRC and neither writes to it.
+        // loadEngines gives every kernel its own instance, so the image is
+        // staged once. A caller that passes one instance for both kernels
+        // gets the image copied on every call instead.
+        const sharedSrc = insts.flood_fill?.instance === insts.luma_gaussian_pipeline?.instance;
         const call = {};
         if (insts.flood_fill) {
           const floodInst = insts.flood_fill.instance;
           const floodMem = () => new Uint8Array(floodInst.exports.memory.buffer);
+          if (!sharedSrc) floodMem().set(flood, SRC);
           const runFlood = () => {
-            floodMem().set(flood, SRC);
+            if (sharedSrc) floodMem().set(flood, SRC);
+            // OUT starts as a copy of the image and MASK is the visited set;
+            // flood_fill overwrites both, so they are reset on every call.
             floodMem().set(flood, OUT);
             floodMem().fill(0, MASK, MASK + FLOOD_W * FLOOD_H);
             floodInst.exports.flood_fill(FLOOD_W, FLOOD_H, 10, 12);
@@ -5455,8 +5474,9 @@ export const KERNEL_ADAPTERS = {
         if (insts.luma_gaussian_pipeline) {
           const pipeInst = insts.luma_gaussian_pipeline.instance;
           const pipeMem = () => new Uint8Array(pipeInst.exports.memory.buffer);
+          if (!sharedSrc) pipeMem().set(photo, SRC);
           const runPipe = () => {
-            pipeMem().set(photo, SRC);
+            if (sharedSrc) pipeMem().set(photo, SRC);
             pipeInst.exports.luma_gaussian_pipeline(PIPE_W, PIPE_H);
           };
           call.luma_gaussian_pipeline = runPipe;
@@ -6423,10 +6443,10 @@ export const KERNEL_ADAPTERS = {
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         const inst = mods.engines[key].instances.gc_document_edit_trace.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           gc_document_edit_trace: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(
               inst.exports.gc_document_edit_trace(fixtureBytes.byteLength),
             );
@@ -6562,10 +6582,10 @@ export const KERNEL_ADAPTERS = {
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         const inst = mods.engines[key].instances.arcade_trace.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           arcade_trace: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(inst.exports.arcade_trace(fixtureBytes.byteLength));
             if (ret !== 0) {
               throw new Error(`arcade_trace ${key} run failed with status ${ret}`);
@@ -6730,10 +6750,10 @@ export const KERNEL_ADAPTERS = {
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.pathfinding_trace.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           pathfinding_trace: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(
               inst.exports.pathfinding_trace(fixtureBytes.byteLength),
             );
@@ -6920,10 +6940,10 @@ export const KERNEL_ADAPTERS = {
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         const inst = mods.engines[key].instances.grid_trace.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           grid_trace: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(
               inst.exports.grid_trace(fixtureBytes.byteLength),
             );
@@ -7111,29 +7131,29 @@ export const KERNEL_ADAPTERS = {
       ) {
         if (!mods.engines[key]?.instances?.viewer) continue;
         const inst = mods.engines[key].instances.viewer.instance;
+        const exports = inst.exports;
+        const memory = new Uint8Array(exports.memory.buffer);
+        const heap = Number(exports.heap_ptr());
+        let cursor = 0;
+        const copy = (value) => {
+          cursor = (cursor + 7) & ~7;
+          const offset = cursor;
+          memory.set(
+            new Uint8Array(value.buffer, value.byteOffset, value.byteLength),
+            heap + offset,
+          );
+          cursor += value.byteLength;
+          return offset;
+        };
+        const positionOffset = copy(positions);
+        const normalOffset = copy(normals);
+        const uvOffset = copy(texcoords);
+        const indexOffset = copy(indices);
+        const textureOffset = copy(texture);
+        const animationOffset = copy(animation);
+        const json = gltfBytes;
+        const jsonOffset = copy(json);
         const run = () => {
-          const exports = inst.exports;
-          const memory = new Uint8Array(exports.memory.buffer);
-          const heap = Number(exports.heap_ptr());
-          let cursor = 0;
-          const copy = (value) => {
-            cursor = (cursor + 7) & ~7;
-            const offset = cursor;
-            memory.set(
-              new Uint8Array(value.buffer, value.byteOffset, value.byteLength),
-              heap + offset,
-            );
-            cursor += value.byteLength;
-            return offset;
-          };
-          const positionOffset = copy(positions);
-          const normalOffset = copy(normals);
-          const uvOffset = copy(texcoords);
-          const indexOffset = copy(indices);
-          const textureOffset = copy(texture);
-          const animationOffset = copy(animation);
-          const json = gltfBytes;
-          const jsonOffset = copy(json);
           const validated = Number(exports.validate_gltf(jsonOffset, json.length));
           if (validated !== 0) {
             throw new Error(`gltf viewer ${key}: validate_gltf rejected the model (${validated})`);
@@ -7405,10 +7425,10 @@ export const KERNEL_ADAPTERS = {
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.tactics_trace.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           tactics_trace: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(
               inst.exports.tactics_trace(fixtureBytes.byteLength),
             );
@@ -7541,10 +7561,11 @@ export const KERNEL_ADAPTERS = {
       if (mods.engines.wat) {
         const inst = mods.engines.wat.instances.gemm.instance;
         const mem = inst.exports.memory;
+        new Float32Array(mem.buffer, aOff, M * K).set(a);
+        new Float32Array(mem.buffer, bOff, K * N).set(b);
+        const c0View = new Float32Array(mem.buffer, c0Off, M * N);
         const run = () => {
-          new Float32Array(mem.buffer, aOff, M * K).set(a);
-          new Float32Array(mem.buffer, bOff, K * N).set(b);
-          new Float32Array(mem.buffer, c0Off, M * N).set(c0);
+          c0View.set(c0);
           inst.exports.gemm_f32(aOff, bOff, c0Off, M, N, K);
         };
         callables.wat = { gemm: run };
@@ -7562,10 +7583,10 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.gemm) continue;
         const inst = mods.engines[key].instances.gemm.instance;
         const mem = inst.exports.memory;
+        new Float32Array(mem.buffer, aOff, M * K).set(a);
+        new Float32Array(mem.buffer, bOff, K * N).set(b);
+        new Float32Array(mem.buffer, c0Off, M * N).set(c0);
         const run = () => {
-          new Float32Array(mem.buffer, aOff, M * K).set(a);
-          new Float32Array(mem.buffer, bOff, K * N).set(b);
-          new Float32Array(mem.buffer, c0Off, M * N).set(c0);
           inst.exports.gemm(aOff, bOff, c0Off, outOff, M, N, K);
         };
         callables[key] = { gemm: run };
@@ -7871,9 +7892,9 @@ export const KERNEL_ADAPTERS = {
         if (mem.buffer.byteLength < base + fixture.length) {
           mem.grow(Math.ceil((base + fixture.length - mem.buffer.byteLength) / 65536));
         }
+        new Uint8Array(mem.buffer, base, fixture.length).set(fixture);
         callables[key] = {
           sha256: () => {
-            new Uint8Array(mem.buffer, base, fixture.length).set(fixture);
             inst.exports.sha256_reset();
             for (let off = 0; off < fixture.length; off += CHUNK) {
               inst.exports.sha256_update(base + off, Math.min(CHUNK, fixture.length - off));
@@ -8146,20 +8167,24 @@ export const KERNEL_ADAPTERS = {
         const cholOff = cOff + gf.c.byteLength;
         const gridAOff = cholOff + cf.a.byteLength;
         const gridBOff = gridAOff + jf.a.byteLength;
+        new Float64Array(mem.buffer, aOff, gf.a.length).set(gf.a);
+        new Float64Array(mem.buffer, bOff, gf.b.length).set(gf.b);
+        const cView = new Float64Array(mem.buffer, cOff, gf.c.length);
+        const cholView = new Float64Array(mem.buffer, cholOff, cf.a.length);
+        const gridAView = new Float64Array(mem.buffer, gridAOff, jf.a.length);
+        const gridBView = new Float64Array(mem.buffer, gridBOff, jf.b.length);
         const run = () => {
           // GEMM
-          new Float64Array(mem.buffer, aOff, gf.a.length).set(gf.a);
-          new Float64Array(mem.buffer, bOff, gf.b.length).set(gf.b);
-          new Float64Array(mem.buffer, cOff, gf.c.length).set(gf.c);
+          cView.set(gf.c);
           exports.gemm(aOff, bOff, cOff, NI, NJ, NK, gf.alpha, gf.beta);
 
           // Cholesky
-          new Float64Array(mem.buffer, cholOff, cf.a.length).set(cf.a);
+          cholView.set(cf.a);
           exports.cholesky(cholOff, cf.n);
 
           // Jacobi2D
-          new Float64Array(mem.buffer, gridAOff, jf.a.length).set(jf.a);
-          new Float64Array(mem.buffer, gridBOff, jf.b.length).set(jf.b);
+          gridAView.set(jf.a);
+          gridBView.set(jf.b);
           exports.jacobi2d(gridAOff, gridBOff, jf.n, STEPS);
         };
         callables[key] = { polybench: run };
@@ -8309,8 +8334,8 @@ export const KERNEL_ADAPTERS = {
         if (mem.buffer.byteLength < need) {
           mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
         }
+        new Int32Array(mem.buffer, inOff, encoded.length).set(encoded);
         const run = () => {
-          new Int32Array(mem.buffer, inOff, encoded.length).set(encoded);
           const ret = Number(inst.exports.run(count, inOff, cmdOff, stateOff));
           if (ret !== count) throw new Error(`todomvc_engine ${key} run failed (${ret})`);
           return { cmdOff, stateOff, length: encoded.length };
@@ -8354,10 +8379,10 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const input = new Uint8Array(encoded.buffer, encoded.byteOffset, encoded.byteLength);
         const commands = new Uint8Array(encoded.byteLength);
         const state = new Uint8Array(STATE_BYTES);
         const hostRun = () => {
-          const input = new Uint8Array(encoded.buffer.slice(0));
           const ret = Number(loaded.kernels.run(input, count, commands, state));
           if (ret !== count) throw new Error(`todomvc_engine ${key} run failed (${ret})`);
         };
@@ -8419,7 +8444,19 @@ export const KERNEL_ADAPTERS = {
         const inst = mods.engines[key].instances.numeric.instance;
         const exports = inst.exports;
         const mem = exports.memory;
-        const inA = 0, inB = 1024, inW = 2048, out = 8192;
+        const gF32A = 0, gF32B = 320, gI8A = 640, gI8B = 768;
+        const cF32In = 1024, cF32W = 1792, cI8In = 2304, cI8W = 2560;
+        const sF32In = 3072, sI8In = 3584, out = 8192;
+        new Float32Array(mem.buffer, gF32A, 72).set(fx.gemmF32A);
+        new Float32Array(mem.buffer, gF32B, 63).set(fx.gemmF32B);
+        new Int8Array(mem.buffer, gI8A, 72).set(fx.gemmI8A);
+        new Int8Array(mem.buffer, gI8B, 63).set(fx.gemmI8B);
+        new Float32Array(mem.buffer, cF32In, 192).set(fx.convF32Input);
+        new Float32Array(mem.buffer, cF32W, 108).set(fx.convF32Weights);
+        new Int8Array(mem.buffer, cI8In, 192).set(fx.convI8Input);
+        new Int8Array(mem.buffer, cI8W, 108).set(fx.convI8Weights);
+        new Float32Array(mem.buffer, sF32In, 128).set(fx.softmaxF32Input);
+        new Int8Array(mem.buffer, sI8In, 128).set(fx.softmaxI8Input);
         // The f32 kernels return 1 when an input is not finite and write
         // nothing. Discarding that let a rejecting engine be timed as the
         // fastest one.
@@ -8429,27 +8466,17 @@ export const KERNEL_ADAPTERS = {
           }
         };
         const run = (collect) => {
-          new Float32Array(mem.buffer, inA, 72).set(fx.gemmF32A);
-          new Float32Array(mem.buffer, inB, 63).set(fx.gemmF32B);
-          check("gemm_f32", exports.gemm_f32(inA, inB, out));
+          check("gemm_f32", exports.gemm_f32(gF32A, gF32B, out));
           collect?.(new Float32Array(mem.buffer, out, GEMM_OUT).slice());
-          new Int8Array(mem.buffer, inA, 72).set(fx.gemmI8A);
-          new Int8Array(mem.buffer, inB, 63).set(fx.gemmI8B);
-          exports.gemm_i8(inA, inB, out);
+          exports.gemm_i8(gI8A, gI8B, out);
           collect?.(new Int32Array(mem.buffer, out, GEMM_OUT).slice());
-          new Float32Array(mem.buffer, inA, 192).set(fx.convF32Input);
-          new Float32Array(mem.buffer, inW, 108).set(fx.convF32Weights);
-          check("conv_f32", exports.conv_f32(inA, inW, out));
+          check("conv_f32", exports.conv_f32(cF32In, cF32W, out));
           collect?.(new Float32Array(mem.buffer, out, CONV_OUT).slice());
-          new Int8Array(mem.buffer, inA, 192).set(fx.convI8Input);
-          new Int8Array(mem.buffer, inW, 108).set(fx.convI8Weights);
-          exports.conv_i8(inA, inW, out);
+          exports.conv_i8(cI8In, cI8W, out);
           collect?.(new Int32Array(mem.buffer, out, CONV_OUT).slice());
-          new Float32Array(mem.buffer, inA, 128).set(fx.softmaxF32Input);
-          check("softmax_f32", exports.softmax_f32(inA, out));
+          check("softmax_f32", exports.softmax_f32(sF32In, out));
           collect?.(new Float32Array(mem.buffer, out, SM_OUT).slice());
-          new Int8Array(mem.buffer, inA, 128).set(fx.softmaxI8Input);
-          exports.softmax_i8(inA, out);
+          exports.softmax_i8(sI8In, out);
           collect?.(new Uint8Array(mem.buffer, out, SM_OUT).slice());
         };
         callables[key] = { numeric: () => run(null) };
@@ -8597,16 +8624,31 @@ export const KERNEL_ADAPTERS = {
       ) {
         if (!mods.engines[key]?.instances?.crypto) continue;
         const inst = mods.engines[key].instances.crypto.instance;
-        const keyOff = 0, nonceOff = 64, aadOff = 96, plainOff = 256, ctOff = 8192, tagOff = 16384;
-        const openOff = plainOff + 4096;
+        const keyOff = 0, ctOff = 8192, tagOff = 16384, openOff = 4352;
+        // seal() and open() only read the key and the frames, so they are
+        // staged once, every frame in its own slot between the key and openOff.
+        const staging = new Uint8Array(inst.exports.memory.buffer);
+        staging.set(KEY, keyOff);
+        let cursor = 64;
+        const stage = (bytes) => {
+          const off = cursor;
+          staging.set(bytes, off);
+          cursor += (bytes.length + 15) & ~15;
+          return off;
+        };
+        const stagedFrames = frameList.map((f) => ({
+          f,
+          nonceOff: stage(f.nonce),
+          aadOff: stage(f.aad),
+          plainOff: stage(f.plaintext),
+        }));
+        if (cursor > openOff) {
+          throw new Error(`crypto ${key}: staged frames need ${cursor} bytes, ${openOff} available`);
+        }
         const run = (collect) => {
           // Re-fetch the buffer after each call in case the kernel grew memory.
           const mem = () => new Uint8Array(inst.exports.memory.buffer);
-          for (const f of frameList) {
-            mem().set(KEY, keyOff);
-            mem().set(f.nonce, nonceOff);
-            mem().set(f.aad, aadOff);
-            mem().set(f.plaintext, plainOff);
+          for (const { f, nonceOff, aadOff, plainOff } of stagedFrames) {
             inst.exports.seal(
               keyOff,
               nonceOff,
@@ -8853,10 +8895,10 @@ export const KERNEL_ADAPTERS = {
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.ssr_render.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           ssr_render: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(
               inst.exports.ssr_render(fixtureBytes.byteLength),
             );
@@ -9010,10 +9052,10 @@ export const KERNEL_ADAPTERS = {
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.protobuf_gateway.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           protobuf_gateway: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(
               inst.exports.protobuf_gateway(fixtureBytes.byteLength),
             );
@@ -9220,10 +9262,10 @@ export const KERNEL_ADAPTERS = {
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.markdown_cms_render.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           markdown_cms_render: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(
               inst.exports.markdown_cms_render(fixtureBytes.byteLength),
             );
@@ -9365,10 +9407,10 @@ export const KERNEL_ADAPTERS = {
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.regex_scan.instance;
+        const memU8 = new Uint8Array(inst.exports.memory.buffer);
+        memU8.set(fixtureBytes, FIXTURE_OFFSET);
         callables[key] = {
           regex_scan: () => {
-            const memU8 = new Uint8Array(inst.exports.memory.buffer);
-            memU8.set(fixtureBytes, FIXTURE_OFFSET);
             const ret = Number(
               inst.exports.regex_scan(fixtureBytes.byteLength),
             );
@@ -9489,9 +9531,9 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.pcap_decode) continue;
         const inst = mods.engines[key].instances.pcap_decode.instance;
         const exports = inst.exports;
+        const inPtr = Number(exports.input_ptr());
+        new Uint8Array(exports.memory.buffer, inPtr, fixture.length).set(fixture);
         const run = () => {
-          const inPtr = Number(exports.input_ptr());
-          new Uint8Array(exports.memory.buffer, inPtr, fixture.length).set(fixture);
           const status = Number(exports.run(fixture.length));
           if (status !== 0) {
             throw new Error(`pcap_decode ${key} failed with status ${status}`);
