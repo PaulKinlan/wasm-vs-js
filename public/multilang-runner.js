@@ -498,30 +498,55 @@ export const KERNEL_ADAPTERS = {
     kernels: ["zip_build"],
     async build(mods) {
       const RES_OFFSET = 3145728;
+      // JS reference (runJavaScript bounded 1,000-entry path) — returns
+      // the oracle for sanity; the FNV digests are pinned below.
+      const { runJavaScript, BOUNDED_ENTRY_COUNT } = await import(
+        "./benchmarks/v1/archive-zip-workspace/engine.js"
+      );
+      const fnv1a32 = (bytes) => {
+        let hash = 0x811c9dc5;
+        for (let i = 0; i < bytes.length; i++) {
+          hash = Math.imul((hash ^ bytes[i]) >>> 0, 0x01000193) >>> 0;
+        }
+        return hash >>> 0;
+      };
+      const checkZipCounters = (key, c) => {
+        // Kernel counter layout (zip_kernel.c): 0 entries, 1 inputBytes,
+        // 2 crcBytes, 3 deflateLiterals, 4 deflateMatches, 5 deflateMatchedBytes,
+        // 6 deflateEndSymbols, 7 localHeaders, 8 centralHeaders, 9 zip64Records,
+        // 10 listedEntries, 11 extractedEntries, 12 extractedBytes, 13/14 0.
+        if (
+          c[0] !== 1000 || c[1] !== 103184 || c[2] !== 103184 ||
+          c[3] !== 42558 || c[4] !== 750 || c[5] !== 60626 ||
+          c[6] !== 1000 || c[7] !== 1000 || c[8] !== 1000 ||
+          c[9] !== 0 || c[10] !== 1000 || c[11] !== 4 ||
+          c[12] !== 303 || c[13] !== 0 || c[14] !== 0 ||
+          (c[15] >>> 0) !== 0xe0265a32 || (c[16] >>> 0) !== 0x3e7ffce3
+        ) {
+          throw new Error(`zip_build ${key} counters/FNV drifted from the frozen oracle`);
+        }
+      };
       const callables = {
         js: {
-          zip_build: async () => {
-            // JS reference (runJavaScript bounded 1,000-entry path) — returns
-            // the oracle for sanity; the FNV digests are pinned below.
-            const { runJavaScript, BOUNDED_ENTRY_COUNT } = await import(
-              "./benchmarks/v1/archive-zip-workspace/engine.js"
-            );
+          zip_build: () => {
             const res = runJavaScript(BOUNDED_ENTRY_COUNT);
-            const fnv1a32 = (bytes) => {
-              let hash = 0x811c9dc5;
-              for (let i = 0; i < bytes.length; i++) {
-                hash = Math.imul((hash ^ bytes[i]) >>> 0, 0x01000193) >>> 0;
-              }
-              return hash >>> 0;
-            };
-            const arcFnv = fnv1a32(res.archive);
-            const extFnv = fnv1a32(res.extracted);
-            if (arcFnv !== 0xe0265a32 || extFnv !== 0x3e7ffce3) {
-              throw new Error(
-                `archive JS FNV drift: ${arcFnv.toString(16)}/${extFnv.toString(16)}`,
-              );
-            }
+            // The Wasm kernels hash the archive and the extracted bytes as
+            // part of their run, so the JS engines hash both here too.
+            return fnv1a32(res.archive) ^ fnv1a32(res.extracted);
           },
+        },
+      };
+      const probes = {
+        js: () => {
+          const res = runJavaScript(BOUNDED_ENTRY_COUNT);
+          const arcFnv = fnv1a32(res.archive);
+          const extFnv = fnv1a32(res.extracted);
+          if (arcFnv !== 0xe0265a32 || extFnv !== 0x3e7ffce3) {
+            throw new Error(
+              `archive JS FNV drift: ${arcFnv.toString(16)}/${extFnv.toString(16)}`,
+            );
+          }
+          return arcFnv;
         },
       };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
@@ -535,14 +560,19 @@ export const KERNEL_ADAPTERS = {
         callables["js-opt"] = {
           zip_build: () => {
             const res = runJavaScriptOpt(BOUNDED_ENTRY_COUNT, zipWs);
-            const arcFnv = fnv1a32Opt(res.archive);
-            const extFnv = fnv1a32Opt(res.extracted);
-            if (arcFnv !== 0xe0265a32 || extFnv !== 0x3e7ffce3) {
-              throw new Error(
-                `archive js-opt FNV drift: ${arcFnv.toString(16)}/${extFnv.toString(16)}`,
-              );
-            }
+            return fnv1a32Opt(res.archive) ^ fnv1a32Opt(res.extracted);
           },
+        };
+        probes["js-opt"] = () => {
+          const res = runJavaScriptOpt(BOUNDED_ENTRY_COUNT, zipWs);
+          const arcFnv = fnv1a32Opt(res.archive);
+          const extFnv = fnv1a32Opt(res.extracted);
+          if (arcFnv !== 0xe0265a32 || extFnv !== 0x3e7ffce3) {
+            throw new Error(
+              `archive js-opt FNV drift: ${arcFnv.toString(16)}/${extFnv.toString(16)}`,
+            );
+          }
+          return arcFnv;
         };
       }
       for (
@@ -555,25 +585,15 @@ export const KERNEL_ADAPTERS = {
             if (status !== 0) {
               throw new Error(`zip_build ${key} failed with status ${status}`);
             }
-            // Re-fetch after the call: the Rust kernel memory_grow()s, which
-            // detaches any view created before the run.
-            const mem = new Uint32Array(inst.exports.memory.buffer);
-            const base = RES_OFFSET / 4;
-            // Kernel counter layout (zip_kernel.c): 0 entries, 1 inputBytes,
-            // 2 crcBytes, 3 deflateLiterals, 4 deflateMatches, 5 deflateMatchedBytes,
-            // 6 deflateEndSymbols, 7 localHeaders, 8 centralHeaders, 9 zip64Records,
-            // 10 listedEntries, 11 extractedEntries, 12 extractedBytes, 13/14 0.
-            if (
-              mem[base] !== 1000 || mem[base + 1] !== 103184 || mem[base + 2] !== 103184 ||
-              mem[base + 3] !== 42558 || mem[base + 4] !== 750 || mem[base + 5] !== 60626 ||
-              mem[base + 6] !== 1000 || mem[base + 7] !== 1000 || mem[base + 8] !== 1000 ||
-              mem[base + 9] !== 0 || mem[base + 10] !== 1000 || mem[base + 11] !== 4 ||
-              mem[base + 12] !== 303 || mem[base + 13] !== 0 || mem[base + 14] !== 0 ||
-              mem[base + 15] !== 0xe0265a32 || mem[base + 16] !== 0x3e7ffce3
-            ) {
-              throw new Error(`zip_build ${key} counters/FNV drifted from the frozen oracle`);
-            }
           },
+        };
+        probes[key] = () => {
+          callables[key].zip_build();
+          // Re-fetch after the call: the Rust kernel memory_grow()s, which
+          // detaches any view created before the run.
+          const mem = new Uint32Array(inst.exports.memory.buffer, RES_OFFSET, 17);
+          checkZipCounters(key, mem);
+          return mem[15] >>> 0;
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
@@ -585,19 +605,15 @@ export const KERNEL_ADAPTERS = {
             if (status !== 0) {
               throw new Error(`zip_build ${key} failed with status ${status}`);
             }
-            if (
-              dartOut[0] !== 1000 || dartOut[1] !== 103184 || dartOut[2] !== 103184 ||
-              dartOut[3] !== 42558 || dartOut[4] !== 750 || dartOut[5] !== 60626 ||
-              dartOut[6] !== 1000 || dartOut[7] !== 1000 || dartOut[8] !== 1000 ||
-              dartOut[9] !== 0 || dartOut[10] !== 1000 || dartOut[11] !== 4 ||
-              dartOut[12] !== 303 || dartOut[13] !== 0 || dartOut[14] !== 0 ||
-              (dartOut[15] >>> 0) !== 0xe0265a32 || (dartOut[16] >>> 0) !== 0x3e7ffce3
-            ) {
-              throw new Error(`zip_build ${key} counters/FNV drifted from the frozen oracle`);
-            }
           },
         };
+        probes[key] = () => {
+          callables[key].zip_build();
+          checkZipCounters(key, dartOut);
+          return dartOut[15] >>> 0;
+        };
       }
+      requireEngineAgreement("archive.zip-workspace.v1", probes, 0xe0265a32);
       return callables;
     },
   },
@@ -836,9 +852,8 @@ export const KERNEL_ADAPTERS = {
         "/benchmarks/v1/simulation-rigid-body-2d/engine.js"
       );
       const bytes = fixture();
-      const oracle = runRigidBodyJavaScript(bytes, { timesteps: STEPS, checkpointEvery: EVERY });
-      const oracleDigest = digest(oracle.checkpoints);
       const callables = {};
+      const probes = {};
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -851,12 +866,13 @@ export const KERNEL_ADAPTERS = {
             new Uint8Array(mem.buffer, fp, bytes.byteLength).set(bytes);
             const code = inst.exports.run(STEPS, EVERY);
             if (code !== 0) throw new Error(`rigid ${key} run failed (${code})`);
-            const rp = inst.exports.result_ptr();
-            const cp = new Float32Array(mem.buffer, rp + 64, (STEPS / EVERY) * STATE);
-            const d = digest(cp);
-            if (d !== oracleDigest) throw new Error(`rigid ${key} output mismatch vs oracle`);
-            return d;
           },
+        };
+        probes[key] = () => {
+          callables[key].rigid_engine();
+          const rp = inst.exports.result_ptr();
+          const cp = new Float32Array(mem.buffer, rp + 64, (STEPS / EVERY) * STATE);
+          return digest(cp);
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
@@ -865,29 +881,33 @@ export const KERNEL_ADAPTERS = {
           rigid_engine: () => {
             const ret = loaded.kernels.run(bytes, STEPS, EVERY);
             if (ret !== 0) throw new Error(`rigid ${key} run failed (${ret})`);
-            const cp = new Float32Array(loaded.kernels.checkpoints());
-            const d = digest(cp);
-            if (d !== oracleDigest) throw new Error(`rigid ${key} output mismatch vs oracle`);
-            return d;
           },
+        };
+        probes[key] = () => {
+          callables[key].rigid_engine();
+          const cp = new Float32Array(loaded.kernels.checkpoints());
+          return digest(cp);
         };
       }
       // This used to be `() => oracleDigest` — a closure returning the digest
       // computed once at build time. The JavaScript row performed no
       // simulation at all inside the timed region, so it measured a constant
       // return while every Wasm engine ran 120 timesteps of 500 bodies. It now
-      // runs the same simulation and digests its own checkpoints, matching
-      // what the Wasm callables do.
+      // runs the same simulation, matching what the Wasm callables do.
       callables.js = {
         rigid_engine: () => {
-          const result = runRigidBodyJavaScript(bytes, {
+          runRigidBodyJavaScript(bytes, {
             timesteps: STEPS,
             checkpointEvery: EVERY,
           });
-          const d = digest(result.checkpoints);
-          if (d !== oracleDigest) throw new Error("rigid js output mismatch vs oracle");
-          return d;
         },
+      };
+      probes.js = () => {
+        const result = runRigidBodyJavaScript(bytes, {
+          timesteps: STEPS,
+          checkpointEvery: EVERY,
+        });
+        return digest(result.checkpoints);
       };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { runRigidBodyOpt, createRigidBodyOptWorkspace } = await import(
@@ -896,17 +916,23 @@ export const KERNEL_ADAPTERS = {
         const ws = createRigidBodyOptWorkspace(BODIES, CFG.joints, Math.ceil(STEPS / EVERY));
         callables["js-opt"] = {
           rigid_engine: () => {
-            const result = runRigidBodyOpt(
+            runRigidBodyOpt(
               bytes,
               { timesteps: STEPS, checkpointEvery: EVERY },
               ws,
             );
-            const d = digest(result.checkpoints);
-            if (d !== oracleDigest) throw new Error("rigid js-opt output mismatch vs oracle");
-            return d;
           },
         };
+        probes["js-opt"] = () => {
+          const result = runRigidBodyOpt(
+            bytes,
+            { timesteps: STEPS, checkpointEvery: EVERY },
+            ws,
+          );
+          return digest(result.checkpoints);
+        };
       }
+      requireEngineAgreement("simulation.rigid-body-2d.v1", probes);
       return callables;
     },
   },
@@ -2734,78 +2760,69 @@ export const KERNEL_ADAPTERS = {
       };
 
       const callables = {};
+      const probes = {};
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         if (!mods.engines[key]?.instances?.mesh_repair) continue;
         const inst = mods.engines[key].instances.mesh_repair.instance;
         const mem = inst.exports.memory;
-        let verifiedOnce = false;
         callables[key] = {
           mesh_repair: () => {
             const inPtr = Number(inst.exports.input_ptr());
             new Uint8Array(mem.buffer, inPtr, meshInput.length).set(meshInput);
             const ret = Number(inst.exports.run(meshInput.length));
             if (ret <= 0) throw new Error(`mesh_repair ${key} run failed (${ret})`);
-            const wordCount = ret === expectedWords.byteLength ? ret / 4 : ret;
-            if (!verifiedOnce) {
-              const outPtr = Number(inst.exports.output_ptr());
-              const outWords = new Int32Array(mem.buffer, outPtr, wordCount);
-              verifyWords(key, outWords, wordCount);
-              verifiedOnce = true;
-            } else if (wordCount !== expectedWords.length) {
-              throw new Error(`mesh_repair ${key} output length changed (${wordCount})`);
-            }
-            return expectedFnv;
+            return ret === expectedWords.byteLength ? ret / 4 : ret;
           },
+        };
+        probes[key] = () => {
+          const wordCount = callables[key].mesh_repair();
+          const outPtr = Number(inst.exports.output_ptr());
+          const outWords = new Int32Array(mem.buffer, outPtr, wordCount);
+          return verifyWords(key, outWords, wordCount);
         };
       }
       callables.js = {
         mesh_repair: () => {
-          const out = jsRepair(meshInput);
-          if (out.length !== expectedWords.length) {
-            throw new Error(`mesh_repair js length mismatch (${out.length})`);
-          }
-          return expectedFnv;
+          jsRepair(meshInput);
         },
+      };
+      probes.js = () => {
+        const out = jsRepair(meshInput);
+        return verifyWords("js", out, out.length);
       };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { repairMeshOpt, createMeshRepairOptWorkspace } = await import(
           "/benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_opt.js"
         );
         const ws = createMeshRepairOptWorkspace(4096);
-        let verifiedOpt = false;
         callables["js-opt"] = {
           mesh_repair: () => {
-            const out = repairMeshOpt(meshInput, ws);
-            if (!verifiedOpt) {
-              verifyWords("js-opt", out, out.length);
-              verifiedOpt = true;
-            } else if (out.length !== expectedWords.length) {
-              throw new Error(`mesh_repair js-opt length mismatch (${out.length})`);
-            }
-            return expectedFnv;
+            repairMeshOpt(meshInput, ws);
           },
+        };
+        probes["js-opt"] = () => {
+          const out = repairMeshOpt(meshInput, ws);
+          return verifyWords("js-opt", out, out.length);
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const outWords = new Int32Array(Math.max(65536, expectedWords.length));
-        let verifiedHost = false;
         callables[key] = {
           mesh_repair: () => {
             const ret = Number(loaded.kernels.meshRepair(meshInput, outWords));
             if (ret <= 0) throw new Error(`mesh_repair ${key} run failed (${ret})`);
-            if (!verifiedHost) {
-              verifyWords(key, outWords, ret);
-              verifiedHost = true;
-            } else if (ret !== expectedWords.length) {
-              throw new Error(`mesh_repair ${key} output length changed (${ret})`);
-            }
-            return expectedFnv;
+            return ret;
           },
         };
+        probes[key] = () => {
+          const ret = callables[key].mesh_repair();
+          return verifyWords(key, outWords, ret);
+        };
       }
+      requireEngineAgreement("cad.mesh-repair.v1", probes, expectedFnv);
       return callables;
     },
   },
@@ -4845,6 +4862,7 @@ export const KERNEL_ADAPTERS = {
       const expected = keyOf(runEcs());
 
       const callables = {};
+      const probes = {};
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -4856,59 +4874,79 @@ export const KERNEL_ADAPTERS = {
             const input = new Uint8Array(mem.buffer, inst.exports.input_ptr(), fixture.length);
             input.set(fixture);
             if (inst.exports.run(fixture.length) !== 0) throw new Error(`${key} ecs run failed`);
-            const w = new Uint32Array(mem.buffer, inst.exports.result_ptr(), 128);
-            return keyOf({
-              stateDigest: hex(w[0]),
-              checkpointDigest: hex(w[1]),
-              pairTests: w[23],
-              collisions: w[24],
-              animationUpdates: w[25],
-              controlMutations: w[27],
-              stateMutations: w[28],
-            });
           },
+        };
+        probes[key] = () => {
+          callables[key].ecs_frame_update();
+          const w = new Uint32Array(mem.buffer, inst.exports.result_ptr(), 128);
+          return keyOf({
+            stateDigest: hex(w[0]),
+            checkpointDigest: hex(w[1]),
+            pairTests: w[23],
+            collisions: w[24],
+            animationUpdates: w[25],
+            controlMutations: w[27],
+            stateMutations: w[28],
+          });
         };
       }
       callables.js = {
-        ecs_frame_update: () => keyOf(runEcs()),
+        ecs_frame_update: () => {
+          runEcs();
+        },
       };
+      probes.js = () => keyOf(runEcs());
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { runEcsOpt, createEcsOptWorkspace } = await import(
           "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.js"
         );
         const ws = createEcsOptWorkspace(ENTITIES);
         callables["js-opt"] = {
-          ecs_frame_update: () => keyOf(runEcsOpt(fixture, ws)),
+          ecs_frame_update: () => {
+            runEcsOpt(fixture, ws);
+          },
         };
+        probes["js-opt"] = () => keyOf(runEcsOpt(fixture, ws));
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const result = new Uint32Array(128 + ENTITIES * 6);
         callables[key] = {
           ecs_frame_update: () => {
-            const result = new Uint32Array(128 + ENTITIES * 6);
             loaded.kernels.run(fixture, result);
-            return keyOf({
-              stateDigest: hex(result[0]),
-              checkpointDigest: hex(result[1]),
-              pairTests: result[23],
-              collisions: result[24],
-              animationUpdates: result[25],
-              controlMutations: result[27],
-              stateMutations: result[28],
-            });
           },
+        };
+        probes[key] = () => {
+          callables[key].ecs_frame_update();
+          return keyOf({
+            stateDigest: hex(result[0]),
+            checkpointDigest: hex(result[1]),
+            pairTests: result[23],
+            collisions: result[24],
+            animationUpdates: result[25],
+            controlMutations: result[27],
+            stateMutations: result[28],
+          });
         };
       }
       // One-time bit-identity guard: every engine must produce the oracle key
       // or the run fails loudly (no silent exclusion / fabricated equivalence).
-      for (const key of Object.keys(callables)) {
-        const got = callables[key].ecs_frame_update();
+      const perEngine = new Map();
+      for (const [key, probe] of Object.entries(probes)) {
+        const got = probe();
         if (got !== expected) {
           throw new Error(
             `ecs_frame_update ${key} digest mismatch: got=${got} expected=${expected}`,
           );
         }
+        perEngine.set(key, got);
       }
+      agreementRecords.set("game.ecs-frame-update.v1", {
+        agreed: null,
+        agreedHex: expected,
+        engineCount: perEngine.size,
+        perEngine,
+      });
       return callables;
     },
   },
@@ -5609,15 +5647,15 @@ export const KERNEL_ADAPTERS = {
     kernels: ["audio_dsp"],
     async build(mods) {
       const RES_OFFSET = 3145728;
+      // JS reference implementation running on the reduced 48,000-frame fixture
+      const m = await import("./benchmarks/base/audio-webaudio-effects/workload.js");
+      const outBytes = new Uint8Array(48015 * 8);
+      const dv = new DataView(outBytes.buffer);
       const callables = {
         js: {
-          audio_dsp: async () => {
-            // JS reference implementation running on the reduced 48,000-frame fixture
-            const m = await import("./benchmarks/base/audio-webaudio-effects/workload.js");
+          audio_dsp: () => {
             const fix = m.generateFixture(48000);
             const out = m.processJavaScript(fix);
-            const outBytes = new Uint8Array(48015 * 8);
-            const dv = new DataView(outBytes.buffer);
             for (let i = 0; i < 48015; i++) {
               let l = out.left[i];
               if (l === 0) l = 0;
@@ -5630,24 +5668,20 @@ export const KERNEL_ADAPTERS = {
             for (let i = 0; i < outBytes.length; i++) {
               fnv = Math.imul((fnv ^ outBytes[i]) >>> 0, 0x01000193) >>> 0;
             }
-            const hash = fnv >>> 0;
-            if (hash !== 3299433303) throw new Error("JS FNV drift");
-            return hash;
+            return fnv >>> 0;
           },
         },
       };
+      const probes = { js: callables.js.audio_dsp };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { createAudioDspOptWorkspace, runAudioDspOpt } = await import(
           "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.js"
         );
         const dspWs = createAudioDspOptWorkspace(48000);
         callables["js-opt"] = {
-          audio_dsp: () => {
-            const hash = runAudioDspOpt(48000, dspWs);
-            if (hash !== 3299433303) throw new Error("JS-opt FNV drift");
-            return hash;
-          },
+          audio_dsp: () => runAudioDspOpt(48000, dspWs),
         };
+        probes["js-opt"] = callables["js-opt"].audio_dsp;
       }
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
@@ -5655,42 +5689,41 @@ export const KERNEL_ADAPTERS = {
         const inst = mods.engines[key].instances.audio_dsp.instance;
         const mem = new Uint32Array(inst.exports.memory.buffer);
         callables[key] = {
-          audio_dsp: () => {
-            const fnv = inst.exports.audio_dsp() >>> 0;
-            if (
-              mem[RES_OFFSET / 4] !== 750 ||
-              mem[RES_OFFSET / 4 + 1] !== 748 ||
-              mem[RES_OFFSET / 4 + 2] !== 2 ||
-              mem[RES_OFFSET / 4 + 3] !== 30
-            ) {
-              throw new Error(`audio_dsp ${key} counters drifted from the frozen oracle`);
-            }
-            if (fnv !== 3299433303) {
-              throw new Error(`audio_dsp ${key} FNV drifted from the frozen oracle`);
-            }
-          },
+          audio_dsp: () => inst.exports.audio_dsp() >>> 0,
+        };
+        probes[key] = () => {
+          const fnv = callables[key].audio_dsp();
+          if (
+            mem[RES_OFFSET / 4] !== 750 ||
+            mem[RES_OFFSET / 4 + 1] !== 748 ||
+            mem[RES_OFFSET / 4 + 2] !== 2 ||
+            mem[RES_OFFSET / 4 + 3] !== 30
+          ) {
+            throw new Error(`audio_dsp ${key} counters drifted from the frozen oracle`);
+          }
+          return fnv;
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const dartOut = new Uint32Array(5);
         callables[key] = {
-          audio_dsp: () => {
-            const fnv = Number(loaded.kernels.audio_dsp(dartOut)) >>> 0;
-            if (
-              dartOut[0] !== 750 ||
-              dartOut[1] !== 748 ||
-              dartOut[2] !== 2 ||
-              dartOut[3] !== 30
-            ) {
-              throw new Error(`audio_dsp ${key} counters drifted from the frozen oracle`);
-            }
-            if (fnv !== 3299433303) {
-              throw new Error(`audio_dsp ${key} FNV drifted from the frozen oracle`);
-            }
-          },
+          audio_dsp: () => Number(loaded.kernels.audio_dsp(dartOut)) >>> 0,
+        };
+        probes[key] = () => {
+          const fnv = callables[key].audio_dsp();
+          if (
+            dartOut[0] !== 750 ||
+            dartOut[1] !== 748 ||
+            dartOut[2] !== 2 ||
+            dartOut[3] !== 30
+          ) {
+            throw new Error(`audio_dsp ${key} counters drifted from the frozen oracle`);
+          }
+          return fnv;
         };
       }
+      requireEngineAgreement("audio.webaudio-effects.v1", probes, 3299433303);
       return callables;
     },
   },
@@ -7827,6 +7860,7 @@ export const KERNEL_ADAPTERS = {
         return Math.ceil((digestPtr + 64) / 65536) * 65536;
       }
       const callables = {};
+      const probes = {};
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
@@ -7834,36 +7868,44 @@ export const KERNEL_ADAPTERS = {
         const inst = mods.engines[key].instances.sha256.instance;
         const mem = inst.exports.memory;
         const base = linearBase(inst);
+        if (mem.buffer.byteLength < base + fixture.length) {
+          mem.grow(Math.ceil((base + fixture.length - mem.buffer.byteLength) / 65536));
+        }
         callables[key] = {
           sha256: () => {
-            if (mem.buffer.byteLength < base + fixture.length) {
-              mem.grow(Math.ceil((base + fixture.length - mem.buffer.byteLength) / 65536));
-            }
             new Uint8Array(mem.buffer, base, fixture.length).set(fixture);
             inst.exports.sha256_reset();
             for (let off = 0; off < fixture.length; off += CHUNK) {
               inst.exports.sha256_update(base + off, Math.min(CHUNK, fixture.length - off));
             }
-            return hexBytes(new Uint8Array(mem.buffer, inst.exports.sha256_finish(), 32));
+            return inst.exports.sha256_finish();
           },
+        };
+        probes[key] = () => {
+          const ptr = callables[key].sha256();
+          return hexBytes(new Uint8Array(mem.buffer, ptr, 32));
         };
       }
       callables.js = {
-        sha256: () => hexBytes(jsSha256(fixture)),
+        sha256: () => jsSha256(fixture),
       };
+      probes.js = () => hexBytes(jsSha256(fixture));
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
-        const { sha256OptHex } = await import(
+        const { sha256OptBytes } = await import(
           "/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.js"
         );
+        const jsOptOut = new Uint8Array(32);
         callables["js-opt"] = {
-          sha256: () => sha256OptHex(fixture),
+          sha256: () => sha256OptBytes(fixture, jsOptOut),
         };
+        probes["js-opt"] = () => hexBytes(sha256OptBytes(fixture, jsOptOut));
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const kernels = loaded.kernels;
+        const out = new Uint8Array(32);
         callables[key] = {
           sha256: () => {
-            const kernels = loaded.kernels;
             kernels.sha256_reset();
             for (let off = 0; off < fixture.length; off += CHUNK) {
               kernels.sha256_update(
@@ -7871,22 +7913,33 @@ export const KERNEL_ADAPTERS = {
                 Math.min(CHUNK, fixture.length - off),
               );
             }
-            const out = new Uint8Array(32);
             kernels.sha256_finish(out);
-            return hexBytes(out);
           },
+        };
+        probes[key] = () => {
+          callables[key].sha256();
+          return hexBytes(out);
         };
       }
       // One-time bit-identity guard: every engine must produce the oracle digest
       // or the run fails loudly (no silent exclusion / fabricated equivalence).
-      for (const key of Object.keys(callables)) {
-        const got = callables[key].sha256();
-        if (got !== hexBytes(expected)) {
+      const expectedHex = hexBytes(expected);
+      const perEngine = new Map();
+      for (const [key, probe] of Object.entries(probes)) {
+        const got = probe();
+        if (got !== expectedHex) {
           throw new Error(
-            `sha256 ${key} digest mismatch: got=${got} expected=${hexBytes(expected)}`,
+            `sha256 ${key} digest mismatch: got=${got} expected=${expectedHex}`,
           );
         }
+        perEngine.set(key, `sha256:${got}`);
       }
+      agreementRecords.set("crypto.file-integrity.v1", {
+        agreed: null,
+        agreedHex: `sha256:${expectedHex}`,
+        engineCount: perEngine.size,
+        perEngine,
+      });
       return callables;
     },
   },
@@ -9066,8 +9119,8 @@ export const KERNEL_ADAPTERS = {
       const { generateMarkdownFixture, renderMarkdown } = await import(
         "/benchmarks/v2/text-markdown-cms/workload.js"
       );
+      const { documents } = generateMarkdownFixture();
       const jsCallable = () => {
-        const { documents } = generateMarkdownFixture();
         let totalInputBytes = 0;
         let totalTokens = 0;
         let totalAstNodes = 0;
@@ -9090,34 +9143,43 @@ export const KERNEL_ADAPTERS = {
             fnv = Math.imul(fnv, 0x01000193) >>> 0;
           }
         }
+        return {
+          documents: documents.length,
+          inputBytes: totalInputBytes,
+          tokens: totalTokens,
+          astNodes: totalAstNodes,
+          transforms: totalTransforms,
+          sanitizerChecks: totalSanitizer,
+          outputBytes: totalOutputBytes,
+          rejected: totalRejected,
+          fnv,
+        };
+      };
+      const checkMarkdown = (key, c) => {
         if (
-          documents.length !== ORACLE.documents ||
-          totalInputBytes !== ORACLE.inputBytes ||
-          totalTokens !== ORACLE.tokens ||
-          totalAstNodes !== ORACLE.astNodes ||
-          totalTransforms !== ORACLE.transforms ||
-          totalSanitizer !== ORACLE.sanitizerChecks ||
-          totalOutputBytes !== ORACLE.outputBytes ||
-          totalRejected !== ORACLE.rejected
+          c.documents !== ORACLE.documents ||
+          c.inputBytes !== ORACLE.inputBytes ||
+          c.tokens !== ORACLE.tokens ||
+          c.astNodes !== ORACLE.astNodes ||
+          c.transforms !== ORACLE.transforms ||
+          c.sanitizerChecks !== ORACLE.sanitizerChecks ||
+          c.outputBytes !== ORACLE.outputBytes ||
+          c.rejected !== ORACLE.rejected
         ) {
           throw new Error(
-            `markdown_cms_render JS counters drifted from the frozen oracle`,
+            `markdown_cms_render ${key} counters drifted from the frozen oracle`,
           );
         }
-        if (fnv !== ORACLE.outputFnv1a) {
-          throw new Error(
-            `markdown_cms_render JS output FNV-1a drifted from the frozen oracle`,
-          );
-        }
+        return c.fnv >>> 0;
       };
       const callables = { js: { markdown_cms_render: jsCallable } };
+      const probes = { js: () => checkMarkdown("JS", jsCallable()) };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { renderMarkdownOpt } = await import(
           "/benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_opt.js"
         );
         callables["js-opt"] = {
           markdown_cms_render: () => {
-            const { documents } = generateMarkdownFixture();
             let totalInputBytes = 0;
             let totalTokens = 0;
             let totalAstNodes = 0;
@@ -9140,27 +9202,21 @@ export const KERNEL_ADAPTERS = {
                 fnv = Math.imul(fnv, 0x01000193) >>> 0;
               }
             }
-            if (
-              documents.length !== ORACLE.documents ||
-              totalInputBytes !== ORACLE.inputBytes ||
-              totalTokens !== ORACLE.tokens ||
-              totalAstNodes !== ORACLE.astNodes ||
-              totalTransforms !== ORACLE.transforms ||
-              totalSanitizer !== ORACLE.sanitizerChecks ||
-              totalOutputBytes !== ORACLE.outputBytes ||
-              totalRejected !== ORACLE.rejected
-            ) {
-              throw new Error(
-                `markdown_cms_render js-opt counters drifted from the frozen oracle`,
-              );
-            }
-            if (fnv !== ORACLE.outputFnv1a) {
-              throw new Error(
-                `markdown_cms_render js-opt output FNV-1a drifted from the frozen oracle`,
-              );
-            }
+            return {
+              documents: documents.length,
+              inputBytes: totalInputBytes,
+              tokens: totalTokens,
+              astNodes: totalAstNodes,
+              transforms: totalTransforms,
+              sanitizerChecks: totalSanitizer,
+              outputBytes: totalOutputBytes,
+              rejected: totalRejected,
+              fnv,
+            };
           },
         };
+        probes["js-opt"] = () =>
+          checkMarkdown("js-opt", callables["js-opt"].markdown_cms_render());
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.markdown_cms_render.instance;
@@ -9176,28 +9232,23 @@ export const KERNEL_ADAPTERS = {
                 `markdown_cms_render ${key} run failed with status ${ret}`,
               );
             }
-            const view = new Uint32Array(inst.exports.memory.buffer);
-            const base = RES_OFFSET / 4;
-            if (
-              view[base] !== ORACLE.documents ||
-              view[base + 1] !== ORACLE.inputBytes ||
-              view[base + 2] !== ORACLE.tokens ||
-              view[base + 3] !== ORACLE.astNodes ||
-              view[base + 4] !== ORACLE.transforms ||
-              view[base + 5] !== ORACLE.sanitizerChecks ||
-              view[base + 6] !== ORACLE.outputBytes ||
-              view[base + 7] !== ORACLE.rejected
-            ) {
-              throw new Error(
-                `markdown_cms_render ${key} counters drifted from the frozen oracle`,
-              );
-            }
-            if ((view[base + 8] >>> 0) !== ORACLE.outputFnv1a) {
-              throw new Error(
-                `markdown_cms_render ${key} output FNV-1a drifted from the frozen oracle`,
-              );
-            }
           },
+        };
+        probes[key] = () => {
+          callables[key].markdown_cms_render();
+          const view = new Uint32Array(inst.exports.memory.buffer);
+          const base = RES_OFFSET / 4;
+          return checkMarkdown(key, {
+            documents: view[base],
+            inputBytes: view[base + 1],
+            tokens: view[base + 2],
+            astNodes: view[base + 3],
+            transforms: view[base + 4],
+            sanitizerChecks: view[base + 5],
+            outputBytes: view[base + 6],
+            rejected: view[base + 7],
+            fnv: view[base + 8] >>> 0,
+          });
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
@@ -9215,24 +9266,24 @@ export const KERNEL_ADAPTERS = {
             if (ret !== 0) {
               throw new Error(`markdown_cms_render ${key} run failed with status ${ret}`);
             }
-            if (
-              results[0] !== ORACLE.documents ||
-              results[1] !== ORACLE.inputBytes ||
-              results[2] !== ORACLE.tokens ||
-              results[3] !== ORACLE.astNodes ||
-              results[4] !== ORACLE.transforms ||
-              results[5] !== ORACLE.sanitizerChecks ||
-              results[6] !== ORACLE.outputBytes ||
-              results[7] !== ORACLE.rejected
-            ) {
-              throw new Error(`markdown_cms_render ${key} counters drifted from the frozen oracle`);
-            }
-            if ((results[8] >>> 0) !== ORACLE.outputFnv1a) {
-              throw new Error(`markdown_cms_render ${key} output FNV-1a drifted from the frozen oracle`);
-            }
           },
         };
+        probes[key] = () => {
+          callables[key].markdown_cms_render();
+          return checkMarkdown(key, {
+            documents: results[0],
+            inputBytes: results[1],
+            tokens: results[2],
+            astNodes: results[3],
+            transforms: results[4],
+            sanitizerChecks: results[5],
+            outputBytes: results[6],
+            rejected: results[7],
+            fnv: results[8] >>> 0,
+          });
+        };
       }
+      requireEngineAgreement("text.markdown-cms.v1", probes, ORACLE.outputFnv1a);
       return callables;
     },
   },
@@ -9274,18 +9325,15 @@ export const KERNEL_ADAPTERS = {
         "/benchmarks/regex-automata-duel-demo/engine.js"
       );
       const { generateRegexFixture, scanJSAutomata } = engineMod;
-      const jsCallable = async () => {
-        const jsFixture = generateRegexFixture();
-        const r = await scanJSAutomata(jsFixture);
+      const jsFixture = generateRegexFixture();
+      const digestJsRegex = (label, r) => {
         if (
           r.matchesFound !== ORACLE.matchesFound ||
           r.patternsExecuted !== ORACLE.patternsExecuted ||
           r.codePointsSearched !== ORACLE.codePointsSearched ||
           r.capturesExtracted !== ORACLE.capturesExtracted
         ) {
-          throw new Error(
-            `regex_scan JS counters drifted from the frozen oracle`,
-          );
+          throw new Error(`regex_scan ${label} counters drifted from the frozen oracle`);
         }
         const bytes = new Uint8Array(r.matches.length * 12);
         const view = new DataView(bytes.buffer);
@@ -9295,56 +9343,25 @@ export const KERNEL_ADAPTERS = {
           view.setUint32(i * 12 + 4, m.startCP, true);
           view.setUint32(i * 12 + 8, m.endCP, true);
         }
-        let fnv = 0x811c9dc5 >>> 0;
-        for (let i = 0; i < bytes.length; i++) {
-          fnv = (fnv ^ bytes[i]) >>> 0;
-          fnv = Math.imul(fnv, 0x01000193) >>> 0;
-        }
-        if (fnv !== ORACLE.tupleFnv1a) {
-          throw new Error(
-            `regex_scan JS tuple FNV-1a drifted from the frozen oracle`,
-          );
-        }
+        return fnv1aBytes(bytes);
+      };
+      const jsCallable = async () => {
+        await scanJSAutomata(jsFixture);
       };
       const callables = { js: { regex_scan: jsCallable } };
+      const jsDigest = digestJsRegex("JS", await scanJSAutomata(jsFixture));
+      const probes = { js: () => jsDigest };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { scanJSAutomataOpt } = await import(
           "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_opt.js"
         );
         callables["js-opt"] = {
           regex_scan: async () => {
-            const jsFixture = generateRegexFixture();
-            const r = await scanJSAutomataOpt(jsFixture);
-            if (
-              r.matchesFound !== ORACLE.matchesFound ||
-              r.patternsExecuted !== ORACLE.patternsExecuted ||
-              r.codePointsSearched !== ORACLE.codePointsSearched ||
-              r.capturesExtracted !== ORACLE.capturesExtracted
-            ) {
-              throw new Error(
-                `regex_scan js-opt counters drifted from the frozen oracle`,
-              );
-            }
-            const bytes = new Uint8Array(r.matches.length * 12);
-            const view = new DataView(bytes.buffer);
-            for (let i = 0; i < r.matches.length; i++) {
-              const m = r.matches[i];
-              view.setUint32(i * 12, m.patternId, true);
-              view.setUint32(i * 12 + 4, m.startCP, true);
-              view.setUint32(i * 12 + 8, m.endCP, true);
-            }
-            let fnv = 0x811c9dc5 >>> 0;
-            for (let i = 0; i < bytes.length; i++) {
-              fnv = (fnv ^ bytes[i]) >>> 0;
-              fnv = Math.imul(fnv, 0x01000193) >>> 0;
-            }
-            if (fnv !== ORACLE.tupleFnv1a) {
-              throw new Error(
-                `regex_scan js-opt tuple FNV-1a drifted from the frozen oracle`,
-              );
-            }
+            await scanJSAutomataOpt(jsFixture);
           },
         };
+        const jsOptDigest = digestJsRegex("js-opt", await scanJSAutomataOpt(jsFixture));
+        probes["js-opt"] = () => jsOptDigest;
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.regex_scan.instance;
@@ -9360,27 +9377,26 @@ export const KERNEL_ADAPTERS = {
                 `regex_scan ${key} run failed with status ${ret}`,
               );
             }
-            const view = new Uint32Array(inst.exports.memory.buffer);
-            const base = RES_OFFSET / 4;
-            if (
-              view[base] !== ORACLE.matchesFound ||
-              view[base + 1] !== ORACLE.patternsExecuted ||
-              view[base + 2] !== ORACLE.codePointsSearched ||
-              view[base + 3] !== ORACLE.capturesExtracted ||
-              view[base + 4] !== ORACLE.boundaryCrossings ||
-              view[base + 5] !== ORACLE.inputBytes ||
-              view[base + 6] !== ORACLE.corpusBytes
-            ) {
-              throw new Error(
-                `regex_scan ${key} counters drifted from the frozen oracle`,
-              );
-            }
-            if ((view[base + 7] >>> 0) !== ORACLE.tupleFnv1a) {
-              throw new Error(
-                `regex_scan ${key} tuple FNV-1a drifted from the frozen oracle`,
-              );
-            }
           },
+        };
+        probes[key] = () => {
+          callables[key].regex_scan();
+          const view = new Uint32Array(inst.exports.memory.buffer);
+          const base = RES_OFFSET / 4;
+          if (
+            view[base] !== ORACLE.matchesFound ||
+            view[base + 1] !== ORACLE.patternsExecuted ||
+            view[base + 2] !== ORACLE.codePointsSearched ||
+            view[base + 3] !== ORACLE.capturesExtracted ||
+            view[base + 4] !== ORACLE.boundaryCrossings ||
+            view[base + 5] !== ORACLE.inputBytes ||
+            view[base + 6] !== ORACLE.corpusBytes
+          ) {
+            throw new Error(
+              `regex_scan ${key} counters drifted from the frozen oracle`,
+            );
+          }
+          return view[base + 7] >>> 0;
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
@@ -9398,23 +9414,25 @@ export const KERNEL_ADAPTERS = {
             if (ret !== 0) {
               throw new Error(`regex_scan ${key} run failed with status ${ret}`);
             }
-            if (
-              dartOut[0] !== ORACLE.matchesFound ||
-              dartOut[1] !== ORACLE.patternsExecuted ||
-              dartOut[2] !== ORACLE.codePointsSearched ||
-              dartOut[3] !== ORACLE.capturesExtracted ||
-              dartOut[4] !== ORACLE.boundaryCrossings ||
-              dartOut[5] !== ORACLE.inputBytes ||
-              dartOut[6] !== ORACLE.corpusBytes
-            ) {
-              throw new Error(`regex_scan ${key} counters drifted from the frozen oracle`);
-            }
-            if ((dartOut[7] >>> 0) !== ORACLE.tupleFnv1a) {
-              throw new Error(`regex_scan ${key} tuple FNV-1a drifted from the frozen oracle`);
-            }
           },
         };
+        probes[key] = () => {
+          callables[key].regex_scan();
+          if (
+            dartOut[0] !== ORACLE.matchesFound ||
+            dartOut[1] !== ORACLE.patternsExecuted ||
+            dartOut[2] !== ORACLE.codePointsSearched ||
+            dartOut[3] !== ORACLE.capturesExtracted ||
+            dartOut[4] !== ORACLE.boundaryCrossings ||
+            dartOut[5] !== ORACLE.inputBytes ||
+            dartOut[6] !== ORACLE.corpusBytes
+          ) {
+            throw new Error(`regex_scan ${key} counters drifted from the frozen oracle`);
+          }
+          return dartOut[7] >>> 0;
+        };
       }
+      requireEngineAgreement("regex-automata-duel-demo", probes, ORACLE.tupleFnv1a);
       return callables;
     },
   },
@@ -9437,26 +9455,32 @@ export const KERNEL_ADAPTERS = {
       const probes = {};
       callables.js = {
         pcap_decode: () => {
-          const out = runPcapJavaScript(fixture).bytes;
-          if (out.length !== EXPECTED_LEN || fnv1aBytes(out) !== EXPECTED_FNV) {
-            throw new Error("pcap_decode js output drifted from reference-output.bin");
-          }
+          runPcapJavaScript(fixture);
         },
       };
-      probes.js = () => fnv1aBytes(runPcapJavaScript(fixture).bytes);
+      probes.js = () => {
+        const out = runPcapJavaScript(fixture).bytes;
+        if (out.length !== EXPECTED_LEN) {
+          throw new Error("pcap_decode js output drifted from reference-output.bin");
+        }
+        return fnv1aBytes(out);
+      };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { runPcapOpt } = await import(
           "/benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_opt.js"
         );
         callables["js-opt"] = {
           pcap_decode: () => {
-            const out = runPcapOpt(fixture).bytes;
-            if (out.length !== EXPECTED_LEN || fnv1aBytes(out) !== EXPECTED_FNV) {
-              throw new Error("pcap_decode js-opt output drifted from reference-output.bin");
-            }
+            runPcapOpt(fixture);
           },
         };
-        probes["js-opt"] = () => fnv1aBytes(runPcapOpt(fixture).bytes);
+        probes["js-opt"] = () => {
+          const out = runPcapOpt(fixture).bytes;
+          if (out.length !== EXPECTED_LEN) {
+            throw new Error("pcap_decode js-opt output drifted from reference-output.bin");
+          }
+          return fnv1aBytes(out);
+        };
       }
 
       for (
@@ -9472,20 +9496,21 @@ export const KERNEL_ADAPTERS = {
           if (status !== 0) {
             throw new Error(`pcap_decode ${key} failed with status ${status}`);
           }
-          const outPtr = Number(exports.output_ptr());
-          const outLen = Number(exports.output_len());
-          const out = new Uint8Array(exports.memory.buffer, outPtr, outLen);
-          if (outLen !== EXPECTED_LEN || fnv1aBytes(out) !== EXPECTED_FNV) {
-            throw new Error(`pcap_decode ${key} output drifted from reference-output.bin`);
-          }
-          return fnv1aBytes(out);
         };
         callables[key] = {
           pcap_decode: () => {
             run();
           },
         };
-        probes[key] = () => run();
+        probes[key] = () => {
+          run();
+          const outPtr = Number(exports.output_ptr());
+          const outLen = Number(exports.output_len());
+          if (outLen !== EXPECTED_LEN) {
+            throw new Error(`pcap_decode ${key} output drifted from reference-output.bin`);
+          }
+          return fnv1aBytes(new Uint8Array(exports.memory.buffer, outPtr, outLen));
+        };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
@@ -9497,17 +9522,18 @@ export const KERNEL_ADAPTERS = {
           if (outLen < 0) {
             throw new Error(`pcap_decode ${key} failed with status ${outLen}`);
           }
-          const out = dartOut.subarray(0, outLen);
-          const hash = fnv1aBytes(out);
-          if (outLen !== EXPECTED_LEN || hash !== EXPECTED_FNV) {
-            throw new Error(`pcap_decode ${key} output drifted from reference-output.bin`);
-          }
-          return hash;
+          return outLen;
         };
         callables[key] = { pcap_decode: () => { run(); } };
-        probes[key] = () => run();
+        probes[key] = () => {
+          const outLen = run();
+          if (outLen !== EXPECTED_LEN) {
+            throw new Error(`pcap_decode ${key} output drifted from reference-output.bin`);
+          }
+          return fnv1aBytes(dartOut.subarray(0, outLen));
+        };
       }
-      requireEngineAgreement("network.pcap-decode.v1", probes);
+      requireEngineAgreement("network.pcap-decode.v1", probes, EXPECTED_FNV);
       return callables;
     },
   },
@@ -10516,7 +10542,7 @@ function median(values) {
 }
 
 async function runOnce(fn) {
-  // A callable may be async (e.g. audio's JS reference imports the workload);
+  // A callable may be async (e.g. the regex duel's JS reference);
   // await it so the wall-clock timer covers the whole computation, not just
   // the synchronous prefix up to the first `await`.
   const maybe = fn();
@@ -10652,23 +10678,18 @@ const COMPILER_SOURCE_FALLBACKS = {
 
 const VERIFIED_INLINE_ORACLE_DIGESTS = {
   "ml.keyword-spotting.v1": "0x5d815c70",
-  "archive.zip-workspace.v1": "0xe0265a32",
-  "audio.webaudio-effects.v1": "0xc4a96c77",
   "dom.grid-movement.v1": "sum=33583",
   "dom.keyed-list-mutation.v1": "sum=520890",
   "dom.nested-tree-mutation.v1": "sum=272047",
   "dom.table-sort-filter-pagination.v1": "sum=24888",
   "dom.dependent-form-validation.v1": "valid=1/err=449",
   "dom.vdom-diff-patch.v1": "oracle-verified",
-  "cad.mesh-repair.v1": "oracle-verified",
   "text.gc-document-edit.v1": "0x6acfb345",
   "game.canvas-arcade.v1": "0x585a29e5",
   "game.canvas-entity-pathfinding.v1": "0xfe0377bf",
   "dom.virtualized-grid.v1": "0x83889fa4",
   "server.ssr-template.v1": "0x7c5fa247",
   "serialization.protobuf-gateway.v1": "0x184d983e",
-  "text.markdown-cms.v1": "0xe5a7f519",
-  "regex-automata-duel-demo": "0xa5be957f",
   "compression.zstd-gzip-roundtrip.v1": "0x5407d0ad",
   "ml.quantized-image-inference.v1": "0x41786798",
   "media.image-decode-batch.v1": "0x2a729c6a",
