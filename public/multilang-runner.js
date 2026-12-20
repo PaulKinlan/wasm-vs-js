@@ -2228,6 +2228,7 @@ export const KERNEL_ADAPTERS = {
         }
         return fnv1aBytes(bytes);
       };
+      const pdf = pdfBytes();
       const callables = {};
       const probes = {};
       for (
@@ -2237,7 +2238,6 @@ export const KERNEL_ADAPTERS = {
         const inst = mods.engines[key].instances.pdf_parse.instance;
         const mem = inst.exports.memory;
         const run = () => {
-          const pdf = pdfBytes();
           const inputAt = inst.exports.input_ptr();
           new Uint8Array(mem.buffer, inputAt, pdf.length).set(pdf);
           const ret = Number(inst.exports.parse(pdf.length));
@@ -2258,14 +2258,13 @@ export const KERNEL_ADAPTERS = {
       }
       callables.js = {
         pdf_parse: () => {
-          const pdf = pdfBytes();
           const err = pdfMirror(pdf);
           if (err !== 0) throw new Error(`pdf js parse failed (${err})`);
         },
       };
       probes.js = () => {
         const out = {};
-        const err = pdfMirror(pdfBytes(), out);
+        const err = pdfMirror(pdf, out);
         if (err !== 0) throw new Error(`pdf js parse failed (${err})`);
         return parseDigest(out.counters, out.pageCount, out.hitPages);
       };
@@ -2275,13 +2274,13 @@ export const KERNEL_ADAPTERS = {
         );
         callables["js-opt"] = {
           pdf_parse: () => {
-            const err = pdfParseOpt(pdfBytes());
+            const err = pdfParseOpt(pdf);
             if (err !== 0) throw new Error(`pdf js-opt parse failed (${err})`);
           },
         };
         probes["js-opt"] = () => {
           const out = {};
-          const err = pdfParseOpt(pdfBytes(), out);
+          const err = pdfParseOpt(pdf, out);
           if (err !== 0) throw new Error(`pdf js-opt parse failed (${err})`);
           return parseDigest(out.counters, out.pageCount, out.hitPages);
         };
@@ -2290,7 +2289,6 @@ export const KERNEL_ADAPTERS = {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         callables[key] = {
           pdf_parse: () => {
-            const pdf = pdfBytes();
             const ret = loaded.kernels.parse(pdf.buffer);
             if (ret !== 0) throw new Error(`pdf ${key} parse failed (${ret})`);
           },
@@ -2312,13 +2310,11 @@ export const KERNEL_ADAPTERS = {
     kernels: ["fft"],
     async build(mods) {
       const LEN = 512;
-      function inputs() {
-        const real = new Float32Array(LEN), imag = new Float32Array(LEN);
-        for (let i = 0; i < LEN; i++) {
-          real[i] = Math.sin(i * 0.1);
-          imag[i] = Math.cos(i * 0.1);
-        }
-        return { real, imag };
+      const baseReal = new Float32Array(LEN);
+      const baseImag = new Float32Array(LEN);
+      for (let i = 0; i < LEN; i++) {
+        baseReal[i] = Math.sin(i * 0.1);
+        baseImag[i] = Math.cos(i * 0.1);
       }
       // The Wasm kernels compute their twiddle factors from a four-term Taylor
       // series in f32 (see fft_kernel.c's sinf_custom), not from libm. The
@@ -2345,9 +2341,8 @@ export const KERNEL_ADAPTERS = {
         const inst = mods.engines[key].instances.fft.instance;
         const mem = inst.exports.memory;
         const run = () => {
-          const { real, imag } = inputs();
-          new Float32Array(mem.buffer, cfg.offset, LEN).set(real);
-          new Float32Array(mem.buffer, cfg.offset + LEN * 4, LEN).set(imag);
+          new Float32Array(mem.buffer, cfg.offset, LEN).set(baseReal);
+          new Float32Array(mem.buffer, cfg.offset + LEN * 4, LEN).set(baseImag);
           inst.exports.fft_butterfly(cfg.offset, cfg.offset + LEN * 4, LEN);
         };
         callables[key] = { fft: run };
@@ -2356,45 +2351,48 @@ export const KERNEL_ADAPTERS = {
           return fnv1aBytes(new Uint8Array(mem.buffer, cfg.offset, LEN * 8));
         };
       }
+      const jsR = new Float32Array(LEN), jsI = new Float32Array(LEN);
       callables.js = {
         fft: () => {
-          const { real, imag } = inputs();
-          jsFft(real, imag);
+          jsR.set(baseReal);
+          jsI.set(baseImag);
+          jsFft(jsR, jsI);
         },
       };
       probes.js = () => {
-        const { real, imag } = inputs();
-        jsFft(real, imag);
-        return spectrumDigest(real, imag);
+        callables.js.fft();
+        return spectrumDigest(jsR, jsI);
       };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { fftButterflyOptF32 } = await import(
           "/benchmarks/multilang-wasm/fft_kernel_opt.js"
         );
+        const optR = new Float32Array(LEN), optI = new Float32Array(LEN);
         callables["js-opt"] = {
           fft: () => {
-            const { real, imag } = inputs();
-            fftButterflyOptF32(real, imag, LEN);
+            optR.set(baseReal);
+            optI.set(baseImag);
+            fftButterflyOptF32(optR, optI, LEN);
           },
         };
         probes["js-opt"] = () => {
-          const { real, imag } = inputs();
-          fftButterflyOptF32(real, imag, LEN);
-          return spectrumDigest(real, imag);
+          callables["js-opt"].fft();
+          return spectrumDigest(optR, optI);
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const workR = new Float32Array(LEN), workI = new Float32Array(LEN);
         callables[key] = {
           fft: () => {
-            const { real, imag } = inputs();
-            loaded.kernels.fft_butterfly(real, imag, LEN);
+            workR.set(baseReal);
+            workI.set(baseImag);
+            loaded.kernels.fft_butterfly(workR, workI, LEN);
           },
         };
         probes[key] = () => {
-          const { real, imag } = inputs();
-          loaded.kernels.fft_butterfly(real, imag, LEN);
-          return spectrumDigest(real, imag);
+          callables[key].fft();
+          return spectrumDigest(workR, workI);
         };
       }
       requireEngineAgreement("audio.fft.v1", probes);
@@ -2424,6 +2422,7 @@ export const KERNEL_ADAPTERS = {
         view.setFloat64(88, 20, true);
         return bytes;
       }
+      const input = fixture();
       const callables = {};
       const probes = {};
       // The manifest declares Rust as well; the adapter only ran C and C++, so
@@ -2435,7 +2434,6 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.bracket) continue;
         const inst = mods.engines[key].instances.bracket.instance;
         const run = () => {
-          const input = fixture();
           const mem = inst.exports.memory;
           new Uint8Array(mem.buffer, inst.exports.input_ptr(), INPUT_BYTES).set(input);
           // run() returns 0 on any validation or geometry failure. Discarding
@@ -2467,11 +2465,11 @@ export const KERNEL_ADAPTERS = {
       );
       callables.js = {
         bracket: () => {
-          runControlledCore(fixture());
+          runControlledCore(input);
         },
       };
       probes.js = () => {
-        const output = runControlledCore(fixture());
+        const output = runControlledCore(input);
         return fnv1aBytes(new Uint8Array(output.buffer, output.byteOffset, output.byteLength));
       };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
@@ -2481,11 +2479,11 @@ export const KERNEL_ADAPTERS = {
         const ws = createBracketOptWorkspace();
         callables["js-opt"] = {
           bracket: () => {
-            runBracketOpt(fixture(), ws);
+            runBracketOpt(input, ws);
           },
         };
         probes["js-opt"] = () => {
-          const output = runBracketOpt(fixture(), ws);
+          const output = runBracketOpt(input, ws);
           return fnv1aBytes(new Uint8Array(output.buffer, output.byteOffset, output.byteLength));
         };
       }
@@ -2494,9 +2492,9 @@ export const KERNEL_ADAPTERS = {
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const OUTPUT_CAPACITY = 1 << 20;
+        const out = new Uint8Array(OUTPUT_CAPACITY);
         const hostRun = () => {
-          const out = new Uint8Array(OUTPUT_CAPACITY);
-          const outputBytes = Number(loaded.kernels.bracket(fixture(), out));
+          const outputBytes = Number(loaded.kernels.bracket(input, out));
           if (!outputBytes) throw new Error(`bracket ${key}: run produced no output`);
           return out.subarray(0, outputBytes);
         };
@@ -2897,9 +2895,8 @@ export const KERNEL_ADAPTERS = {
         highWords[index] = (highWords[index] + (next < previous ? 1 : 0)) >>> 0;
       }
       // Bit-exact mirror of runOlapJavaScript(): returns { output, counters }.
-      function runOlap(fixture) {
+      function runOlap(fixture, output) {
         const words = new Uint32Array(fixture.buffer);
-        const output = new Uint32Array(OUTPUT_WORDS);
         const counters = {
           queries: QUERIES,
           rowsVisited: 0,
@@ -3001,13 +2998,14 @@ export const KERNEL_ADAPTERS = {
           );
         };
       }
+      const jsOutput = new Uint32Array(OUTPUT_WORDS);
       callables.js = {
         olap: () => {
-          runOlap(fixture);
+          runOlap(fixture, jsOutput);
         },
       };
       probes.js = () => {
-        const { output } = runOlap(fixture);
+        const { output } = runOlap(fixture, jsOutput);
         return fnv1aBytes(new Uint8Array(output.buffer, output.byteOffset, output.byteLength));
       };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
@@ -3027,17 +3025,15 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const result = new Uint32Array(OUTPUT_WORDS);
         callables[key] = {
           olap: () => {
             const input = new Uint32Array(fixture32.buffer.slice(0));
-            const result = new Uint32Array(OUTPUT_WORDS);
             loaded.kernels.run(input, result, fixture.length);
           },
         };
         probes[key] = () => {
-          const input = new Uint32Array(fixture32.buffer.slice(0));
-          const result = new Uint32Array(OUTPUT_WORDS);
-          loaded.kernels.run(input, result, fixture.length);
+          callables[key].olap();
           return fnv1aBytes(new Uint8Array(result.buffer, result.byteOffset, result.byteLength));
         };
       }
@@ -3093,8 +3089,8 @@ export const KERNEL_ADAPTERS = {
         }
         return h;
       }
-      function jsFir(sig, tp) {
-        const out = new Float32Array(sig.length + tp.length - 1);
+      function jsFir(sig, tp, out) {
+        out.fill(0);
         for (let i = 0; i < sig.length; i++) {
           const sample = sig[i];
           for (let j = 0; j < tp.length; j++) {
@@ -3104,6 +3100,8 @@ export const KERNEL_ADAPTERS = {
         return out;
       }
       const OUT_LEN = SAMPLES + TAPS - 1;
+      const sig = signal();
+      const tp = taps();
       const callables = {};
       const probes = {};
       for (
@@ -3112,9 +3110,8 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.fir) continue;
         const inst = mods.engines[key].instances.fir.instance;
         const mem = inst.exports.memory;
+        const inOff = 0, tapsOff = sig.byteLength, outOff = tapsOff + tp.byteLength;
         const run = () => {
-          const sig = signal(), tp = taps();
-          const inOff = 0, tapsOff = sig.byteLength, outOff = tapsOff + tp.byteLength;
           new Float32Array(mem.buffer, inOff, sig.length).set(sig);
           new Float32Array(mem.buffer, tapsOff, tp.length).set(tp);
           inst.exports.fir(inOff, tapsOff, outOff, sig.length, tp.length);
@@ -3129,17 +3126,16 @@ export const KERNEL_ADAPTERS = {
       if (mods.engines.wat) {
         const inst = mods.engines.wat.instances.fir.instance;
         const mem = inst.exports.memory;
-        const run = () => {
-          const sig = signal(), tp = taps();
-          const inOff = 0, tapsOff = sig.byteLength, outOff = tapsOff + tp.byteLength;
-          const need = outOff + OUT_LEN * 4;
-          if (mem.buffer.byteLength < need) {
-            if (mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536)) < 0) {
-              throw new Error(
-                `audio.fir.v1 wat: needs ${need} bytes, memory caps at ${mem.buffer.byteLength}`,
-              );
-            }
+        const inOff = 0, tapsOff = sig.byteLength, outOff = tapsOff + tp.byteLength;
+        const need = outOff + OUT_LEN * 4;
+        if (mem.buffer.byteLength < need) {
+          if (mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536)) < 0) {
+            throw new Error(
+              `audio.fir.v1 wat: needs ${need} bytes, memory caps at ${mem.buffer.byteLength}`,
+            );
           }
+        }
+        const run = () => {
           new Float32Array(mem.buffer, inOff, sig.length).set(sig);
           new Float32Array(mem.buffer, tapsOff, tp.length).set(tp);
           inst.exports.fir_direct(inOff, sig.length, tapsOff, tp.length, outOff);
@@ -3148,9 +3144,10 @@ export const KERNEL_ADAPTERS = {
         callables.wat = { fir: run };
         probes.wat = () => fnv1aBytes(new Uint8Array(mem.buffer, run(), OUT_LEN * 4));
       }
-      callables.js = { fir: () => jsFir(signal(), taps()) };
+      const jsOut = new Float32Array(OUT_LEN);
+      callables.js = { fir: () => jsFir(sig, tp, jsOut) };
       probes.js = () => {
-        const out = jsFir(signal(), taps());
+        const out = jsFir(sig, tp, jsOut);
         return fnv1aBytes(new Uint8Array(out.buffer, out.byteOffset, out.byteLength));
       };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
@@ -3232,30 +3229,23 @@ export const KERNEL_ADAPTERS = {
         };
         callables["js-opt"] = {
           fir: () => {
-            jsFirOpt(signal(), taps(), jsOptOut);
+            jsFirOpt(sig, tp, jsOptOut);
           },
         };
         probes["js-opt"] = () => {
-          const out = jsFirOpt(signal(), taps(), new Float32Array(OUT_LEN));
+          const out = jsFirOpt(sig, tp, new Float32Array(OUT_LEN));
           return fnv1aBytes(new Uint8Array(out.buffer, out.byteOffset, out.byteLength));
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const outBuf = new Float32Array(OUT_LEN);
         callables[key] = {
-          fir: () =>
-            loaded.kernels.fir(
-              signal(),
-              taps(),
-              new Float32Array(OUT_LEN),
-              SAMPLES,
-              TAPS,
-            ),
+          fir: () => loaded.kernels.fir(sig, tp, outBuf, SAMPLES, TAPS),
         };
         probes[key] = () => {
-          const out = new Float32Array(OUT_LEN);
-          loaded.kernels.fir(signal(), taps(), out, SAMPLES, TAPS);
-          return fnv1aBytes(new Uint8Array(out.buffer, out.byteOffset, out.byteLength));
+          callables[key].fir();
+          return fnv1aBytes(new Uint8Array(outBuf.buffer, outBuf.byteOffset, outBuf.byteLength));
         };
       }
       requireEngineAgreement("audio.fir.v1", probes);
@@ -3367,9 +3357,7 @@ export const KERNEL_ADAPTERS = {
           twIdx += halfLen * 2;
         }
       }
-      function jsStft(sig, win, tw) {
-        const spec = new Float32Array(FRAMES * FRAME * 2);
-        const scratch = new Float32Array(FRAME * 2);
+      function jsStft(sig, win, tw, spec, scratch) {
         for (let frame = 0; frame < FRAMES; frame++) {
           const offset = frame * HOP;
           for (let i = 0; i < FRAME; i++) {
@@ -3381,6 +3369,9 @@ export const KERNEL_ADAPTERS = {
         }
         return spec;
       }
+      const sig = signal();
+      const win = window();
+      const tw = twiddle();
       const callables = {};
       const probes = {};
       for (
@@ -3389,18 +3380,17 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.stft) continue;
         const inst = mods.engines[key].instances.stft.instance;
         const mem = inst.exports.memory;
+        let off = 0;
+        const inOff = off;
+        off += sig.byteLength;
+        const winOff = off;
+        off += win.byteLength;
+        const twOff = off;
+        off += tw.byteLength;
+        const scratchOff = off;
+        off += FRAME * 2 * 4;
+        const specOff = off;
         const run = () => {
-          const sig = signal(), win = window(), tw = twiddle();
-          let off = 0;
-          const inOff = off;
-          off += sig.byteLength;
-          const winOff = off;
-          off += win.byteLength;
-          const twOff = off;
-          off += tw.byteLength;
-          const scratchOff = off;
-          off += FRAME * 2 * 4;
-          const specOff = off;
           new Float32Array(mem.buffer, inOff, sig.length).set(sig);
           new Float32Array(mem.buffer, winOff, win.length).set(win);
           new Float32Array(mem.buffer, twOff, tw.length).set(tw);
@@ -3418,29 +3408,28 @@ export const KERNEL_ADAPTERS = {
       if (mods.engines.wat) {
         const inst = mods.engines.wat.instances.stft.instance;
         const mem = inst.exports.memory;
-        const run = () => {
-          const sig = signal(), win = window(), tw = twiddle();
-          let off = 0;
-          const inOff = off;
-          off += sig.byteLength;
-          const winOff = off;
-          off += win.byteLength;
-          const twOff = off;
-          off += tw.byteLength;
-          const scratchOff = off;
-          off += FRAME * 2 * 4;
-          const specOff = off;
-          const need = specOff + FRAMES * FRAME * 2 * 4;
-          if (mem.buffer.byteLength < need) {
-            // Its memory is declared with a fixed maximum, so a grow past that
-            // fails rather than throwing; the write below would then trap and
-            // say only "out of bounds". Fail here, naming the ceiling.
-            if (mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536)) < 0) {
-              throw new Error(
-                `audio.stft.v1 wat: needs ${need} bytes, memory caps at ${mem.buffer.byteLength}`,
-              );
-            }
+        let off = 0;
+        const inOff = off;
+        off += sig.byteLength;
+        const winOff = off;
+        off += win.byteLength;
+        const twOff = off;
+        off += tw.byteLength;
+        const scratchOff = off;
+        off += FRAME * 2 * 4;
+        const specOff = off;
+        const need = specOff + FRAMES * FRAME * 2 * 4;
+        if (mem.buffer.byteLength < need) {
+          // Its memory is declared with a fixed maximum, so a grow past that
+          // fails rather than throwing; the write below would then trap and
+          // say only "out of bounds". Fail here, naming the ceiling.
+          if (mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536)) < 0) {
+            throw new Error(
+              `audio.stft.v1 wat: needs ${need} bytes, memory caps at ${mem.buffer.byteLength}`,
+            );
           }
+        }
+        const run = () => {
           new Float32Array(mem.buffer, inOff, sig.length).set(sig);
           new Float32Array(mem.buffer, winOff, win.length).set(win);
           new Float32Array(mem.buffer, twOff, tw.length).set(tw);
@@ -3450,9 +3439,11 @@ export const KERNEL_ADAPTERS = {
         callables.wat = { stft: run };
         probes.wat = () => fnv1aBytes(new Uint8Array(mem.buffer, run(), FRAMES * FRAME * 2 * 4));
       }
-      callables.js = { stft: () => jsStft(signal(), window(), twiddle()) };
+      const jsSpec = new Float32Array(FRAMES * FRAME * 2);
+      const jsScratch = new Float32Array(FRAME * 2);
+      callables.js = { stft: () => jsStft(sig, win, tw, jsSpec, jsScratch) };
       probes.js = () => {
-        const spec = jsStft(signal(), window(), twiddle());
+        const spec = jsStft(sig, win, tw, jsSpec, jsScratch);
         return fnv1aBytes(new Uint8Array(spec.buffer, spec.byteOffset, spec.byteLength));
       };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
@@ -3461,42 +3452,23 @@ export const KERNEL_ADAPTERS = {
         );
         const stftWs = createStftOptWorkspace(FRAMES, FRAME);
         callables["js-opt"] = {
-          stft: () => stftOptF32(signal(), window(), twiddle(), FRAME, HOP, stftWs),
+          stft: () => stftOptF32(sig, win, tw, FRAME, HOP, stftWs),
         };
         probes["js-opt"] = () => {
-          const spec = stftOptF32(signal(), window(), twiddle(), FRAME, HOP, stftWs);
+          const spec = stftOptF32(sig, win, tw, FRAME, HOP, stftWs);
           return fnv1aBytes(new Uint8Array(spec.buffer, spec.byteOffset, spec.byteLength));
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const frameBuf = new Float32Array(FRAME * 2);
+        const specBuf = new Float32Array(FRAMES * FRAME * 2);
         callables[key] = {
-          stft: () =>
-            loaded.kernels.stft(
-              signal(),
-              signal().length,
-              FRAME,
-              HOP,
-              window(),
-              twiddle(),
-              new Float32Array(FRAME * 2),
-              new Float32Array(FRAMES * FRAME * 2),
-            ),
+          stft: () => loaded.kernels.stft(sig, sig.length, FRAME, HOP, win, tw, frameBuf, specBuf),
         };
         probes[key] = () => {
-          const spec = new Float32Array(FRAMES * FRAME * 2);
-          const sig = signal();
-          loaded.kernels.stft(
-            sig,
-            sig.length,
-            FRAME,
-            HOP,
-            window(),
-            twiddle(),
-            new Float32Array(FRAME * 2),
-            spec,
-          );
-          return fnv1aBytes(new Uint8Array(spec.buffer, spec.byteOffset, spec.byteLength));
+          callables[key].stft();
+          return fnv1aBytes(new Uint8Array(specBuf.buffer, specBuf.byteOffset, specBuf.byteLength));
         };
       }
       requireEngineAgreement("audio.stft.v1", probes);
@@ -3529,10 +3501,6 @@ export const KERNEL_ADAPTERS = {
           fftBaseImag[i] = Math.cos(i * 0.1);
         }
       }
-      const fftInput = () => ({
-        real: new Float32Array(fftBaseReal),
-        imag: new Float32Array(fftBaseImag),
-      });
       const spectrumDigest = (real, imag) => {
         const bytes = new Uint8Array(LEN * 8);
         bytes.set(new Uint8Array(real.buffer, real.byteOffset, LEN * 4), 0);
@@ -3588,14 +3556,16 @@ export const KERNEL_ADAPTERS = {
         sumProbes.js = () => jsCall.sum() >>> 0;
       }
       if (wantFft) {
+        const jsR = new Float32Array(LEN);
+        const jsI = new Float32Array(LEN);
         jsCall.fft = () => {
-          const { real, imag } = fftInput();
-          fftButterflyF32(real, imag, LEN);
+          jsR.set(fftBaseReal);
+          jsI.set(fftBaseImag);
+          fftButterflyF32(jsR, jsI, LEN);
         };
         fftProbes.js = () => {
-          const { real, imag } = fftInput();
-          fftButterflyF32(real, imag, LEN);
-          return spectrumDigest(real, imag);
+          jsCall.fft();
+          return spectrumDigest(jsR, jsI);
         };
       }
       callables.js = jsCall;
@@ -3632,14 +3602,16 @@ export const KERNEL_ADAPTERS = {
           sumProbes[key] = () => dartCall.sum() >>> 0;
         }
         if (wantFft && dk.fft_butterfly) {
+          const workR = new Float32Array(LEN);
+          const workI = new Float32Array(LEN);
           dartCall.fft = () => {
-            const { real, imag } = fftInput();
-            dk.fft_butterfly(real, imag, LEN);
+            workR.set(fftBaseReal);
+            workI.set(fftBaseImag);
+            dk.fft_butterfly(workR, workI, LEN);
           };
           fftProbes[key] = () => {
-            const { real, imag } = fftInput();
-            dk.fft_butterfly(real, imag, LEN);
-            return spectrumDigest(real, imag);
+            dartCall.fft();
+            return spectrumDigest(workR, workI);
           };
         }
         callables[key] = dartCall;
@@ -3706,6 +3678,8 @@ export const KERNEL_ADAPTERS = {
         view.setUint32(count * 12 + 4, editDistance, true);
         return fnv1aBytes(bytes);
       };
+      const { base, target } = inputs();
+      const { max, vstride, cap } = layout(base, target);
       const callables = {};
       const probes = {};
       for (
@@ -3714,27 +3688,21 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.myers_diff) continue;
         const inst = mods.engines[key].instances.myers_diff.instance;
         const mem = inst.exports.memory;
+        const baseOff = 0, targetOff = 4096, scratchOff = 8192;
+        const scratchBytes = vstride * (max + 2) * 4;
+        const opOff = scratchOff + scratchBytes;
+        const xOff = opOff + cap * 4, yOff = xOff + cap * 4;
+        const edOff = yOff + cap * 4, fsOff = edOff + 4;
+        const need = 8192 + vstride * (max + 2) * 4 + cap * 12 + 8;
         // The scratch band alone is 8.7 MB at these input sizes. The Rust
         // module ships 17 pages of memory against a layout that needs 133, so
         // its engine trapped on every run — it has never produced a diff on
         // this page. The harness chose the layout, so the harness grows the
         // memory to fit it, once, before anything is timed.
-        {
-          const probe = inputs();
-          const { max, vstride, cap } = layout(probe.base, probe.target);
-          const need = 8192 + vstride * (max + 2) * 4 + cap * 12 + 8;
-          if (mem.buffer.byteLength < need) {
-            mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
-          }
+        if (mem.buffer.byteLength < need) {
+          mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
         }
         const run = () => {
-          const { base, target } = inputs();
-          const { max, vstride, cap } = layout(base, target);
-          const baseOff = 0, targetOff = 4096, scratchOff = 8192;
-          const scratchBytes = vstride * (max + 2) * 4;
-          const opOff = scratchOff + scratchBytes;
-          const xOff = opOff + cap * 4, yOff = xOff + cap * 4;
-          const edOff = yOff + cap * 4, fsOff = edOff + 4;
           new Uint32Array(mem.buffer, baseOff, base.length).set(base);
           new Uint32Array(mem.buffer, targetOff, target.length).set(target);
           const count = Number(
@@ -3773,14 +3741,12 @@ export const KERNEL_ADAPTERS = {
           );
         };
       }
+      const outOp = new Uint32Array(cap),
+        outX = new Uint32Array(cap),
+        outY = new Uint32Array(cap);
+      const v = new Int32Array(2 * max + 1);
       const jsRun = () => {
-        const { base, target } = inputs();
-        const { max, cap } = layout(base, target);
-        const outOp = new Uint32Array(cap),
-          outX = new Uint32Array(cap),
-          outY = new Uint32Array(cap);
         const offset = max;
-        const v = new Int32Array(2 * max + 1);
         let prefix = 0;
         while (
           prefix < base.length && prefix < target.length && base[prefix] === target[prefix]
@@ -3864,10 +3830,7 @@ export const KERNEL_ADAPTERS = {
         const { myersDiffOpt } = await import(
           "/benchmarks/multilang-wasm/text-diff-patch/myers_diff_opt.js"
         );
-        const jsOptRun = () => {
-          const { base, target } = inputs();
-          return myersDiffOpt(base, target);
-        };
+        const jsOptRun = () => myersDiffOpt(base, target);
         callables["js-opt"] = { myers_diff: jsOptRun };
         probes["js-opt"] = () => {
           const r = jsOptRun();
@@ -3876,11 +3839,11 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const scratchBuf = new Uint32Array(vstride * (max + 2));
+        const op = new Uint32Array(cap), x = new Uint32Array(cap), y = new Uint32Array(cap);
+        const editDistance = new Uint32Array(1);
+        const fsOut = new Uint32Array(1);
         const hostRun = () => {
-          const { base, target } = inputs();
-          const { max, vstride, cap } = layout(base, target);
-          const op = new Uint32Array(cap), x = new Uint32Array(cap), y = new Uint32Array(cap);
-          const editDistance = new Uint32Array(1);
           const count = Number(
             loaded.kernels.myers_diff(
               base,
@@ -3888,10 +3851,10 @@ export const KERNEL_ADAPTERS = {
               op,
               x,
               y,
-              new Uint32Array(vstride * (max + 2)),
+              scratchBuf,
               cap,
               editDistance,
-              new Uint32Array(1),
+              fsOut,
             ),
           );
           if (count <= 0) {
@@ -3990,29 +3953,29 @@ export const KERNEL_ADAPTERS = {
         view.setUint32(count * 12 + 12, tailCmp, true);
         return fnv1aBytes(bytes);
       };
+      const bytes = corpus();
       for (
         const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")
       ) {
         if (!mods.engines[key]?.instances?.scan_log) continue;
         const inst = mods.engines[key].instances.scan_log.instance;
         const mem = inst.exports.memory;
+        // The corpus is placed above every kernel's static data. At the
+        // original 4096 it landed on the C and C++ pattern tables, so both
+        // scanned a destroyed table and returned zero matches — 10,569
+        // prefix comparisons and no tail comparisons against the 24,424 and
+        // 1,330 the work actually takes — while being timed and reported as
+        // fast engines. Rust keeps its tables near 1 MB and was unaffected
+        // there, and is destroyed at 1 MB instead; 4 MB clears all three.
+        const dataOff = 4194304, scratchOff = 2097152;
+        const idOff = scratchOff + 256 * 5 * 4;
+        const stOff = idOff + CAP * 4, enOff = stOff + CAP * 4;
+        const csOff = enOff + CAP * 4, pcOff = csOff + 4, tcOff = pcOff + 4;
+        const need = Math.max(tcOff + 4, dataOff + bytes.length);
+        if (mem.buffer.byteLength < need) {
+          mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
+        }
         const run = () => {
-          const bytes = corpus();
-          // The corpus is placed above every kernel's static data. At the
-          // original 4096 it landed on the C and C++ pattern tables, so both
-          // scanned a destroyed table and returned zero matches — 10,569
-          // prefix comparisons and no tail comparisons against the 24,424 and
-          // 1,330 the work actually takes — while being timed and reported as
-          // fast engines. Rust keeps its tables near 1 MB and was unaffected
-          // there, and is destroyed at 1 MB instead; 4 MB clears all three.
-          const dataOff = 4194304, scratchOff = 2097152;
-          const idOff = scratchOff + 256 * 5 * 4;
-          const stOff = idOff + CAP * 4, enOff = stOff + CAP * 4;
-          const csOff = enOff + CAP * 4, pcOff = csOff + 4, tcOff = pcOff + 4;
-          const need = Math.max(tcOff + 4, dataOff + bytes.length);
-          if (mem.buffer.byteLength < need) {
-            mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
-          }
           new Uint8Array(mem.buffer, dataOff, bytes.length).set(bytes);
           const count = Number(
             inst.exports.scan_log(
@@ -4053,16 +4016,15 @@ export const KERNEL_ADAPTERS = {
       // was doing the scan without the bookkeeping it was being compared
       // against, and produced nothing anyone could check. This mirrors
       // scan_log.c, counter for counter and store for store.
+      const outId = new Uint32Array(CAP);
+      const outStart = new Uint32Array(CAP);
+      const outEnd = new Uint32Array(CAP);
       const jsRun = () => {
-        const bytes = corpus();
         const buckets = Array.from({ length: 256 }, () => []);
         for (let i = 0; i < 20; i++) buckets[PREFIXES[i].charCodeAt(0)].push(i);
         const isUrlTail = (b) =>
           (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b === 46 || b === 47 || b === 95 ||
           b === 45;
-        const outId = new Uint32Array(CAP);
-        const outStart = new Uint32Array(CAP);
-        const outEnd = new Uint32Array(CAP);
         let count = 0, candidateStarts = 0, prefixComparisons = 0, tailComparisons = 0;
         for (let start = 0; start < bytes.length; start++) {
           for (const pi of buckets[bytes[start]]) {
@@ -4194,7 +4156,7 @@ export const KERNEL_ADAPTERS = {
         const { scanLogOpt } = await import(
           "/benchmarks/multilang-wasm/text-regex-log-scan/scan_log_opt.js"
         );
-        const jsOptRun = () => scanLogOpt(corpus());
+        const jsOptRun = () => scanLogOpt(bytes);
         callables["js-opt"] = { scan_log: jsOptRun };
         probes["js-opt"] = () => {
           const r = jsOptRun();
@@ -4211,10 +4173,10 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const id = new Uint32Array(CAP), st = new Uint32Array(CAP), en = new Uint32Array(CAP);
+        const scratch = new Uint32Array(256 * 5);
+        const cs = new Uint32Array(1), pc = new Uint32Array(1), tc = new Uint32Array(1);
         const hostRun = () => {
-          const bytes = corpus();
-          const id = new Uint32Array(CAP), st = new Uint32Array(CAP), en = new Uint32Array(CAP);
-          const cs = new Uint32Array(1), pc = new Uint32Array(1), tc = new Uint32Array(1);
           const count = Number(
             loaded.kernels.scan_log(
               bytes,
@@ -4223,7 +4185,7 @@ export const KERNEL_ADAPTERS = {
               st,
               en,
               CAP,
-              new Uint32Array(256 * 5),
+              scratch,
               cs,
               pc,
               tc,
@@ -4380,6 +4342,7 @@ export const KERNEL_ADAPTERS = {
         });
         return { count, okCount, errCount, valueSum, summary };
       }
+      const bytes = fixture();
       const callables = {};
       const probes = {};
       // The payload used to be written at offset 0, on top of each kernel's
@@ -4394,16 +4357,15 @@ export const KERNEL_ADAPTERS = {
       ) {
         if (!mods.engines[key]?.instances?.telemetry) continue;
         const inst = mods.engines[key].instances.telemetry.instance;
+        const inOff = INPUT_BASE;
+        const outOff = inOff + bytes.byteLength + 1024;
+        const outCap = 4096;
+        const mem = inst.exports.memory;
+        const need = outOff + outCap;
+        if (mem.buffer.byteLength < need) {
+          mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
+        }
         const run = () => {
-          const bytes = fixture();
-          const inOff = INPUT_BASE;
-          const outOff = inOff + bytes.byteLength + 1024;
-          const outCap = 4096;
-          const mem = inst.exports.memory;
-          const need = outOff + outCap;
-          if (mem.buffer.byteLength < need) {
-            mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
-          }
           new Uint8Array(inst.exports.memory.buffer, inOff, bytes.length).set(bytes);
           const written = Number(inst.exports.process(inOff, bytes.length, outOff, outCap));
           // A rejection must never be reported as a timing.
@@ -4420,26 +4382,23 @@ export const KERNEL_ADAPTERS = {
           );
         };
       }
-      callables.js = { telemetry: () => jsParse(fixture()) };
-      probes.js = () => fnv1aBytes(ENC.encode(jsParse(fixture()).summary));
+      callables.js = { telemetry: () => jsParse(bytes) };
+      probes.js = () => fnv1aBytes(ENC.encode(jsParse(bytes).summary));
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { telemetryParseOpt } = await import(
           "/benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_opt.js"
         );
-        callables["js-opt"] = { telemetry: () => telemetryParseOpt(fixture()) };
-        probes["js-opt"] = () => fnv1aBytes(ENC.encode(telemetryParseOpt(fixture()).summary));
+        callables["js-opt"] = { telemetry: () => telemetryParseOpt(bytes) };
+        probes["js-opt"] = () => fnv1aBytes(ENC.encode(telemetryParseOpt(bytes).summary));
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const out = new Uint8Array(4096);
         callables[key] = {
-          telemetry: () =>
-            loaded.kernels.process(fixture(), RECORDS * 100, new Uint8Array(4096), 4096),
+          telemetry: () => loaded.kernels.process(bytes, RECORDS * 100, out, 4096),
         };
         probes[key] = () => {
-          const out = new Uint8Array(4096);
-          const written = Number(
-            loaded.kernels.process(fixture(), RECORDS * 100, out, 4096),
-          );
+          const written = Number(callables[key].telemetry());
           if (written <= 0) {
             throw new Error(`telemetry ${key}: process() rejected the payload (${written})`);
           }
@@ -4493,8 +4452,7 @@ export const KERNEL_ADAPTERS = {
         }
         return { mass, px, py, pz, vx, vy, vz };
       }
-      function jsStep(f) {
-        const ax = new Float64Array(N), ay = new Float64Array(N), az = new Float64Array(N);
+      function jsStep(f, ax, ay, az) {
         const accelerations = () => {
           for (let i = 0; i < N; i++) {
             let sx = 0, sy = 0, sz = 0;
@@ -4544,6 +4502,24 @@ export const KERNEL_ADAPTERS = {
         }
         return fnv1aBytes(bytes);
       };
+      const base = makeFixture();
+      const makeWorking = () => ({
+        mass: base.mass,
+        px: new Float64Array(N),
+        py: new Float64Array(N),
+        pz: new Float64Array(N),
+        vx: new Float64Array(N),
+        vy: new Float64Array(N),
+        vz: new Float64Array(N),
+      });
+      const resetWorking = (w) => {
+        w.px.set(base.px);
+        w.py.set(base.py);
+        w.pz.set(base.pz);
+        w.vx.set(base.vx);
+        w.vy.set(base.vy);
+        w.vz.set(base.vz);
+      };
       const callables = {};
       const probes = {};
       for (
@@ -4561,14 +4537,13 @@ export const KERNEL_ADAPTERS = {
           }
         }
         const run = () => {
-          const f = makeFixture();
-          new Float64Array(mem.buffer, off(0), N).set(f.mass);
-          new Float64Array(mem.buffer, off(1), N).set(f.px);
-          new Float64Array(mem.buffer, off(2), N).set(f.py);
-          new Float64Array(mem.buffer, off(3), N).set(f.pz);
-          new Float64Array(mem.buffer, off(4), N).set(f.vx);
-          new Float64Array(mem.buffer, off(5), N).set(f.vy);
-          new Float64Array(mem.buffer, off(6), N).set(f.vz);
+          new Float64Array(mem.buffer, off(0), N).set(base.mass);
+          new Float64Array(mem.buffer, off(1), N).set(base.px);
+          new Float64Array(mem.buffer, off(2), N).set(base.py);
+          new Float64Array(mem.buffer, off(3), N).set(base.pz);
+          new Float64Array(mem.buffer, off(4), N).set(base.vx);
+          new Float64Array(mem.buffer, off(5), N).set(base.vy);
+          new Float64Array(mem.buffer, off(6), N).set(base.vz);
           inst.exports.nbody_step(
             off(0),
             off(1),
@@ -4601,45 +4576,56 @@ export const KERNEL_ADAPTERS = {
           );
         };
       }
-      callables.js = {
-        nbody_step: () => jsStep(makeFixture()),
-      };
-      probes.js = () => {
-        const f = makeFixture();
-        jsStep(f);
-        return stateDigest(f.px, f.py, f.pz, f.vx, f.vy, f.vz);
-      };
+      {
+        const w = makeWorking();
+        const ax = new Float64Array(N), ay = new Float64Array(N), az = new Float64Array(N);
+        const run = () => {
+          resetWorking(w);
+          jsStep(w, ax, ay, az);
+        };
+        callables.js = { nbody_step: run };
+        probes.js = () => {
+          run();
+          return stateDigest(w.px, w.py, w.pz, w.vx, w.vy, w.vz);
+        };
+      }
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         const { nbodyStepOptF64, createNbodyOptWorkspace } = await import(
           "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.js"
         );
         const ws = createNbodyOptWorkspace(N);
+        const w = makeWorking();
         callables["js-opt"] = {
-          nbody_step: () => nbodyStepOptF64(makeFixture(), N, STEPS, DT, GRAVITY, SOFT2, ws),
+          nbody_step: () => {
+            resetWorking(w);
+            nbodyStepOptF64(w, N, STEPS, DT, GRAVITY, SOFT2, ws);
+          },
         };
         probes["js-opt"] = () => {
-          const f = makeFixture();
-          nbodyStepOptF64(f, N, STEPS, DT, GRAVITY, SOFT2, ws);
-          return stateDigest(f.px, f.py, f.pz, f.vx, f.vy, f.vz);
+          callables["js-opt"].nbody_step();
+          return stateDigest(w.px, w.py, w.pz, w.vx, w.vy, w.vz);
         };
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const w = makeWorking();
+        const ax = new Float64Array(N), ay = new Float64Array(N), az = new Float64Array(N);
+        const out = new Float64Array(N * 6);
         callables[key] = {
           nbody_step: () => {
-            const f = makeFixture();
+            resetWorking(w);
             loaded.kernels.nbody_step(
-              f.mass,
-              f.px,
-              f.py,
-              f.pz,
-              f.vx,
-              f.vy,
-              f.vz,
-              new Float64Array(N),
-              new Float64Array(N),
-              new Float64Array(N),
-              new Float64Array(N * 6),
+              w.mass,
+              w.px,
+              w.py,
+              w.pz,
+              w.vx,
+              w.vy,
+              w.vz,
+              ax,
+              ay,
+              az,
+              out,
               N,
               STEPS,
               DT,
@@ -4649,26 +4635,8 @@ export const KERNEL_ADAPTERS = {
           },
         };
         probes[key] = () => {
-          const f = makeFixture();
-          loaded.kernels.nbody_step(
-            f.mass,
-            f.px,
-            f.py,
-            f.pz,
-            f.vx,
-            f.vy,
-            f.vz,
-            new Float64Array(N),
-            new Float64Array(N),
-            new Float64Array(N),
-            new Float64Array(N * 6),
-            N,
-            STEPS,
-            DT,
-            GRAVITY,
-            SOFT2,
-          );
-          return stateDigest(f.px, f.py, f.pz, f.vx, f.vy, f.vz);
+          callables[key].nbody_step();
+          return stateDigest(w.px, w.py, w.pz, w.vx, w.vy, w.vz);
         };
       }
       requireEngineAgreement("simulation.nbody-cloth.v1", probes);
@@ -5005,6 +4973,7 @@ export const KERNEL_ADAPTERS = {
         for (let i = 0; i < bias.length; i++) bias[i] = Math.fround(next() * 0.25);
         return { x, w, bias };
       }
+      const { x, w, bias } = inputs();
       const callables = {};
       const probes = {};
       for (
@@ -5013,12 +4982,11 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.mlp_forward) continue;
         const inst = mods.engines[key].instances.mlp_forward.instance;
         const mem = inst.exports.memory;
+        const xOff = 0, wOff = xOff + B * W * 4, biasOff = wOff + LAYERS * W * W * 4;
+        const sAOff = biasOff + LAYERS * W * 4,
+          sBOff = sAOff + B * W * 4,
+          yOff = sBOff + B * W * 4;
         const run = () => {
-          const { x, w, bias } = inputs();
-          const xOff = 0, wOff = xOff + B * W * 4, biasOff = wOff + LAYERS * W * W * 4;
-          const sAOff = biasOff + LAYERS * W * 4,
-            sBOff = sAOff + B * W * 4,
-            yOff = sBOff + B * W * 4;
           new Float32Array(mem.buffer, xOff, B * W).set(x);
           new Float32Array(mem.buffer, wOff, LAYERS * W * W).set(w);
           new Float32Array(mem.buffer, biasOff, LAYERS * W).set(bias);
@@ -5033,15 +5001,14 @@ export const KERNEL_ADAPTERS = {
         if (inst) {
           const exp = inst.exports;
           const mem = exp.memory;
+          const xOff = 0, wOff = xOff + B * W * 4, biasOff = wOff + LAYERS * W * W * 4;
+          const sAOff = biasOff + LAYERS * W * 4,
+            sBOff = sAOff + B * W * 4,
+            yOff = sBOff + B * W * 4;
           // Neither branch taken used to mean the callable returned having
           // done nothing, and it would still have been timed.
           const watRun = () => {
-            const { x, w, bias } = inputs();
             const heap = new Float32Array(mem.buffer);
-            const xOff = 0, wOff = xOff + B * W * 4, biasOff = wOff + LAYERS * W * W * 4;
-            const sAOff = biasOff + LAYERS * W * 4,
-              sBOff = sAOff + B * W * 4,
-              yOff = sBOff + B * W * 4;
             heap.set(x, xOff / 4);
             heap.set(w, wOff / 4);
             heap.set(bias, biasOff / 4);
@@ -5074,14 +5041,13 @@ export const KERNEL_ADAPTERS = {
           probes.wat = () => fnv1aBytes(new Uint8Array(mem.buffer, watRun(), B * W * 4));
         }
       }
+      const jsSA = new Float32Array(B * W),
+        jsSB = new Float32Array(B * W),
+        jsY = new Float32Array(B * W);
       const jsRun = () => {
-        const { x, w, bias } = inputs();
-        const sA = new Float32Array(B * W),
-          sB = new Float32Array(B * W),
-          y = new Float32Array(B * W);
         let input = x;
         for (let layer = 0; layer < LAYERS; layer++) {
-          const out = layer === LAYERS - 1 ? y : layer % 2 === 0 ? sA : sB;
+          const out = layer === LAYERS - 1 ? jsY : layer % 2 === 0 ? jsSA : jsSB;
           for (let bi = 0; bi < B; bi++) {
             for (let o = 0; o < W; o++) {
               let acc = bias[layer * W + o];
@@ -5100,7 +5066,7 @@ export const KERNEL_ADAPTERS = {
           }
           input = out;
         }
-        return y;
+        return jsY;
       };
       callables.js = { mlp_forward: jsRun };
       probes.js = () => {
@@ -5146,7 +5112,6 @@ export const KERNEL_ADAPTERS = {
         const jsOptSB = new Float32Array(B * W);
         const jsOptY = new Float32Array(B * W);
         const jsRunOpt = (outY) => {
-          const { x, w, bias } = inputs();
           const total = B * W;
           const width4 = W & ~3;
           let input = x;
@@ -5203,36 +5168,16 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const sA = new Float32Array(B * W);
+        const sB = new Float32Array(B * W);
+        const y = new Float32Array(B * W);
         callables[key] = {
           mlp_forward: () => {
-            const { x, w, bias } = inputs();
-            loaded.kernels.mlp_forward(
-              x,
-              w,
-              bias,
-              new Float32Array(B * W),
-              new Float32Array(B * W),
-              new Float32Array(B * W),
-              B,
-              W,
-              HIDDEN,
-            );
+            loaded.kernels.mlp_forward(x, w, bias, sA, sB, y, B, W, HIDDEN);
           },
         };
         probes[key] = () => {
-          const { x, w, bias } = inputs();
-          const y = new Float32Array(B * W);
-          loaded.kernels.mlp_forward(
-            x,
-            w,
-            bias,
-            new Float32Array(B * W),
-            new Float32Array(B * W),
-            y,
-            B,
-            W,
-            HIDDEN,
-          );
+          callables[key].mlp_forward();
           return fnv1aBytes(new Uint8Array(y.buffer, y.byteOffset, y.byteLength));
         };
       }
@@ -5332,14 +5277,21 @@ export const KERNEL_ADAPTERS = {
       const flood = floodFixture();
       const photo = pipeFixture();
 
+      const jsFloodOut = new Uint8Array(flood.byteLength);
+      const jsFloodVisited = new Uint8Array(FLOOD_W * FLOOD_H);
+      const jsFloodStack = new Uint32Array(FLOOD_W * FLOOD_H);
+      const jsPipeOut = new Uint8Array(photo.byteLength);
+      const jsPipeLuma = new Uint8Array(PIPE_W * PIPE_H);
+      const jsPipeBlur = new Uint16Array(PIPE_W * PIPE_H);
+
       // JS kernels maintain the same ABI work counters as the Wasm variants
       // (exact oracle semantics — the comparison stays apples-to-apples).
       function jsFlood() {
         const width = FLOOD_W, height = FLOOD_H;
-        const pixels = width * height;
-        const output = new Uint8Array(flood);
-        const visited = new Uint8Array(pixels);
-        const stack = new Uint32Array(pixels);
+        const output = jsFloodOut;
+        output.set(flood);
+        const visited = jsFloodVisited.fill(0);
+        const stack = jsFloodStack;
         let readBytes = 4, writeBytes = 0, neighborTests = 0;
         let stackPushes = 0, stackPops = 0, maxFrontier = 0, stackSize = 0;
         let visitedPixels = 0, changedPixels = 0, operations = 4;
@@ -5399,9 +5351,9 @@ export const KERNEL_ADAPTERS = {
       function jsPipeline() {
         const width = PIPE_W, height = PIPE_H;
         const pixels = width * height;
-        const output = new Uint8Array(pixels * 4);
-        const luma = new Uint8Array(pixels);
-        const horizontal = new Uint16Array(pixels);
+        const output = jsPipeOut;
+        const luma = jsPipeLuma;
+        const horizontal = jsPipeBlur;
         for (let index = 0; index < pixels; index += 1) {
           const o = index * 4;
           luma[index] = (77 * photo[o] + 150 * photo[o + 1] + 29 * photo[o + 2] + 128) >> 8;
@@ -5480,32 +5432,39 @@ export const KERNEL_ADAPTERS = {
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const dk = loaded.kernels;
+        const floodOut = new Uint8Array(flood.byteLength);
+        const floodVisited = new Uint8Array(FLOOD_W * FLOOD_H);
+        const floodCounters = new Uint32Array(9);
+        const pipeOut = new Uint8Array(photo.byteLength);
+        const pipeLuma = new Uint8Array(PIPE_W * PIPE_H);
+        const pipeBlur = new Uint16Array(PIPE_W * PIPE_H);
+        const pipeCounters = new Uint32Array(9);
         const dartFlood = () => {
-          const out = new Uint8Array(flood);
+          floodOut.set(flood);
+          floodVisited.fill(0);
           dk.flood_fill(
             flood,
-            out,
-            new Uint8Array(FLOOD_W * FLOOD_H),
-            new Uint32Array(9),
+            floodOut,
+            floodVisited,
+            floodCounters,
             FLOOD_W,
             FLOOD_H,
             10,
             12,
           );
-          return out;
+          return floodOut;
         };
         const dartPipe = () => {
-          const out = new Uint8Array(photo.byteLength);
           dk.luma_gaussian_pipeline(
             photo,
-            out,
-            new Uint8Array(PIPE_W * PIPE_H),
-            new Uint16Array(PIPE_W * PIPE_H),
-            new Uint32Array(9),
+            pipeOut,
+            pipeLuma,
+            pipeBlur,
+            pipeCounters,
             PIPE_W,
             PIPE_H,
           );
-          return out;
+          return pipeOut;
         };
         callables[key] = { flood_fill: dartFlood, luma_gaussian_pipeline: dartPipe };
         floodProbes[key] = () => fnv1aBytes(dartFlood());
@@ -7532,6 +7491,7 @@ export const KERNEL_ADAPTERS = {
         }
         return { a, b, c0 };
       }
+      const { a, b, c0 } = inputs();
       const aOff = 0, bOff = M * K * 4, c0Off = (M * K + K * N) * 4;
       const outOff = (M * K + K * N + M * N) * 4;
       const callables = {};
@@ -7549,7 +7509,6 @@ export const KERNEL_ADAPTERS = {
         const inst = mods.engines.wat.instances.gemm.instance;
         const mem = inst.exports.memory;
         const run = () => {
-          const { a, b, c0 } = inputs();
           new Float32Array(mem.buffer, aOff, M * K).set(a);
           new Float32Array(mem.buffer, bOff, K * N).set(b);
           new Float32Array(mem.buffer, c0Off, M * N).set(c0);
@@ -7571,7 +7530,6 @@ export const KERNEL_ADAPTERS = {
         const inst = mods.engines[key].instances.gemm.instance;
         const mem = inst.exports.memory;
         const run = () => {
-          const { a, b, c0 } = inputs();
           new Float32Array(mem.buffer, aOff, M * K).set(a);
           new Float32Array(mem.buffer, bOff, K * N).set(b);
           new Float32Array(mem.buffer, c0Off, M * N).set(c0);
@@ -7582,7 +7540,6 @@ export const KERNEL_ADAPTERS = {
           run();
           const cfg = mods.engines[key].cfg;
           if (cfg && cfg.equivalence === "reassociated") {
-            const { a, b, c0 } = inputs();
             const ref = new Float32Array(M * N);
             jsGemm(a, b, c0, ref);
             const act = new Float32Array(mem.buffer, outOff, M * N);
@@ -7612,14 +7569,13 @@ export const KERNEL_ADAPTERS = {
           }
         }
       };
+      const jsOut = new Float32Array(M * N);
       callables.js = {
         gemm: () => {
-          const { a, b, c0 } = inputs();
-          jsGemm(a, b, c0, new Float32Array(M * N));
+          jsGemm(a, b, c0, jsOut);
         },
       };
       probes.js = () => {
-        const { a, b, c0 } = inputs();
         const out = new Float32Array(M * N);
         jsGemm(a, b, c0, out);
         return fnv1aBytes(new Uint8Array(out.buffer, out.byteOffset, out.byteLength));
@@ -7645,12 +7601,10 @@ export const KERNEL_ADAPTERS = {
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
         callables["js-opt"] = {
           gemm: () => {
-            const { a, b, c0 } = inputs();
             jsOptGemm(a, b, c0, jsOptOut);
           },
         };
         probes["js-opt"] = () => {
-          const { a, b, c0 } = inputs();
           const out = new Float32Array(M * N);
           jsOptGemm(a, b, c0, out);
           return fnv1aBytes(new Uint8Array(out.buffer, out.byteOffset, out.byteLength));
@@ -7662,17 +7616,15 @@ export const KERNEL_ADAPTERS = {
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const kernels = loaded.kernels;
+        const outBuf = new Float32Array(M * N);
         callables[key] = {
           gemm: () => {
-            const { a, b, c0 } = inputs();
-            kernels.gemm(a, b, c0, new Float32Array(M * N), M, N, K);
+            kernels.gemm(a, b, c0, outBuf, M, N, K);
           },
         };
         probes[key] = () => {
-          const { a, b, c0 } = inputs();
-          const out = new Float32Array(M * N);
-          kernels.gemm(a, b, c0, out, M, N, K);
-          return fnv1aBytes(new Uint8Array(out.buffer, out.byteOffset, out.byteLength));
+          callables[key].gemm();
+          return fnv1aBytes(new Uint8Array(outBuf.buffer, outBuf.byteOffset, outBuf.byteLength));
         };
       }
       requireEngineAgreement("ml.gemm.v1", probes);
@@ -7989,13 +7941,18 @@ export const KERNEL_ADAPTERS = {
         return { a, b, n };
       }
 
-      function jsPolybench() {
-        const gf = makeGemmFixture();
-        const cf = makeCholeskyFixture();
-        const jf = makeGridFixture();
+      const gf = makeGemmFixture();
+      const cf = makeCholeskyFixture();
+      const jf = makeGridFixture();
 
+      // Working buffers of the JS reference.
+      const gemmOut = new Float64Array(NI * NJ);
+      const cholA = new Float64Array(N_CHOLESKY * N_CHOLESKY);
+      const ja = new Float64Array(N_GRID * N_GRID);
+      const jb = new Float64Array(N_GRID * N_GRID);
+      function jsPolybench() {
         // GEMM
-        const gemmOut = gf.c.slice();
+        gemmOut.set(gf.c);
         for (let i = 0; i < NI; i++) {
           for (let j = 0; j < NJ; j++) gemmOut[i * NJ + j] *= gf.beta;
           for (let k = 0; k < NK; k++) {
@@ -8006,7 +7963,7 @@ export const KERNEL_ADAPTERS = {
         }
 
         // Cholesky
-        const cholA = cf.a.slice();
+        cholA.set(cf.a);
         const n = cf.n;
         for (let i = 0; i < n; i++) {
           for (let j = 0; j <= i; j++) {
@@ -8018,8 +7975,8 @@ export const KERNEL_ADAPTERS = {
         }
 
         // Jacobi2D
-        const ja = jf.a.slice();
-        const jb = jf.b.slice();
+        ja.set(jf.a);
+        jb.set(jf.b);
         const jn = jf.n;
         for (let t = 0; t < STEPS; t++) {
           for (let i = 1; i < jn - 1; i++) {
@@ -8069,9 +8026,6 @@ export const KERNEL_ADAPTERS = {
         const scratchJa = new Float64Array(N_GRID * N_GRID);
         const scratchJb = new Float64Array(N_GRID * N_GRID);
         const jsPolybenchOpt = () => {
-          const gf = makeGemmFixture();
-          const cf = makeCholeskyFixture();
-          const jf = makeGridFixture();
           scratchGemm.set(gf.c);
           const a = gf.a, b = gf.b, alpha = gf.alpha, beta = gf.beta;
           for (let i = 0; i < NI; i++) {
@@ -8133,36 +8087,31 @@ export const KERNEL_ADAPTERS = {
         const inst = mods.engines[key].instances.polybench.instance;
         const mem = inst.exports.memory;
         const exports = inst.exports;
+        const aOff = 0;
+        const bOff = gf.a.byteLength;
+        const cOff = bOff + gf.b.byteLength;
+        const cholOff = cOff + gf.c.byteLength;
+        const gridAOff = cholOff + cf.a.byteLength;
+        const gridBOff = gridAOff + jf.a.byteLength;
         const run = () => {
-          const gf = makeGemmFixture();
-          const cf = makeCholeskyFixture();
-          const jf = makeGridFixture();
-
           // GEMM
-          const aOff = 0;
-          const bOff = gf.a.byteLength;
-          const cOff = bOff + gf.b.byteLength;
           new Float64Array(mem.buffer, aOff, gf.a.length).set(gf.a);
           new Float64Array(mem.buffer, bOff, gf.b.length).set(gf.b);
           new Float64Array(mem.buffer, cOff, gf.c.length).set(gf.c);
           exports.gemm(aOff, bOff, cOff, NI, NJ, NK, gf.alpha, gf.beta);
 
           // Cholesky
-          const cholOff = cOff + gf.c.byteLength;
           new Float64Array(mem.buffer, cholOff, cf.a.length).set(cf.a);
           exports.cholesky(cholOff, cf.n);
 
           // Jacobi2D
-          const gridAOff = cholOff + cf.a.byteLength;
-          const gridBOff = gridAOff + jf.a.byteLength;
           new Float64Array(mem.buffer, gridAOff, jf.a.length).set(jf.a);
           new Float64Array(mem.buffer, gridBOff, jf.b.length).set(jf.b);
           exports.jacobi2d(gridAOff, gridBOff, jf.n, STEPS);
-          return { cOff, cholOff, gridAOff, gf, cf, jf };
         };
         callables[key] = { polybench: run };
         probes[key] = () => {
-          const { cOff, cholOff, gridAOff, gf, cf, jf } = run();
+          run();
           return panelDigest(
             new Float64Array(mem.buffer, cOff, gf.c.length),
             new Float64Array(mem.buffer, cholOff, cf.a.length),
@@ -8174,24 +8123,24 @@ export const KERNEL_ADAPTERS = {
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const k = loaded.kernels;
+        const workC = new Float64Array(gf.c.length);
+        const workChol = new Float64Array(cf.a.length);
+        const workJa = new Float64Array(jf.a.length);
+        const workJb = new Float64Array(jf.b.length);
         callables[key] = {
           polybench: () => {
-            const gf = makeGemmFixture();
-            const cf = makeCholeskyFixture();
-            const jf = makeGridFixture();
-            k.gemm(gf.a, gf.b, gf.c, NI, NJ, NK, gf.alpha, gf.beta);
-            k.cholesky(cf.a, cf.n);
-            k.jacobi2d(jf.a, jf.b, jf.n, STEPS);
+            workC.set(gf.c);
+            workChol.set(cf.a);
+            workJa.set(jf.a);
+            workJb.set(jf.b);
+            k.gemm(gf.a, gf.b, workC, NI, NJ, NK, gf.alpha, gf.beta);
+            k.cholesky(workChol, cf.n);
+            k.jacobi2d(workJa, workJb, jf.n, STEPS);
           },
         };
         probes[key] = () => {
-          const gf = makeGemmFixture();
-          const cf = makeCholeskyFixture();
-          const jf = makeGridFixture();
-          k.gemm(gf.a, gf.b, gf.c, NI, NJ, NK, gf.alpha, gf.beta);
-          k.cholesky(cf.a, cf.n);
-          k.jacobi2d(jf.a, jf.b, jf.n, STEPS);
-          return panelDigest(gf.c, cf.a, jf.a);
+          callables[key].polybench();
+          return panelDigest(workC, workChol, workJa);
         };
       }
       requireEngineAgreement("numeric.polybench-panel.v1", probes);
@@ -8226,9 +8175,9 @@ export const KERNEL_ADAPTERS = {
         return encoded;
       }
       // Exact mirror of engine.js TodoJsEngine.run/apply.
-      function jsEngine(encoded) {
-        const flags = new Uint8Array(TODO_COUNT);
-        const versions = new Uint8Array(TODO_COUNT);
+      function jsEngine(encoded, flags, versions, commands) {
+        flags.fill(0);
+        versions.fill(0);
         let filter = FILTER.ALL;
         const counters = {
           actions: 0,
@@ -8240,7 +8189,6 @@ export const KERNEL_ADAPTERS = {
           stateWrites: 0,
           commandsEmitted: 0,
         };
-        const commands = new Int32Array(encoded.length);
         for (let offset = 0; offset < encoded.length; offset += 4) {
           const opcode = encoded[offset], id = encoded[offset + 1];
           const value = encoded[offset + 2], focus = encoded[offset + 3];
@@ -8292,6 +8240,8 @@ export const KERNEL_ADAPTERS = {
         );
         return fnv1aBytes(bytes);
       };
+      const encoded = fixture();
+      const count = encoded.length / 4;
       const callables = {};
       const probes = {};
       for (
@@ -8300,15 +8250,13 @@ export const KERNEL_ADAPTERS = {
         if (!mods.engines[key]?.instances?.todomvc_engine) continue;
         const inst = mods.engines[key].instances.todomvc_engine.instance;
         const mem = inst.exports.memory;
+        const inOff = 0, cmdOff = encoded.byteLength + 1024;
+        const stateOff = cmdOff + encoded.byteLength + 1024;
+        const need = stateOff + STATE_BYTES;
+        if (mem.buffer.byteLength < need) {
+          mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
+        }
         const run = () => {
-          const encoded = fixture();
-          const count = encoded.length / 4;
-          const inOff = 0, cmdOff = encoded.byteLength + 1024;
-          const stateOff = cmdOff + encoded.byteLength + 1024;
-          const need = stateOff + STATE_BYTES;
-          if (mem.buffer.byteLength < need) {
-            mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
-          }
           new Int32Array(mem.buffer, inOff, encoded.length).set(encoded);
           const ret = Number(inst.exports.run(count, inOff, cmdOff, stateOff));
           if (ret !== count) throw new Error(`todomvc_engine ${key} run failed (${ret})`);
@@ -8316,16 +8264,20 @@ export const KERNEL_ADAPTERS = {
         };
         callables[key] = { todomvc_engine: run };
         probes[key] = () => {
-          const { cmdOff, stateOff, length } = run();
+          const { length } = run();
           return journeyDigest(
             new Int32Array(mem.buffer, cmdOff, length).slice(),
             new Uint8Array(mem.buffer, stateOff, STATE_BYTES).slice(),
           );
         };
       }
-      callables.js = { todomvc_engine: () => jsEngine(fixture()) };
+      const jsFlags = new Uint8Array(TODO_COUNT), jsVersions = new Uint8Array(TODO_COUNT);
+      const jsCommands = new Int32Array(encoded.length);
+      callables.js = {
+        todomvc_engine: () => jsEngine(encoded, jsFlags, jsVersions, jsCommands),
+      };
       probes.js = () => {
-        const r = jsEngine(fixture());
+        const r = jsEngine(encoded, jsFlags, jsVersions, jsCommands);
         const state = new Uint8Array(STATE_BYTES);
         state.set(r.flags, 0);
         state.set(r.versions, TODO_COUNT);
@@ -8337,9 +8289,9 @@ export const KERNEL_ADAPTERS = {
           "/benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_opt.js"
         );
         const ws = createTodoOptWorkspace(600);
-        callables["js-opt"] = { todomvc_engine: () => runTodoEngineOpt(fixture(), ws) };
+        callables["js-opt"] = { todomvc_engine: () => runTodoEngineOpt(encoded, ws) };
         probes["js-opt"] = () => {
-          const r = runTodoEngineOpt(fixture(), createTodoOptWorkspace(600));
+          const r = runTodoEngineOpt(encoded, createTodoOptWorkspace(600));
           const state = new Uint8Array(STATE_BYTES);
           state.set(r.flags, 0);
           state.set(r.versions, TODO_COUNT);
@@ -8349,19 +8301,16 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const commands = new Uint8Array(encoded.byteLength);
+        const state = new Uint8Array(STATE_BYTES);
         const hostRun = () => {
-          const encoded = fixture();
-          const count = encoded.length / 4;
           const input = new Uint8Array(encoded.buffer.slice(0));
-          const commands = new Uint8Array(encoded.byteLength);
-          const state = new Uint8Array(STATE_BYTES);
           const ret = Number(loaded.kernels.run(input, count, commands, state));
           if (ret !== count) throw new Error(`todomvc_engine ${key} run failed (${ret})`);
-          return { commands, state };
         };
         callables[key] = { todomvc_engine: hostRun };
         probes[key] = () => {
-          const { commands, state } = hostRun();
+          hostRun();
           return journeyDigest(commands, state);
         };
       }
@@ -8407,6 +8356,7 @@ export const KERNEL_ADAPTERS = {
         return fnv1aBytes(bytes);
       };
 
+      const fx = generateFixtures();
       const callables = {};
       const probes = {};
       for (
@@ -8426,7 +8376,6 @@ export const KERNEL_ADAPTERS = {
           }
         };
         const run = (collect) => {
-          const fx = generateFixtures();
           new Float32Array(mem.buffer, inA, 72).set(fx.gemmF32A);
           new Float32Array(mem.buffer, inB, 63).set(fx.gemmF32B);
           check("gemm_f32", exports.gemm_f32(inA, inB, out));
@@ -8460,7 +8409,7 @@ export const KERNEL_ADAPTERS = {
 
       callables.js = {
         numeric: () => {
-          runAll(generateFixtures());
+          runAll(fx);
         },
       };
       probes.js = () => {
@@ -8474,11 +8423,11 @@ export const KERNEL_ADAPTERS = {
         const numWs = createNumericKernelsOptWorkspace();
         callables["js-opt"] = {
           numeric: () => {
-            runAllOpt(generateFixtures(), numWs);
+            runAllOpt(fx, numWs);
           },
         };
         probes["js-opt"] = () => {
-          const result = runAllOpt(generateFixtures(), numWs);
+          const result = runAllOpt(fx, numWs);
           return concatDigest(KERNEL_ORDER.map((name) => result[name]));
         };
       }
@@ -8486,24 +8435,26 @@ export const KERNEL_ADAPTERS = {
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const k = loaded.kernels;
+        const gemmF32 = new Float32Array(GEMM_OUT);
+        const gemmI8 = new Int32Array(GEMM_OUT);
+        const convF32 = new Float32Array(CONV_OUT);
+        const convI8 = new Int32Array(CONV_OUT);
+        const softmaxF32 = new Float32Array(SM_OUT);
+        const softmaxI8 = new Uint8Array(SM_OUT);
+        const outputs = [gemmF32, gemmI8, convF32, convI8, softmaxF32, softmaxI8];
         const dartRun = () => {
-          const fx = generateFixtures();
-          const gemmF32 = new Float32Array(GEMM_OUT);
-          const gemmI8 = new Int32Array(GEMM_OUT);
-          const convF32 = new Float32Array(CONV_OUT);
-          const convI8 = new Int32Array(CONV_OUT);
-          const softmaxF32 = new Float32Array(SM_OUT);
-          const softmaxI8 = new Uint8Array(SM_OUT);
           k.gemmF32(fx.gemmF32A, fx.gemmF32B, gemmF32);
           k.gemmI8(fx.gemmI8A, fx.gemmI8B, gemmI8);
           k.convF32(fx.convF32Input, fx.convF32Weights, convF32);
           k.convI8(fx.convI8Input, fx.convI8Weights, convI8);
           k.softmaxF32(fx.softmaxF32Input, softmaxF32);
           k.softmaxI8(fx.softmaxI8Input, softmaxI8);
-          return [gemmF32, gemmI8, convF32, convI8, softmaxF32, softmaxI8];
         };
         callables[key] = { numeric: () => dartRun() };
-        probes[key] = () => concatDigest(dartRun());
+        probes[key] = () => {
+          dartRun();
+          return concatDigest(outputs);
+        };
       }
       requireEngineAgreement("ml.numeric-kernels.v1", probes);
       return callables;
@@ -8576,6 +8527,7 @@ export const KERNEL_ADAPTERS = {
         }
         return fnv1aBytes(bytes);
       };
+      const frameList = FRAMES.map(frameAt);
       // Every engine seals and opens each frame. The Wasm engines already did
       // both; JavaScript and Dart sealed only, so they were doing roughly half
       // the work they were being compared against — the tag verification and
@@ -8597,8 +8549,7 @@ export const KERNEL_ADAPTERS = {
         const run = (collect) => {
           // Re-fetch the buffer after each call in case the kernel grew memory.
           const mem = () => new Uint8Array(inst.exports.memory.buffer);
-          for (const idx of FRAMES) {
-            const f = frameAt(idx);
+          for (const f of frameList) {
             mem().set(KEY, keyOff);
             mem().set(f.nonce, nonceOff);
             mem().set(f.aad, aadOff);
@@ -8630,7 +8581,7 @@ export const KERNEL_ADAPTERS = {
               ),
             );
             if (opened < 0) {
-              throw new Error(`crypto ${key} failed to authenticate frame ${idx}`);
+              throw new Error(`crypto ${key} failed to authenticate frame ${f.index}`);
             }
             if (collect) collect(mem().slice(openOff, openOff + f.plaintext.length));
           }
@@ -8643,12 +8594,11 @@ export const KERNEL_ADAPTERS = {
         };
       }
       const jsRun = (collect) => {
-        for (const idx of FRAMES) {
-          const f = frameAt(idx);
+        for (const f of frameList) {
           const { ciphertext, tag } = sealJavaScript(KEY, f.nonce, f.aad, f.plaintext);
           const opened = openJavaScript(KEY, f.nonce, f.aad, ciphertext, tag);
           if (opened === null) {
-            throw new Error(`crypto js failed to authenticate frame ${idx}`);
+            throw new Error(`crypto js failed to authenticate frame ${f.index}`);
           }
           if (collect) {
             collect(ciphertext);
@@ -8668,12 +8618,11 @@ export const KERNEL_ADAPTERS = {
           "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.js"
         );
         const jsOptRun = (collect) => {
-          for (const idx of FRAMES) {
-            const f = frameAt(idx);
+          for (const f of frameList) {
             const { ciphertext, tag } = sealJavaScriptOpt(KEY, f.nonce, f.aad, f.plaintext);
             const opened = openJavaScriptOpt(KEY, f.nonce, f.aad, ciphertext, tag);
             if (opened === null) {
-              throw new Error(`crypto js-opt failed to authenticate frame ${idx}`);
+              throw new Error(`crypto js-opt failed to authenticate frame ${f.index}`);
             }
             if (collect) {
               collect(ciphertext);
@@ -8692,12 +8641,14 @@ export const KERNEL_ADAPTERS = {
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const dk = loaded.kernels;
+        const frameBufs = frameList.map((f) => ({
+          f,
+          ct: new Uint8Array(f.plaintext.length),
+          tag: new Uint8Array(16),
+          out: new Uint8Array(f.plaintext.length),
+        }));
         const dartRun = (collect) => {
-          for (const idx of FRAMES) {
-            const f = frameAt(idx);
-            const ct = new Uint8Array(f.plaintext.length);
-            const tag = new Uint8Array(16);
-            const out = new Uint8Array(f.plaintext.length);
+          for (const { f, ct, tag, out } of frameBufs) {
             dk.seal(
               KEY,
               f.nonce,
@@ -8721,7 +8672,7 @@ export const KERNEL_ADAPTERS = {
               ),
             );
             if (opened < 0) {
-              throw new Error(`crypto ${key} failed to authenticate frame ${idx}`);
+              throw new Error(`crypto ${key} failed to authenticate frame ${f.index}`);
             }
             if (collect) {
               collect(ct);
