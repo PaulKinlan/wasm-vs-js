@@ -36,7 +36,7 @@ export function fnv1aBytes(bytes) {
 
 /**
  * Require every engine in a comparison to produce the same result before any
- * of them is timed.
+ * of them is sampled.
  *
  * A benchmark compares engines only if they compute the same thing, and for a
  * long time several adapters here never checked: they ran the kernel, read
@@ -54,6 +54,9 @@ export function fnv1aBytes(bytes) {
  * the invariant that matters is that the engines agree, and a frozen constant
  * would also have to be revised whenever a fixture legitimately changed.
  * `expected`, when given, additionally pins the agreed value.
+ *
+ * While runWorkload builds the adapter, the check is not run here but queued
+ * for runWorkload, and this returns null (see buildAdapter).
  */
 const agreementRecords = new Map();
 
@@ -62,6 +65,10 @@ export function getLastAgreementRecord(label) {
 }
 
 export function requireEngineAgreement(label, probes, expected) {
+  return runOrDeferAgreement(label, () => verifyEngineAgreement(label, probes, expected));
+}
+
+function verifyEngineAgreement(label, probes, expected) {
   const digests = new Map();
   for (const [key, probe] of Object.entries(probes)) {
     let digest;
@@ -100,6 +107,50 @@ export function requireEngineAgreement(label, probes, expected) {
     perEngine,
   });
   return agreed;
+}
+
+// Set while runWorkload builds an adapter: the workload being built and the
+// queue its agreement checks go to. Null at all other times.
+let deferredAgreements = null;
+let adapterBuilds = Promise.resolve();
+
+function runOrDeferAgreement(label, verifyFn) {
+  const deferred = deferredAgreements;
+  // Only checks of the workload being built are queued; a label is its
+  // workloadId, followed by a kernel name where an adapter has several.
+  // Any other check runs at once.
+  if (
+    deferred !== null &&
+    (label === deferred.workloadId || label.startsWith(`${deferred.workloadId} `))
+  ) {
+    deferred.queue.push({ label, verifyFn });
+    return null;
+  }
+  return verifyFn();
+}
+
+/**
+ * Build an adapter. With `deferred` ({ workloadId, queue }), the agreement
+ * checks of that workload are queued instead of run, and the caller has to
+ * run them. Builds that go through here run one at a time, because the queue
+ * is module state while build() awaits. Code that calls adapter.build()
+ * directly for the same workload during such a build would have its checks
+ * queued too; nothing does.
+ */
+async function buildAdapter(adapter, mods, deferred = null) {
+  const previous = adapterBuilds;
+  let done;
+  adapterBuilds = new Promise((resolve) => {
+    done = resolve;
+  });
+  await previous;
+  deferredAgreements = deferred;
+  try {
+    return await adapter.build(mods);
+  } finally {
+    deferredAgreements = null;
+    done();
+  }
 }
 
 /**
@@ -624,8 +675,8 @@ export const KERNEL_ADAPTERS = {
       // Every engine renders the same 16x16x4spp frame. The adapter used to
       // check only that render() returned 0, so an engine could have drawn a
       // different picture — or none — at whatever speed and still be reported
-      // as a comparison. Agreement is settled once here, before anything is
-      // timed, so the timed callable stays exactly the work under test.
+      // as a comparison. Agreement is checked once per run, outside the timed
+      // callable, so the timed callable stays exactly the work under test.
       const counterNames = [
         "rays",
         "bounces",
@@ -2736,7 +2787,6 @@ export const KERNEL_ADAPTERS = {
         return words;
       }
       const meshInput = fixture();
-      const expectedWords = jsRepair(meshInput);
       const fnvWords = (words, len) => {
         const bytes = new Uint8Array(words.buffer, words.byteOffset, len * 4);
         let h = 0x811c9dc5;
@@ -2745,15 +2795,24 @@ export const KERNEL_ADAPTERS = {
         }
         return h >>> 0;
       };
-      const expectedFnv = fnvWords(expectedWords, expectedWords.length);
-      const verifyWords = (label, actual, len) => {
-        if (len !== expectedWords.length) {
-          throw new Error(`mesh_repair ${label} length mismatch: ${len} !== ${expectedWords.length}`);
+      let expectedWords = null;
+      let expectedFnv = 0;
+      const getExpected = () => {
+        if (!expectedWords) {
+          expectedWords = jsRepair(meshInput);
+          expectedFnv = fnvWords(expectedWords, expectedWords.length);
         }
-        for (let i = 0; i < expectedWords.length; i++) {
-          if (actual[i] !== expectedWords[i]) {
+        return expectedWords;
+      };
+      const verifyWords = (label, actual, len) => {
+        const ref = getExpected();
+        if (len !== ref.length) {
+          throw new Error(`mesh_repair ${label} length mismatch: ${len} !== ${ref.length}`);
+        }
+        for (let i = 0; i < ref.length; i++) {
+          if (actual[i] !== ref[i]) {
             throw new Error(
-              `mesh_repair ${label} word[${i}] mismatch: ${actual[i]} !== ${expectedWords[i]}`,
+              `mesh_repair ${label} word[${i}] mismatch: ${actual[i]} !== ${ref[i]}`,
             );
           }
         }
@@ -2774,11 +2833,13 @@ export const KERNEL_ADAPTERS = {
           mesh_repair: () => {
             const ret = Number(inst.exports.run(meshInput.length));
             if (ret <= 0) throw new Error(`mesh_repair ${key} run failed (${ret})`);
-            return ret === expectedWords.byteLength ? ret / 4 : ret;
+            return ret;
           },
         };
         probes[key] = () => {
-          const wordCount = callables[key].mesh_repair();
+          const ret = callables[key].mesh_repair();
+          const ref = getExpected();
+          const wordCount = ret === ref.byteLength ? ret / 4 : ret;
           const outPtr = Number(inst.exports.output_ptr());
           const outWords = new Int32Array(mem.buffer, outPtr, wordCount);
           return verifyWords(key, outWords, wordCount);
@@ -2810,7 +2871,7 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const outWords = new Int32Array(Math.max(65536, expectedWords.length));
+        const outWords = new Int32Array(65536);
         callables[key] = {
           mesh_repair: () => {
             const ret = Number(loaded.kernels.meshRepair(meshInput, outWords));
@@ -2823,7 +2884,7 @@ export const KERNEL_ADAPTERS = {
           return verifyWords(key, outWords, ret);
         };
       }
-      requireEngineAgreement("cad.mesh-repair.v1", probes, expectedFnv);
+      requireEngineAgreement("cad.mesh-repair.v1", probes);
       return callables;
     },
   },
@@ -4869,7 +4930,6 @@ export const KERNEL_ADAPTERS = {
       const keyOf = (r) =>
         `${r.stateDigest}:${r.checkpointDigest}:${r.pairTests}:${r.collisions}:` +
         `${r.animationUpdates}:${r.controlMutations}:${r.stateMutations}`;
-      const expected = keyOf(runEcs());
 
       const callables = {};
       const probes = {};
@@ -4941,21 +5001,24 @@ export const KERNEL_ADAPTERS = {
       }
       // One-time bit-identity guard: every engine must produce the oracle key
       // or the run fails loudly (no silent exclusion / fabricated equivalence).
-      const perEngine = new Map();
-      for (const [key, probe] of Object.entries(probes)) {
-        const got = probe();
-        if (got !== expected) {
-          throw new Error(
-            `ecs_frame_update ${key} digest mismatch: got=${got} expected=${expected}`,
-          );
+      runOrDeferAgreement("game.ecs-frame-update.v1", () => {
+        const expected = keyOf(runEcs());
+        const perEngine = new Map();
+        for (const [key, probe] of Object.entries(probes)) {
+          const got = probe();
+          if (got !== expected) {
+            throw new Error(
+              `ecs_frame_update ${key} digest mismatch: got=${got} expected=${expected}`,
+            );
+          }
+          perEngine.set(key, got);
         }
-        perEngine.set(key, got);
-      }
-      agreementRecords.set("game.ecs-frame-update.v1", {
-        agreed: null,
-        agreedHex: expected,
-        engineCount: perEngine.size,
-        perEngine,
+        agreementRecords.set("game.ecs-frame-update.v1", {
+          agreed: null,
+          agreedHex: expected,
+          engineCount: perEngine.size,
+          perEngine,
+        });
       });
       return callables;
     },
@@ -7549,7 +7612,7 @@ export const KERNEL_ADAPTERS = {
       const outOff = (M * K + K * N + M * N) * 4;
       const callables = {};
       // Each engine's probe runs the kernel once and digests the product, so
-      // agreement is settled before anything is timed.
+      // agreement is checked once per run, outside the timed callable.
       const probes = {};
       // The hand-written module accumulates into C in place — acc starts at
       // C0[i][j] and the result is stored back there — rather than writing to a
@@ -7869,7 +7932,6 @@ export const KERNEL_ADAPTERS = {
         }
         return out;
       }
-      const expected = jsSha256(fixture);
       const hexBytes = (b) => [...b].map((v) => v.toString(16).padStart(2, "0")).join("");
       // Linear engines: input base is probed above each module's statics (rustc
       // places the digest/state near the top of its default 17-page memory, so a
@@ -7944,22 +8006,24 @@ export const KERNEL_ADAPTERS = {
       }
       // One-time bit-identity guard: every engine must produce the oracle digest
       // or the run fails loudly (no silent exclusion / fabricated equivalence).
-      const expectedHex = hexBytes(expected);
-      const perEngine = new Map();
-      for (const [key, probe] of Object.entries(probes)) {
-        const got = probe();
-        if (got !== expectedHex) {
-          throw new Error(
-            `sha256 ${key} digest mismatch: got=${got} expected=${expectedHex}`,
-          );
+      runOrDeferAgreement("crypto.file-integrity.v1", () => {
+        const expectedHex = hexBytes(jsSha256(fixture));
+        const perEngine = new Map();
+        for (const [key, probe] of Object.entries(probes)) {
+          const got = probe();
+          if (got !== expectedHex) {
+            throw new Error(
+              `sha256 ${key} digest mismatch: got=${got} expected=${expectedHex}`,
+            );
+          }
+          perEngine.set(key, `sha256:${got}`);
         }
-        perEngine.set(key, `sha256:${got}`);
-      }
-      agreementRecords.set("crypto.file-integrity.v1", {
-        agreed: null,
-        agreedHex: `sha256:${expectedHex}`,
-        engineCount: perEngine.size,
-        perEngine,
+        agreementRecords.set("crypto.file-integrity.v1", {
+          agreed: null,
+          agreedHex: `sha256:${expectedHex}`,
+          engineCount: perEngine.size,
+          perEngine,
+        });
       });
       return callables;
     },
@@ -9391,19 +9455,17 @@ export const KERNEL_ADAPTERS = {
         await scanJSAutomata(jsFixture);
       };
       const callables = { js: { regex_scan: jsCallable } };
-      const jsDigest = digestJsRegex("JS", await scanJSAutomata(jsFixture));
-      const probes = { js: () => jsDigest };
+      const probes = {};
+      let scanJSAutomataOpt = null;
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
-        const { scanJSAutomataOpt } = await import(
+        ({ scanJSAutomataOpt } = await import(
           "/benchmarks/multilang-wasm/regex-automata-duel/regex_scan_opt.js"
-        );
+        ));
         callables["js-opt"] = {
           regex_scan: async () => {
             await scanJSAutomataOpt(jsFixture);
           },
         };
-        const jsOptDigest = digestJsRegex("js-opt", await scanJSAutomataOpt(jsFixture));
-        probes["js-opt"] = () => jsOptDigest;
       }
       for (const key of Object.keys(mods.engines).filter((k) => mods.engines[k]?.cfg?.kind === "linear")) {
         const inst = mods.engines[key].instances.regex_scan.instance;
@@ -9474,7 +9536,15 @@ export const KERNEL_ADAPTERS = {
           return dartOut[7] >>> 0;
         };
       }
-      requireEngineAgreement("regex-automata-duel-demo", probes, ORACLE.tupleFnv1a);
+      await runOrDeferAgreement("regex-automata-duel-demo", async () => {
+        const jsDigest = digestJsRegex("JS", await scanJSAutomata(jsFixture));
+        probes.js = () => jsDigest;
+        if (scanJSAutomataOpt) {
+          const jsOptDigest = digestJsRegex("js-opt", await scanJSAutomataOpt(jsFixture));
+          probes["js-opt"] = () => jsOptDigest;
+        }
+        return verifyEngineAgreement("regex-automata-duel-demo", probes, ORACLE.tupleFnv1a);
+      });
       return callables;
     },
   },
@@ -10615,14 +10685,20 @@ const WARMUP_TIER_MAX_CALL_MS = 10;
 
 const yieldToPaint = () => new Promise((r) => setTimeout(r, 0));
 
-async function benchmarkOne(fn, iterations, onIter = null) {
+async function measureCold(fn) {
   // 1st run (cold): the first invocation on the freshly-instantiated engine,
-  // matching the primary runner's cold-start column.
-  let t0 = performance.now();
+  // matching the primary runner's cold-start column. runWorkload takes it
+  // before the agreement probes run the engine.
+  const t0 = performance.now();
   const firstMaybe = fn();
   const isAsync = Boolean(firstMaybe && typeof firstMaybe.then === "function");
   const firstOutput = isAsync ? await firstMaybe : firstMaybe;
   const coldMs = performance.now() - t0;
+  return { isAsync, firstOutput, coldMs };
+}
+
+async function benchmarkOne(fn, cold, iterations, onIter = null) {
+  const { isAsync, firstOutput, coldMs } = cold;
 
   const warmupStart = performance.now();
   let warmupRuns = 0;
@@ -10659,7 +10735,7 @@ async function benchmarkOne(fn, iterations, onIter = null) {
 
   const samples = [];
   for (let i = 0; i < iterations; i++) {
-    t0 = performance.now();
+    const t0 = performance.now();
     if (isAsync) {
       await runOnce(fn);
     } else if (batchReps === 1) {
@@ -10830,10 +10906,42 @@ export async function runWorkload(
   if (!adapter || !adapter.kernels.includes(kernel)) {
     throw new Error(`no adapter for ${manifest.workloadId}/${kernel}`);
   }
-  const callables = await adapter.build(mods);
+  const pendingAgreements = [];
+  const callables = await buildAdapter(adapter, mods, {
+    workloadId: manifest.workloadId,
+    queue: pendingAgreements,
+  });
   const runnableEngines = manifest.engines.filter((engine) =>
     (!engineFilter || engine.key === engineFilter) && Boolean(callables[engine.key]?.[kernel])
   );
+
+  // Phase 1: time each engine's first call, before the agreement probes run
+  // the engines. These status lines carry no "(i/n)": the playground reads
+  // its progress from that, and it belongs to the per-engine loop below.
+  const colds = [];
+  for (const engine of runnableEngines) {
+    if (shouldCancel()) throw new Error("cancelled");
+    onProgress(`${engine.label}: first call of ${kernel}…`);
+    await yieldToPaint();
+    colds.push(await measureCold(callables[engine.key][kernel]));
+  }
+
+  // Agreement gate: the engines must agree before anything is warmed up or
+  // sampled. An adapter with several kernels queues one check per kernel; the
+  // checks of the other kernels are left out here, because they would run
+  // those kernels before their own first call has been timed.
+  const otherKernels = new Set(
+    adapter.kernels.filter((k) => k !== kernel).map((k) => `${manifest.workloadId} ${k}`),
+  );
+  for (const item of pendingAgreements) {
+    if (otherKernels.has(item.label)) continue;
+    if (shouldCancel()) throw new Error("cancelled");
+    onProgress(`Checking that the engines agree (${item.label})…`);
+    await yieldToPaint();
+    await item.verifyFn();
+  }
+
+  // Phase 2: warm-up and samples, one engine at a time.
   const results = [];
   for (let idx = 0; idx < runnableEngines.length; idx++) {
     if (shouldCancel()) throw new Error("cancelled");
@@ -10843,7 +10951,7 @@ export async function runWorkload(
     const enginePrefix = `${trackTag} (${idx + 1}/${runnableEngines.length}) · ${engine.label}`;
     onProgress(`${enginePrefix}: ${kernel}…`);
     await yieldToPaint();
-    const stats = await benchmarkOne(fn, iterations, (doneIter, totalIter) => {
+    const stats = await benchmarkOne(fn, colds[idx], iterations, (doneIter, totalIter) => {
       onProgress(`${enginePrefix}: iter ${doneIter}/${totalIter}…`);
     });
     const resolvedSource = resolveEngineSource(manifest, engine, kernel);
@@ -10988,7 +11096,7 @@ export async function runAutoResearch(manifestOrPath, {
     throw new Error(`No kernel adapter available for ${manifest.workloadId}`);
   }
   const primaryKernel = manifest.kernels?.[0] ?? adapter.kernels[0];
-  const callables = await adapter.build(mods);
+  const callables = await buildAdapter(adapter, mods);
 
   const results = {
     workloadId: manifest.workloadId,
@@ -11044,7 +11152,7 @@ export async function runAutoResearch(manifestOrPath, {
               },
             },
           };
-          const simdCallables = await adapter.build(isolatedMods);
+          const simdCallables = await buildAdapter(adapter, isolatedMods);
           optFn = simdCallables[simdArt.engineKey]?.[primaryKernel] ?? null;
           optLabel =
             `${simdArt.lang.toUpperCase()} -O3 -msimd128 (${simdArt.v128InstructionCount} v128 ops)`;
@@ -11787,7 +11895,7 @@ function renderTables(
     ? `
     <div class="execution-context-badge" data-output-consistency="verified">
       <p class="notice">
-        <strong>Output consistency verified before timing:</strong> all ${g2Results.length} Track A engine${
+        <strong>Output consistency verified before warm-up and sampling:</strong> all ${g2Results.length} Track A engine${
       g2Results.length === 1 ? "" : "s"
     } produced identical output (<code>${esc(trackADigests[0])}</code>)${
       reassociatedCount > 0
@@ -11942,7 +12050,7 @@ export async function runKernelOnce(manifestPath, kernel, engineKey) {
   if (!adapter || !adapter.kernels.includes(kernel)) {
     throw new Error(`no adapter for ${manifest.workloadId}/${kernel}`);
   }
-  const callables = await adapter.build(mods);
+  const callables = await buildAdapter(adapter, mods);
   const fn = callables[engineKey]?.[kernel];
   if (!fn) throw new Error(`engine ${engineKey} unavailable for ${kernel}`);
   const t0 = performance.now();
