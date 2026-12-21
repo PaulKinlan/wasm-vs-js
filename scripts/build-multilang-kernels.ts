@@ -384,19 +384,37 @@ export function commandFor(build: EngineBuild, outDir: string): [string, string[
         out,
       ]];
     case "dart":
-      // dart2wasm defaults to -O1. The optimization-level variants are the same
-      // source at a different level, so a recipe without the flag rebuilds the
-      // baseline and is recorded as failing to reproduce a variant it was never
-      // the recipe for.
+      // Track A is built at -O2, the level the committed Track A artifacts
+      // were built at; dart2wasm's own default is -O1. The optimization-level
+      // variants are the same source at the level their manifest row names.
       return ["dart", [
         "compile",
         "wasm",
-        ...(build.optimizationLevel ? [`-O${build.optimizationLevel}`] : []),
+        `-O${build.optimizationLevel ?? "2"}`,
         "--no-source-maps",
         src,
         "-o",
         out,
       ]];
+    case "go": {
+      // GOOS=js with Go's bundled runtime and garbage collector. The source
+      // path ends up in the binary, so the build runs in the source directory
+      // (-C) and names the file relative to it; -trimpath removes the rest.
+      const slash = build.source.lastIndexOf("/");
+      return ["env", [
+        "GOOS=js",
+        "GOARCH=wasm",
+        "go",
+        "build",
+        "-C",
+        `${ROOT}${build.source.slice(0, slash)}`,
+        "-trimpath",
+        "-ldflags=-s -w",
+        "-o",
+        out,
+        `./${build.source.slice(slash + 1)}`,
+      ]];
+    }
     default:
       return null;
   }
@@ -505,8 +523,13 @@ if (import.meta.main) {
             artifactSha256: await sha256Hex(committed),
             artifactBytes: committed.byteLength,
             reproducesCommittedBytes: false,
-            command: [cmd, ...args.map((a) => a.replace(ROOT, "").replace(buildDir, "<out>"))]
-              .join(" "),
+            command: [
+              cmd,
+              ...args.map((a) => {
+                const rel = a.replace(ROOT, "").replace(buildDir, "<out>");
+                return /\s/.test(rel) ? JSON.stringify(rel) : rel;
+              }),
+            ].join(" "),
           },
         });
       }
@@ -547,8 +570,13 @@ if (import.meta.main) {
         reproducesCommittedBytes: outcome === "identical",
         // Recorded relative to the repository root so the recipe is readable
         // and re-runnable without the absolute paths of whoever built it.
-        command: [cmd, ...args.map((a) => a.replace(ROOT, "").replace(buildDir, "<out>"))]
-          .join(" "),
+        command: [
+          cmd,
+          ...args.map((a) => {
+            const rel = a.replace(ROOT, "").replace(buildDir, "<out>");
+            return /\s/.test(rel) ? JSON.stringify(rel) : rel;
+          }),
+        ].join(" "),
       },
     });
   }
@@ -590,6 +618,7 @@ if (import.meta.main) {
       clang: pin.distributions.llvm?.expectedVersionString ?? "unrecorded",
       rustc: pin.distributions.rust?.expectedVersionString ?? "unrecorded",
       dart: pin.distributions.dart?.expectedVersionString ?? "unrecorded",
+      go: pin.distributions.go?.expectedVersionString ?? "unrecorded",
       source: "toolchain-pin.json",
     };
 
@@ -622,7 +651,11 @@ if (import.meta.main) {
     for (const record of records) {
       const key = `${record.workload}/${record.engine}`;
       const existing = merged.get(key);
-      const reproductions = [...(existing?.reproductions ?? [])];
+      // Prior observations belong to the source they were compiled from. If the
+      // source changed, drop old-source observations rather than carrying them
+      // forward and flipping them to "differs" against the new artifact.
+      const sameSource = existing !== undefined && existing.sourceSha256 === record.record.sourceSha256;
+      const reproductions = sameSource ? [...existing.reproductions] : [];
       const at = reproductions.findIndex((r) => r.toolchain === fingerprint.id);
       const recipeSha256 = await sha256Hex(new TextEncoder().encode(record.record.command));
       // firstObserved carries over only while the recipe is the same one. A
@@ -650,17 +683,35 @@ if (import.meta.main) {
     // compiled belongs in that machine's observation.
     for (const [, entry] of merged) {
       try {
-        entry.artifactSha256 = await sha256Hex(
-          await Deno.readFile(`${ARTIFACT_DIR}/${entry.artifact}`),
-        );
+        const bytes = await Deno.readFile(`${ARTIFACT_DIR}/${entry.artifact}`);
+        entry.artifactSha256 = await sha256Hex(bytes);
+        entry.artifactBytes = bytes.byteLength;
       } catch {
         // No committed artifact: the recorded hash is the only one there is.
+      }
+      // The committed bytes can be replaced after an observation was recorded.
+      // What that machine built does not change; whether it matches the
+      // committed bytes does, so the verdict is taken from the two hashes.
+      for (const r of entry.reproductions) {
+        if (r.artifactSha256 !== undefined && (r.result === "identical" || r.result === "differs")) {
+          r.result = r.artifactSha256 === entry.artifactSha256 ? "identical" : "differs";
+        }
       }
       entry.reproducesCommittedBytes = entry.reproductions.some((r) => r.result === "identical");
     }
 
     const kernels = [...merged.values()].sort((a, b) => a.artifact.localeCompare(b.artifact));
     const reproducedCount = kernels.filter((k) => k.reproducesCommittedBytes).length;
+
+    const observedToolchains = new Set<string>();
+    for (const k of kernels) {
+      for (const r of k.reproductions) observedToolchains.add(r.toolchain);
+    }
+    for (const id of Object.keys(toolchains)) {
+      if (id !== fingerprint.id && !observedToolchains.has(id)) {
+        delete toolchains[id];
+      }
+    }
 
     const byToolchain: Record<string, Record<string, number>> = {};
     for (const id of Object.keys(toolchains)) {

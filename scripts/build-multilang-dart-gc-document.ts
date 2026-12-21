@@ -90,10 +90,11 @@ interface DartKernels {
   ): number;
 }
 
-console.log(`Compiling ${outBase} with dart compile wasm (default -O1)...`);
+console.log(`Compiling ${outBase} with dart compile wasm -O2...`);
 await run("dart", [
   "compile",
   "wasm",
+  "-O2",
   "--no-source-maps",
   source,
   "-o",

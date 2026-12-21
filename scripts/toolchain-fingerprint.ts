@@ -146,6 +146,7 @@ export async function fingerprintToolchain(
   );
   tools.rustc = await rustcIdentity(env);
   tools.dart = await simpleIdentity("dart", ["--version"], env, "the Dart SDK is not on PATH");
+  tools.go = await simpleIdentity("go", ["version"], env, "go is not on PATH");
   tools.node = await simpleIdentity("node", ["--version"], env, "node is not on PATH");
   tools.asc = options.probeAsc
     ? await simpleIdentity(
@@ -158,13 +159,15 @@ export async function fingerprintToolchain(
 
   host.denoVersion = Deno.version.deno;
   try {
-    host.osRelease = Deno.osRelease();
+    // Strip distro/internal kernel suffixes (e.g. "-generic") so the
+    // committed ledger does not leak workstation-specific identifiers.
+    host.osRelease = Deno.osRelease().split("-")[0];
   } catch {
     host.osRelease = UNAVAILABLE;
   }
-  for (const binary of ["clang", "rustc", "dart", "wasm-ld"]) {
+  for (const binary of ["clang", "rustc", "dart", "go", "wasm-ld"]) {
     const which = await run(Deno.build.os === "windows" ? "where" : "which", [binary], env);
-    host[`${binary}.path`] = which === null ? UNAVAILABLE : which.split("\n")[0].trim();
+    host[`${binary}.path`] = which === null ? UNAVAILABLE : "on-path";
   }
 
   const identity = {

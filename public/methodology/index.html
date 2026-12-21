@@ -167,9 +167,10 @@
             (<code>GOOS=js GOARCH=wasm</code>, shipping Go's runtime and mark-and-sweep GC inside
             linear memory) and AssemblyScript GC (<code>asc -O3 --runtime incremental</code> on
             allocation-heavy object graphs); and
-            <strong>Pure WasmGC (browser-managed GC)</strong> in Dart
-            (<code>dart compile wasm -O2</code>, declaring zero linear memory and allocating native
-            WasmGC structs and arrays directly on the browser's GC heap). Every binary is audited at
+            <strong>WasmGC (browser-managed GC)</strong> in Dart
+            (<code>dart compile wasm -O2</code>, allocating native WasmGC structs and arrays
+            directly on the browser's GC heap; some Dart modules also declare one fixed 64 KiB
+            linear memory for typed-array interop with JavaScript). Every binary is audited at
             the Wasm section and opcode level on <a href="/coverage/">Coverage</a>.
           </li>
           <li>

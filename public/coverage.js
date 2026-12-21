@@ -129,7 +129,7 @@ async function main() {
           summaryCard(
             "Dart linear memory",
             `${dartLinear}/${dartTotal}`,
-            `Every Dart module uses pure WasmGC (${dartGc}/${dartTotal} emit WasmGC struct/array types and 0xfb GC ops; zero bundled GC).`,
+            `Every Dart module allocates on the WasmGC heap (${dartGc}/${dartTotal} emit WasmGC struct/array types and 0xfb GC ops; zero bundled GC). ${dartLinear} also declare a fixed one-page linear memory for typed-array interop.`,
           ),
           summaryCard(
             "Go (bundled GC)",
@@ -168,12 +168,13 @@ async function main() {
           },
           {
             arch: "Pure WasmGC (browser GC)",
-            engines: "Dart (dart2wasm -O2 / -O4, 0 linear memory)",
+            engines: "Dart (dart2wasm -O2 / -O4) modules that declare no linear memory",
             g: m.wasmGcHost,
           },
           {
             arch: "WasmGC + interop linear memory",
-            engines: "Kotlin/WasmGC (text.gc-document-edit)",
+            engines:
+              "Kotlin/WasmGC (text.gc-document-edit); Dart modules with a one-page interop memory",
             g: m.wasmGcHybrid,
           },
         ];
