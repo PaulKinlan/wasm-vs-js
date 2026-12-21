@@ -1243,9 +1243,7 @@ async function renderReportedComparison(flowEl, manifestPath) {
       <td class="mlr-th">${srcLink ? `<div>${srcLink}</div>` : ""}<div><small><code>${
         v.toolchain ?? "—"
       }</code></small></div></td>
-      <td class="mlr-th">${
-        typeof v.warmExecutionMs === "number" ? v.warmExecutionMs.toFixed(2) + " ms" : "—"
-      }</td>
+      <td class="mlr-th">${fmtMs(v.warmExecutionMs)}</td>
       <td class="mlr-th">${
         v.binarySizeBytes > 0 ? v.binarySizeBytes.toLocaleString() + " B" : "—"
       }</td>

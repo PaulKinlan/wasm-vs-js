@@ -12,36 +12,11 @@
 // (dart compile wasm / dart2wasm). The Kotlin row measures the prebuilt
 // text-gc-document-edit module; no Kotlin source is built here.
 //
-// Every number below is measured in this process — no synthesized values.
+// Every number below is measured when this script runs — no synthesized
+// values. Warm timings are measured by the page's runner (section 3).
 
 const rootDir = new URL("../", import.meta.url).pathname.replace(/\/$/, "");
-import {
-  choleskyJS,
-  gemmJS,
-  jacobi2dJS,
-  makeCholeskyFixture,
-  makeGemmFixture,
-  makeGridFixture,
-} from "../benchmarks/base/numeric-polybench-panel/workload.js";
-import {
-  firDirectConvolutionInto,
-  generateSignal as genFirSignal,
-  generateTaps as genFirTaps,
-} from "../benchmarks/audio-fir/workload.ts";
-import {
-  FRAME_SIZE,
-  generateSignal as genStftSignal,
-  hannWindow,
-  HOP_SIZE,
-  stft as stftOracle,
-  stftInto,
-} from "../benchmarks/audio-stft/workload.ts";
-import { generateTwiddleTable } from "../benchmarks/audio-fft/workload.ts";
-import { ControlledSha256 } from "../benchmarks/base/crypto-file-integrity/sha256.js";
-import {
-  FIXTURE_SEED as CRYPTO_FIXTURE_SEED,
-  generateFixture as genCryptoFixture,
-} from "../benchmarks/base/crypto-file-integrity/workload.js";
+import { type KernelMeasurement, measureKernel } from "./measure-multilang-headless.ts";
 const artifactsDir = `${rootDir}/public/artifacts/multilang-wasm-benchmark`;
 const dataDir = `${rootDir}/public/data`;
 const benchmarksDir = `${rootDir}/public/benchmarks`;
@@ -797,889 +772,88 @@ function countImports(bytes: Uint8Array): number {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Benchmark helpers
+// 3. Warm timings
 // ---------------------------------------------------------------------------
+//
+// Every warm timing in the report is measured by the page's runner
+// (public/multilang-runner.js, through scripts/measure-multilang-headless.ts),
+// not by a loop in this script. The runner's adapter for a workload builds the
+// fixture once, writes read-only input into each engine once, reuses output
+// buffers, warms every engine up by the same rule, and checks that the engines
+// produce the same output before any of them is timed. This script used to
+// repeat that per engine and per workload, and had drifted: some rows built
+// their fixture inside the timed call and others did not.
+//
+// warmExecutionMs is the median of REPORT_SAMPLES samples of one warm call,
+// the statistic the page shows. A call too short to time alone is timed in a
+// batch, and the sample is the batch's mean per call. The median is used, not
+// the sum of the samples, so that one slow sample does not move the row.
+const REPORT_SAMPLES = 30;
 
-// Sum JS baseline (f64-safe; u32 values so exact)
-function jsSumU32(arr: Uint32Array): number {
-  let s = 0;
-  for (let i = 0; i < arr.length; i++) {
-    s += arr[i];
-  }
-  return s;
-}
-
-// FFT JS baseline (Math.sin/cos, f64 — mirrors the Dart kernel)
-function jsFftButterfly(real: Float32Array, imag: Float32Array, len: number): void {
-  for (let step = 1; step < len; step <<= 1) {
-    const angle = -3.14159265358979323846 / step;
-    const w_real = Math.cos(angle);
-    const w_imag = Math.sin(angle);
-    for (let i = 0; i < len; i += step << 1) {
-      let cur_w_real = 1.0;
-      let cur_w_imag = 0.0;
-      for (let j = 0; j < step; j++) {
-        const u = i + j;
-        const v = i + j + step;
-        const tr = real[v] * cur_w_real - imag[v] * cur_w_imag;
-        const ti = real[v] * cur_w_imag + imag[v] * cur_w_real;
-        real[v] = real[u] - tr;
-        imag[v] = imag[u] - ti;
-        real[u] += tr;
-        imag[u] += ti;
-        const next_w_real = cur_w_real * w_real - cur_w_imag * w_imag;
-        const next_w_imag = cur_w_real * w_imag + cur_w_imag * w_real;
-        cur_w_real = next_w_real;
-        cur_w_imag = next_w_imag;
-      }
+// `binaries` names the engines to time and, per engine, the module whose size
+// the report lists for it (null for JavaScript).
+async function measureWarm(
+  manifest: string,
+  kernel: string,
+  binaries: Record<string, Uint8Array | null>,
+): Promise<KernelMeasurement> {
+  console.log(`Measuring ${manifest} ${kernel} with the page runner...`);
+  const measured = await measureKernel({
+    manifest,
+    kernel,
+    engines: Object.keys(binaries),
+    samples: REPORT_SAMPLES,
+  });
+  for (const [key, bytes] of Object.entries(binaries)) {
+    const timed = measured.engines[key].wasmBytes;
+    const listed = bytes?.byteLength ?? 0;
+    if (timed !== listed) {
+      throw new Error(
+        `${manifest} ${key}: the runner timed a ${timed}-byte module, the report lists ${listed} bytes`,
+      );
     }
   }
+  return measured;
 }
 
-// FFT f32-polynomial reference (mirrors C/C++/Rust/AS/WAT arithmetic)
-function jsFftButterflyPoly(real: Float32Array, imag: Float32Array, len: number): void {
-  function sinf_custom(x: number): number {
-    while (x > 3.14159265358979323846) x -= 2.0 * 3.14159265358979323846;
-    while (x < -3.14159265358979323846) x += 2.0 * 3.14159265358979323846;
-    const x2 = x * x;
-    const x3 = x * x2;
-    const x5 = x3 * x2;
-    const x7 = x5 * x2;
-    return x - (x3 / 6.0) + (x5 / 120.0) - (x7 / 5040.0);
-  }
-  function cosf_custom(x: number): number {
-    return sinf_custom(x + 1.57079632679489661923);
-  }
-  for (let step = 1; step < len; step <<= 1) {
-    const angle = -3.14159265358979323846 / step;
-    const w_real = cosf_custom(angle);
-    const w_imag = sinf_custom(angle);
-    for (let i = 0; i < len; i += step << 1) {
-      let cur_w_real = 1.0;
-      let cur_w_imag = 0.0;
-      for (let j = 0; j < step; j++) {
-        const u = i + j;
-        const v = i + j + step;
-        const tr = real[v] * cur_w_real - imag[v] * cur_w_imag;
-        const ti = real[v] * cur_w_imag + imag[v] * cur_w_real;
-        real[v] = real[u] - tr;
-        imag[v] = imag[u] - ti;
-        real[u] += tr;
-        imag[u] += ti;
-        const next_w_real = cur_w_real * w_real - cur_w_imag * w_imag;
-        const next_w_imag = cur_w_real * w_imag + cur_w_imag * w_real;
-        cur_w_real = next_w_real;
-        cur_w_imag = next_w_imag;
-      }
-    }
-  }
-}
-
-// Instantiate linear-memory modules. AssemblyScript emits an env.abort import
-// for its bounds checks; a correct kernel never calls it, but the module will
-// not instantiate without it. The page runner passes the same benign stub.
-async function instantiateLinear(bytes: Uint8Array): Promise<WebAssembly.Instance> {
-  const mod = new WebAssembly.Module(bytes as Uint8Array<ArrayBuffer>);
-  return await WebAssembly.instantiate(mod, { env: { abort: () => {} } });
-}
-
-const [sumCMod, sumCppMod, sumAscMod, sumRsMod, sumWatMod] = await Promise.all([
-  instantiateLinear(sumBytes.c),
-  instantiateLinear(sumBytes.cpp),
-  instantiateLinear(sumBytes.asc),
-  instantiateLinear(sumBytes.rs),
-  instantiateLinear(sumBytes.wat),
-]);
-const [fftCMod, fftCppMod, fftAscMod, fftRsMod] = await Promise.all([
-  instantiateLinear(fftBytes.c),
-  instantiateLinear(fftBytes.cpp),
-  instantiateLinear(fftBytes.asc),
-  instantiateLinear(fftBytes.rs),
-]);
-
-// Dart WasmGC instance (uses the dart2wasm-generated glue)
-async function instantiateDart(): Promise<{
-  sum: (arr: Uint32Array) => number;
-  fft: (real: Float32Array, imag: Float32Array, len: number) => void;
-}> {
-  const glue = await import(`file://${artifactsDir}/fft_dart.mjs`);
-  const app = await glue.compile(dartWasmBytes);
-  const inst = await app.instantiate({});
-  inst.invokeMain();
-  const kernels = (globalThis as Record<string, unknown>).dartKernels as {
-    sum_u32: (arr: Uint32Array) => number;
-    fft_butterfly: (real: Float32Array, imag: Float32Array, len: number) => void;
-  };
-  if (!kernels || typeof kernels.sum_u32 !== "function") {
-    throw new Error("dartKernels not published by Dart main()");
-  }
-  return { sum: kernels.sum_u32, fft: kernels.fft_butterfly };
-}
-
-const dart = await instantiateDart();
-
-// ---------------------------------------------------------------------------
-// 3b. ml-gemm GEMM benchmark (reduced fixed shape: one 128x128x128 product)
-// ---------------------------------------------------------------------------
-const GEMM_M = 128, GEMM_N = 128, GEMM_K = 128;
-const GEMM_ITERATIONS = 200;
-
-function makeGemmInputs() {
-  const a = new Float32Array(GEMM_M * GEMM_K);
-  const b = new Float32Array(GEMM_K * GEMM_N);
-  const c0 = new Float32Array(GEMM_M * GEMM_N);
-  let st = 0x91e10da5;
-  const next = () => {
-    st = (st * 1664525 + 1013904223) >>> 0;
-    return Math.fround((st / 4294967296) * 2 - 1);
-  };
-  for (let i = 0; i < a.length; i++) a[i] = next();
-  for (let i = 0; i < b.length; i++) b[i] = next();
-  for (let i = 0; i < c0.length; i++) c0[i] = next();
-  return { a, b, c0 };
-}
-
-function jsGemmF32(a: Float32Array, b: Float32Array, c0: Float32Array, out: Float32Array): void {
-  for (let i = 0; i < GEMM_M; i++) {
-    for (let j = 0; j < GEMM_N; j++) {
-      let acc = c0[i * GEMM_N + j];
-      for (let t = 0; t < GEMM_K; t++) {
-        acc = Math.fround(acc + Math.fround(a[i * GEMM_K + t] * b[t * GEMM_N + j]));
-      }
-      out[i * GEMM_N + j] = acc + 0;
-    }
-  }
-}
-
-const gemmLinear = ["c", "cpp", "rs", "asc"] as const;
-const gemmMods: Record<string, WebAssembly.Instance> = {};
-for (const key of gemmLinear) {
-  gemmMods[key] = await instantiateLinear(await Deno.readFile(`${artifactsDir}/gemm_${key}.wasm`));
-}
-
-function gemmLinearFn(key: string): () => void {
-  const inst = gemmMods[key];
-  const mem = inst.exports.memory as WebAssembly.Memory;
-  const aOff = 0;
-  const bOff = GEMM_M * GEMM_K * 4;
-  const c0Off = (GEMM_M * GEMM_K + GEMM_K * GEMM_N) * 4;
-  const outOff = (GEMM_M * GEMM_K + GEMM_K * GEMM_N + GEMM_M * GEMM_N) * 4;
-  return () => {
-    const { a, b, c0 } = makeGemmInputs();
-    new Float32Array(mem.buffer, aOff, GEMM_M * GEMM_K).set(a);
-    new Float32Array(mem.buffer, bOff, GEMM_K * GEMM_N).set(b);
-    new Float32Array(mem.buffer, c0Off, GEMM_M * GEMM_N).set(c0);
-    (inst.exports.gemm as (
-      a: number,
-      b: number,
-      c0: number,
-      o: number,
-      m: number,
-      n: number,
-      k: number,
-    ) => void)(
-      aOff,
-      bOff,
-      c0Off,
-      outOff,
-      GEMM_M,
-      GEMM_N,
-      GEMM_K,
-    );
-  };
-}
-
-async function instantiateDartGlue<T extends Record<string, unknown>>(
-  glueFile: string,
-  wasmFile: string,
-): Promise<{ kernels: T }> {
-  const glue = await import(`file://${artifactsDir}/${glueFile}`);
-  const app = await glue.compile(await Deno.readFile(`${artifactsDir}/${wasmFile}`));
-  const inst = await app.instantiate({});
-  inst.invokeMain();
-  const kernels = (globalThis as Record<string, unknown>).dartKernels as T;
-  if (!kernels) throw new Error(`dartKernels not published by ${wasmFile} main()`);
-  return { kernels };
-}
-
-// ---------------------------------------------------------------------------
-// 4. Sum-u32 benchmark
-// ---------------------------------------------------------------------------
-const ARRAY_LEN = 1000;
-const testArr = new Uint32Array(ARRAY_LEN);
-for (let i = 0; i < ARRAY_LEN; i++) testArr[i] = (i % 100) + 1;
-
-// Setup linear-memory buffers at offset 1024 (WAT uses offset 0)
-const memViews: Record<string, Uint32Array> = {
-  c: new Uint32Array((sumCMod.exports.memory as WebAssembly.Memory).buffer, 1024, ARRAY_LEN),
-  cpp: new Uint32Array((sumCppMod.exports.memory as WebAssembly.Memory).buffer, 1024, ARRAY_LEN),
-  asc: new Uint32Array((sumAscMod.exports.memory as WebAssembly.Memory).buffer, 1024, ARRAY_LEN),
-  rs: new Uint32Array((sumRsMod.exports.memory as WebAssembly.Memory).buffer, 1024, ARRAY_LEN),
-  wat: new Uint32Array((sumWatMod.exports.memory as WebAssembly.Memory).buffer, 0, ARRAY_LEN),
-};
-for (const view of Object.values(memViews)) view.set(testArr);
-
-const SUM_ITERATIONS = 200_000;
-
-// Warm-up
-const cSumFn = sumCMod.exports.sum_u32 as (p: number, l: number) => number;
-const cppSumFn = sumCppMod.exports.sum_u32 as (p: number, l: number) => number;
-const ascSumFn = sumAscMod.exports.sum_u32 as (p: number, l: number) => number;
-const rsSumFn = sumRsMod.exports.sum_u32 as (p: number, l: number) => number;
-const watSumFn = sumWatMod.exports.sum_u32 as (p: number, l: number) => number;
-for (let i = 0; i < 1000; i++) {
-  jsSumU32(testArr);
-  cSumFn(1024, ARRAY_LEN);
-  cppSumFn(1024, ARRAY_LEN);
-  ascSumFn(1024, ARRAY_LEN);
-  rsSumFn(1024, ARRAY_LEN);
-  watSumFn(0, ARRAY_LEN);
-  dart.sum(testArr);
-}
-
-const sumVariants: Record<string, number> = {};
-let t0 = performance.now();
-for (let i = 0; i < SUM_ITERATIONS; i++) jsSumU32(testArr);
-sumVariants.js = Number((performance.now() - t0).toFixed(2));
-for (
-  const [key, fn] of [
-    ["c", () => cSumFn(1024, ARRAY_LEN)],
-    ["cpp", () => cppSumFn(1024, ARRAY_LEN)],
-    ["asc", () => ascSumFn(1024, ARRAY_LEN)],
-    ["rs", () => rsSumFn(1024, ARRAY_LEN)],
-    ["wat", () => watSumFn(0, ARRAY_LEN)],
-    ["dart", () => dart.sum(testArr)],
-  ] as Array<[string, () => number]>
-) {
-  t0 = performance.now();
-  for (let i = 0; i < SUM_ITERATIONS; i++) fn();
-  sumVariants[key] = Number((performance.now() - t0).toFixed(2));
-}
-
-// ---------------------------------------------------------------------------
-// 5. FFT butterfly benchmark
-// ---------------------------------------------------------------------------
-const FFT_LEN = 512;
-function makeFftInputs(): { real: Float32Array; imag: Float32Array } {
-  const real = new Float32Array(FFT_LEN);
-  const imag = new Float32Array(FFT_LEN);
-  for (let i = 0; i < FFT_LEN; i++) {
-    real[i] = Math.sin(i * 0.1);
-    imag[i] = Math.cos(i * 0.1);
-  }
-  return { real, imag };
-}
-
-const FFT_ITERATIONS = 2_000;
-
-const cFftFn = fftCMod.exports.fft_butterfly as (r: number, i: number, l: number) => void;
-const cppFftFn = fftCppMod.exports.fft_butterfly as (r: number, i: number, l: number) => void;
-const ascFftFn = fftAscMod.exports.fft_butterfly as (r: number, i: number, l: number) => void;
-const rsFftFn = fftRsMod.exports.fft_butterfly as (r: number, i: number, l: number) => void;
-
-// Warm-up
-{
-  const { real, imag } = makeFftInputs();
-  for (let i = 0; i < 100; i++) {
-    jsFftButterfly(real, imag, FFT_LEN);
-    jsFftButterflyPoly(real, imag, FFT_LEN);
-    cFftFn(1024, 1024 + FFT_LEN * 4, FFT_LEN);
-    cppFftFn(1024, 1024 + FFT_LEN * 4, FFT_LEN);
-    ascFftFn(1024, 1024 + FFT_LEN * 4, FFT_LEN);
-    rsFftFn(1024, 1024 + FFT_LEN * 4, FFT_LEN);
-    dart.fft(real, imag, FFT_LEN);
-  }
-}
-
-const fftVariants: Record<string, number> = {};
-t0 = performance.now();
-for (let i = 0; i < FFT_ITERATIONS; i++) {
-  jsFftButterfly(makeFftInputs().real, makeFftInputs().imag, FFT_LEN);
-}
-fftVariants.js = Number((performance.now() - t0).toFixed(2));
-for (
-  const [key, fn] of [
-    ["c", () => cFftFn(1024, 1024 + FFT_LEN * 4, FFT_LEN)],
-    ["cpp", () => cppFftFn(1024, 1024 + FFT_LEN * 4, FFT_LEN)],
-    ["asc", () => ascFftFn(1024, 1024 + FFT_LEN * 4, FFT_LEN)],
-    ["rs", () => rsFftFn(1024, 1024 + FFT_LEN * 4, FFT_LEN)],
-    ["dart", () => dart.fft(makeFftInputs().real, makeFftInputs().imag, FFT_LEN)],
-  ] as Array<[string, () => void]>
-) {
-  t0 = performance.now();
-  for (let i = 0; i < FFT_ITERATIONS; i++) fn();
-  fftVariants[key] = Number((performance.now() - t0).toFixed(2));
-}
-
-// ---------------------------------------------------------------------------
-// 6a. text-diff-patch myers_diff benchmark (reduced shape: 512-line base,
-//     30 interleaved edits)
-// ---------------------------------------------------------------------------
-const MYERS_LEN = 512;
-const MYERS_EDITS = 30;
-const MYERS_ITERATIONS = 60;
-
-function makeMyersInputs() {
-  const base = new Uint32Array(MYERS_LEN);
-  for (let i = 0; i < MYERS_LEN; i++) base[i] = i;
-  let st = 0xd1ff2026;
-  const rnd = () => {
-    st = (st * 1664525 + 1013904223) >>> 0;
-    return st / 4294967296;
-  };
-  const t: number[] = [];
-  for (let i = 0; i < MYERS_LEN; i++) t.push(base[i]);
-  for (let e = 0; e < MYERS_EDITS; e++) {
-    const pos = Math.floor(rnd() * (t.length + 1));
-    if (rnd() < 0.5) t.splice(pos, 0, 0xffff0000 + e);
-    else if (t.length > 0) t.splice(Math.min(pos, t.length - 1), 1);
-  }
-  const target = new Uint32Array(t.length);
-  target.set(t);
-  return { base, target };
-}
-
-// JS oracle (exact mirror of workload.js myersDiff) — shared with the report.
-function jsMyersDiff(
-  base: Uint32Array,
-  target: Uint32Array,
-  outOp: Uint32Array,
-  outX: Uint32Array,
-  outY: Uint32Array,
-): { count: number; editDistance: number; frontierSteps: number } {
-  let prefix = 0;
-  while (prefix < base.length && prefix < target.length && base[prefix] === target[prefix]) {
-    prefix++;
-  }
-  let suffix = 0;
-  while (
-    suffix < base.length - prefix && suffix < target.length - prefix &&
-    base[base.length - 1 - suffix] === target[target.length - 1 - suffix]
-  ) suffix++;
-  const n = base.length - prefix - suffix;
-  const m = target.length - prefix - suffix;
-  const reverse: Array<[number, number, number]> = [];
-  for (let index = 0; index < suffix; index++) {
-    reverse.push([0, base.length - 1 - index, target.length - 1 - index]);
-  }
-  let frontierSteps = 0, editDistance = 0;
-  if (n === 0) {
-    for (let y = m - 1; y >= 0; y--) reverse.push([2, prefix, prefix + y]);
-    editDistance = m;
-  } else if (m === 0) {
-    for (let x = n - 1; x >= 0; x--) reverse.push([1, prefix + x, prefix]);
-    editDistance = n;
-  } else {
-    const max = n + m, offset = max;
-    const v = new Int32Array(2 * max + 1);
-    v[offset + 1] = 0;
-    const trace: Int32Array[] = [];
-    outer: for (let d = 0; d <= max; d++) {
-      for (let k = -d; k <= d; k += 2) {
-        frontierSteps++;
-        let x: number;
-        if (k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1])) x = v[offset + k + 1];
-        else x = v[offset + k - 1] + 1;
-        let y = x - k;
-        while (x < n && y < m && base[prefix + x] === target[prefix + y]) {
-          x++;
-          y++;
-        }
-        v[offset + k] = x;
-        if (x >= n && y >= m) {
-          trace.push(v.slice());
-          editDistance = d;
-          break outer;
-        }
-      }
-      trace.push(v.slice());
-    }
-    let x = n, y = m;
-    for (let d = editDistance; d > 0; d--) {
-      const prior = trace[d - 1];
-      const k = x - y;
-      const down = k === -d || (k !== d && prior[offset + k - 1] < prior[offset + k + 1]);
-      const previousK = down ? k + 1 : k - 1;
-      const previousX = prior[offset + previousK];
-      const previousY = previousX - previousK;
-      while (x > previousX && y > previousY) {
-        x--;
-        y--;
-        reverse.push([0, prefix + x, prefix + y]);
-      }
-      if (down) {
-        y--;
-        reverse.push([2, prefix + x, prefix + y]);
-      } else {
-        x--;
-        reverse.push([1, prefix + x, prefix + y]);
-      }
-    }
-  }
-  for (let index = prefix - 1; index >= 0; index--) reverse.push([0, index, index]);
-  const ops = reverse.reverse();
-  for (let i = 0; i < ops.length; i++) {
-    outOp[i] = ops[i][0];
-    outX[i] = ops[i][1];
-    outY[i] = ops[i][2];
-  }
-  return { count: ops.length, editDistance, frontierSteps };
-}
-
-const myersLinear = ["c", "cpp", "rs"] as const;
-const myersMods: Record<string, WebAssembly.Instance> = {};
-for (const key of myersLinear) {
-  myersMods[key] = await instantiateLinear(
-    await Deno.readFile(`${artifactsDir}/myers_diff_${key}.wasm`),
+function warmMedians(measured: KernelMeasurement): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(measured.engines).map(([key, engine]) => [
+      key,
+      // Four significant digits: a call ranges from microseconds to seconds.
+      Number(engine.medianMs.toPrecision(4)),
+    ]),
   );
 }
-const { kernels: myersDart } = await instantiateDartGlue<{
-  myers_diff: (
-    base: Uint32Array,
-    target: Uint32Array,
-    outOp: Uint32Array,
-    outX: Uint32Array,
-    outY: Uint32Array,
-    scratch: Uint32Array,
-    cap: number,
-    ed: Uint32Array,
-    fs: Uint32Array,
-  ) => number;
-}>("myers_diff_dart.mjs", "myers_diff_dart.wasm");
 
-function myersLinearFn(key: string): () => void {
-  const inst = myersMods[key];
-  const mem = inst.exports.memory as WebAssembly.Memory;
-  return () => {
-    const { base, target } = makeMyersInputs();
-    const max = base.length + target.length;
-    const vstride = 2 * max + 1;
-    const cap = base.length + target.length + 1;
-    const baseOff = 0, targetOff = 4096, scratchOff = 8192;
-    const scratchBytes = vstride * (max + 2) * 4;
-    const opOff = scratchOff + scratchBytes;
-    const xOff = opOff + cap * 4, yOff = xOff + cap * 4;
-    const edOff = yOff + cap * 4, fsOff = edOff + 4;
-    new Uint32Array(mem.buffer, baseOff, base.length).set(base);
-    new Uint32Array(mem.buffer, targetOff, target.length).set(target);
-    (inst.exports.myers_diff as (
-      b: number,
-      bl: number,
-      t: number,
-      tl: number,
-      o: number,
-      x: number,
-      y: number,
-      cap: number,
-      s: number,
-      su: number,
-      ed: number,
-      fs: number,
-    ) => number)(
-      baseOff,
-      base.length,
-      targetOff,
-      target.length,
-      opOff,
-      xOff,
-      yOff,
-      cap,
-      scratchOff,
-      vstride * (max + 2),
-      edOff,
-      fsOff,
-    );
-  };
+function memoryPagesAfterRun(measured: KernelMeasurement, key: string): number {
+  const pages = measured.engines[key].memoryPages;
+  if (pages === null) throw new Error(`${measured.manifest} ${key} exports no memory`);
+  return pages;
 }
 
-const myersVariants: Record<string, number> = {};
-{
-  const cap = MYERS_LEN + MYERS_LEN + 1;
-  const outOp = new Uint32Array(cap), outX = new Uint32Array(cap), outY = new Uint32Array(cap);
-  const jsFn = () => {
-    const { base, target } = makeMyersInputs();
-    jsMyersDiff(base, target, outOp, outX, outY);
-  };
-  for (let i = 0; i < 10; i++) jsFn();
-  t0 = performance.now();
-  for (let i = 0; i < MYERS_ITERATIONS; i++) jsFn();
-  myersVariants.js = Number((performance.now() - t0).toFixed(2));
+// sum-u32: modulo-2^32 sum over 1,000,000 u32 values.
+const sumVariants = warmMedians(
+  await measureWarm("sum-u32", "sum", { ...sumBytes, dart: dartWasmBytes }),
+);
 
-  for (const key of myersLinear) {
-    const fn = myersLinearFn(key);
-    for (let i = 0; i < 10; i++) fn();
-    t0 = performance.now();
-    for (let i = 0; i < MYERS_ITERATIONS; i++) fn();
-    myersVariants[key] = Number((performance.now() - t0).toFixed(2));
-  }
+// fft-kernel: radix-2 butterfly over 512 complex f32 values.
+const fftVariants = warmMedians(
+  await measureWarm("fft-kernel", "fft", { js: null, ...fftBytes, dart: dartWasmBytes }),
+);
 
-  const dartFn = () => {
-    const { base, target } = makeMyersInputs();
-    const max = base.length + target.length;
-    const vstride = 2 * max + 1;
-    const cap = base.length + target.length + 1;
-    myersDart.myers_diff(
-      base,
-      target,
-      new Uint32Array(cap),
-      new Uint32Array(cap),
-      new Uint32Array(cap),
-      new Uint32Array(vstride * (max + 2)),
-      cap,
-      new Uint32Array(1),
-      new Uint32Array(1),
-    );
-  };
-  for (let i = 0; i < 10; i++) dartFn();
-  t0 = performance.now();
-  for (let i = 0; i < MYERS_ITERATIONS; i++) dartFn();
-  myersVariants.dart = Number((performance.now() - t0).toFixed(2));
-}
-
+// text-diff-patch: Myers diff, 512-line base with 30 interleaved edits.
 const myersBytes = {
   c: await Deno.readFile(`${artifactsDir}/myers_diff_c.wasm`),
   cpp: await Deno.readFile(`${artifactsDir}/myers_diff_cpp.wasm`),
   rs: await Deno.readFile(`${artifactsDir}/myers_diff_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/myers_diff_dart.wasm`),
 };
+const myersVariants = warmMedians(
+  await measureWarm("text-diff-patch", "myers_diff", { js: null, ...myersBytes }),
+);
 
-// ---------------------------------------------------------------------------
-// 6c. text-regex-log-scan scan_log benchmark (reduced corpus: 640 records,
-//     10-record event interval -> 64 pattern events; 200 warm iterations)
-// ---------------------------------------------------------------------------
-const SCAN_RECORDS = 640;
-const SCAN_ITERATIONS = 200;
-
-function makeScanCorpus() {
-  const RECORD_BYTES = 256, EVENT_INTERVAL = 10;
-  const corpus = new Uint8Array(SCAN_RECORDS * RECORD_BYTES);
-  const filler = new TextEncoder().encode("日志 café 東京 🚀 запись record ");
-  corpus.fill(0x20);
-  for (let record = 0; record < SCAN_RECORDS; record++) {
-    const offset = record * RECORD_BYTES;
-    corpus.set(filler, offset);
-    const label = new TextEncoder().encode(String(record).padStart(6, "0"));
-    corpus.set(label, offset + filler.byteLength);
-    if (record % EVENT_INTERVAL === 0) {
-      const eventIndex = record / EVENT_INTERVAL;
-      const patternIndex = eventIndex % 20;
-      corpus.set(scanToken(patternIndex, eventIndex), offset + 64);
-    }
-    corpus[offset + RECORD_BYTES - 1] = 0x0a;
-  }
-  return corpus;
-}
-
-function scanToken(patternIndex: number, eventIndex: number): Uint8Array {
-  const prefixes = [
-    "http://",
-    "https://",
-    "ws://",
-    "wss://",
-    "ftp://",
-    "asset://",
-    "api://",
-    "cdn://",
-    "ip=",
-    "client-ip:",
-    "source-ip:",
-    "dest-ip:",
-    "peer-ip:",
-    "origin-ip:",
-    "status=",
-    "code=",
-    "http-status:",
-    "response-status:",
-    "result-status:",
-    "status-code:",
-  ];
-  const matcher = patternIndex < 8 ? 1 : patternIndex < 14 ? 2 : 3;
-  let v = 0x5a17c0de ^ eventIndex ^ Math.imul(patternIndex + 1, 0x9e3779b1) >>> 0;
-  v ^= v << 13;
-  v ^= v >>> 17;
-  v ^= v << 5;
-  v >>>= 0;
-  const prefix = prefixes[patternIndex];
-  if (matcher === 1) {
-    return new TextEncoder().encode(
-      `${prefix}node-${v.toString(16).padStart(8, "0")}.example.test/path/${eventIndex}`,
-    );
-  }
-  if (matcher === 2) {
-    const a = 1 + (v & 0xfe), b = (v >>> 8) & 0xff, c = (v >>> 16) & 0xff, d = (v >>> 24) & 0xff;
-    return new TextEncoder().encode(`${prefix}${a}.${b}.${c}.${d}`);
-  }
-  return new TextEncoder().encode(`${prefix}${100 + (v % 500)}`);
-}
-
-// JS oracle (exact mirror of workload.js scanControlled for the 20 fixed patterns)
-function jsScanLog(
-  bytes: Uint8Array,
-  out: { id: Uint32Array; start: Uint32Array; end: Uint32Array },
-): {
-  count: number;
-  cs: number;
-  pc: number;
-  tc: number;
-} {
-  const prefixes = [
-    "http://",
-    "https://",
-    "ws://",
-    "wss://",
-    "ftp://",
-    "asset://",
-    "api://",
-    "cdn://",
-    "ip=",
-    "client-ip:",
-    "source-ip:",
-    "dest-ip:",
-    "peer-ip:",
-    "origin-ip:",
-    "status=",
-    "code=",
-    "http-status:",
-    "response-status:",
-    "result-status:",
-    "status-code:",
-  ];
-  const matchers = [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3];
-  const buckets: number[][] = Array.from({ length: 256 }, () => []);
-  for (let i = 0; i < 20; i++) buckets[prefixes[i].charCodeAt(0)].push(i);
-  const isUrlTail = (b: number) =>
-    (b >= 97 && b <= 122) || (b >= 48 && b <= 57) || b === 46 || b === 47 || b === 95 || b === 45;
-  let count = 0, cs = 0, pc = 0, tc = 0;
-  for (let start = 0; start < bytes.length; start++) {
-    for (const pi of buckets[bytes[start]]) {
-      cs++;
-      const prefix = prefixes[pi];
-      let matched = true;
-      for (let i = 0; i < prefix.length; i++) {
-        if (start + i >= bytes.length) {
-          matched = false;
-          break;
-        }
-        pc++;
-        if (bytes[start + i] !== prefix.charCodeAt(i)) {
-          matched = false;
-          break;
-        }
-      }
-      if (!matched) continue;
-      const cursor = start + prefix.length;
-      let end = -1;
-      if (matchers[pi] === 1) {
-        const s0 = cursor;
-        let c = cursor;
-        while (c < bytes.length && c - s0 < 96) {
-          tc++;
-          if (!isUrlTail(bytes[c])) break;
-          c++;
-        }
-        if (c === s0) end = -1;
-        else if (c - s0 === 96 && c < bytes.length && isUrlTail(bytes[c])) {
-          tc++;
-          end = -1;
-        } else end = c;
-      } else if (matchers[pi] === 2) {
-        let c = cursor;
-        let failed = false;
-        for (let octet = 0; octet < 4; octet++) {
-          const s1 = c;
-          let value = 0;
-          while (c < bytes.length && c - s1 < 3) {
-            const b = bytes[c];
-            tc++;
-            if (b < 48 || b > 57) break;
-            value = value * 10 + b - 48;
-            c++;
-          }
-          const digits = c - s1;
-          if (digits === 0 || value > 255 || (digits > 1 && bytes[s1] === 48)) {
-            failed = true;
-            break;
-          }
-          if (octet < 3) {
-            if (c >= bytes.length) {
-              failed = true;
-              break;
-            }
-            tc++;
-            if (bytes[c] !== 46) {
-              failed = true;
-              break;
-            }
-            c++;
-          }
-        }
-        if (!failed) {
-          if (c < bytes.length) {
-            tc++;
-            if (bytes[c] >= 48 && bytes[c] <= 57) end = -1;
-            else if (bytes[c] === 46) end = -1;
-            else end = c;
-          } else end = c;
-        }
-      } else {
-        if (cursor + 3 > bytes.length) end = -1;
-        else {
-          let value = 0;
-          let ok = true;
-          for (let i = 0; i < 3; i++) {
-            const b = bytes[cursor + i];
-            tc++;
-            if (b < 48 || b > 57) {
-              ok = false;
-              break;
-            }
-            value = value * 10 + b - 48;
-          }
-          if (ok && (value < 100 || value > 599)) ok = false;
-          if (!ok) end = -1;
-          else {
-            const ep = cursor + 3;
-            if (ep < bytes.length) {
-              tc++;
-              if (bytes[ep] >= 48 && bytes[ep] <= 57) end = -1;
-              else end = ep;
-            } else end = ep;
-          }
-        }
-      }
-      if (end >= 0) {
-        out.id[count] = pi;
-        out.start[count] = start;
-        out.end[count] = end;
-        count++;
-      }
-    }
-  }
-  return { count, cs, pc, tc };
-}
-
-const scanCorpus = makeScanCorpus();
-const scanCap = 5000;
-const scanOut = {
-  id: new Uint32Array(scanCap),
-  start: new Uint32Array(scanCap),
-  end: new Uint32Array(scanCap),
-};
-const scanRef = jsScanLog(scanCorpus, scanOut);
-if (scanRef.count === 0) throw new Error("scan corpus produced no matches");
-
-const scanLinear = ["wat", "c", "cpp", "rs"] as const;
-const scanMods: Record<string, WebAssembly.Instance> = {};
-for (const key of scanLinear) {
-  scanMods[key] = await instantiateLinear(
-    await Deno.readFile(`${artifactsDir}/scan_log_${key}.wasm`),
-  );
-}
-const { kernels: scanDart } = await instantiateDartGlue<{
-  scan_log: (
-    bytes: Uint8Array,
-    len: number,
-    ids: Uint32Array,
-    sts: Uint32Array,
-    ends: Uint32Array,
-    cap: number,
-    scratch: Uint32Array,
-    cs: Uint32Array,
-    pc: Uint32Array,
-    tc: Uint32Array,
-  ) => number;
-}>("scan_log_dart.mjs", "scan_log_dart.wasm");
-
-function scanLinearFn(key: string): () => void {
-  const inst = scanMods[key];
-  const mem = inst.exports.memory as WebAssembly.Memory;
-  return () => {
-    // Place scratch at 2 MiB and corpus at 4 MiB so neither collides with
-    // C/C++ .rodata ([65536, 65908]) or Rust .rodata ([1048576, 1049296]).
-    const dataOff = 4194304, scratchOff = 2097152;
-    const idOff = scratchOff + 256 * 5 * 4;
-    const stOff = idOff + scanCap * 4, enOff = stOff + scanCap * 4;
-    const csOff = enOff + scanCap * 4, pcOff = csOff + 4, tcOff = pcOff + 4;
-    const need = Math.max(tcOff + 4, dataOff + scanCorpus.length);
-    if (mem.buffer.byteLength < need) {
-      mem.grow(Math.ceil((need - mem.buffer.byteLength) / 65536));
-    }
-    new Uint8Array(mem.buffer, dataOff, scanCorpus.length).set(scanCorpus);
-    const count = (inst.exports.scan_log as (
-      b: number,
-      l: number,
-      i: number,
-      s: number,
-      e: number,
-      c: number,
-      sc: number,
-      cs: number,
-      pc: number,
-      tc: number,
-    ) => number)(
-      dataOff,
-      scanCorpus.length,
-      idOff,
-      stOff,
-      enOff,
-      scanCap,
-      scratchOff,
-      csOff,
-      pcOff,
-      tcOff,
-    );
-    if (count !== scanRef.count) {
-      throw new Error(
-        `scan_log ${key} match count mismatch: got=${count} expected=${scanRef.count}`,
-      );
-    }
-  };
-}
-
-const scanVariants: Record<string, number> = {};
-{
-  const jsFn = () => {
-    const o = {
-      id: new Uint32Array(scanCap),
-      start: new Uint32Array(scanCap),
-      end: new Uint32Array(scanCap),
-    };
-    jsScanLog(scanCorpus, o);
-  };
-  for (let i = 0; i < 5; i++) jsFn();
-  t0 = performance.now();
-  for (let i = 0; i < SCAN_ITERATIONS; i++) jsFn();
-  scanVariants.js = Number((performance.now() - t0).toFixed(2));
-
-  for (const key of scanLinear) {
-    const fn = scanLinearFn(key);
-    for (let i = 0; i < 5; i++) fn();
-    t0 = performance.now();
-    for (let i = 0; i < SCAN_ITERATIONS; i++) fn();
-    scanVariants[key] = Number((performance.now() - t0).toFixed(2));
-  }
-
-  const dartFn = () => {
-    const scratch = new Uint32Array(256 * 5);
-    scanDart.scan_log(
-      scanCorpus,
-      scanCorpus.length,
-      new Uint32Array(scanCap),
-      new Uint32Array(scanCap),
-      new Uint32Array(scanCap),
-      scanCap,
-      scratch,
-      new Uint32Array(1),
-      new Uint32Array(1),
-      new Uint32Array(1),
-    );
-  };
-  for (let i = 0; i < 5; i++) dartFn();
-  t0 = performance.now();
-  for (let i = 0; i < SCAN_ITERATIONS; i++) dartFn();
-  scanVariants.dart = Number((performance.now() - t0).toFixed(2));
-}
-
+// text-regex-log-scan: 20 fixed patterns over the log corpus.
 const scanBytes = {
   wat: await Deno.readFile(`${artifactsDir}/scan_log_wat.wasm`),
   c: await Deno.readFile(`${artifactsDir}/scan_log_c.wasm`),
@@ -1687,91 +861,13 @@ const scanBytes = {
   rs: await Deno.readFile(`${artifactsDir}/scan_log_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/scan_log_dart.wasm`),
 };
+const scanMeasured = await measureWarm("text-regex-log-scan", "scan_log", {
+  js: null,
+  ...scanBytes,
+});
+const scanVariants = warmMedians(scanMeasured);
 
-// ---------------------------------------------------------------------------
-// 6d. numeric-polybench-panel benchmark (4 kernels: GEMM, Cholesky, Stencil-5,
-//     Jacobi-2D on f64 matrices/grids; 20 warm iterations)
-// ---------------------------------------------------------------------------
-const POLYBENCH_ITERATIONS = 20;
-
-const polybenchVariants: Record<string, number> = {};
-{
-  const jsFn = () => {
-    const gf = makeGemmFixture();
-    const cf = makeCholeskyFixture();
-    const jf = makeGridFixture();
-    gemmJS(gf);
-    choleskyJS(cf);
-    jacobi2dJS(jf);
-  };
-  for (let i = 0; i < 5; i++) jsFn();
-  t0 = performance.now();
-  for (let i = 0; i < POLYBENCH_ITERATIONS; i++) jsFn();
-  polybenchVariants.js = Number((performance.now() - t0).toFixed(2));
-
-  for (const key of ["wat", "c", "cpp", "rs"] as const) {
-    const bytes = key === "wat"
-      ? await Deno.readFile(
-        `${rootDir}/public/artifacts/numeric-polybench-panel/polybench-panel.wasm`,
-      )
-      : await Deno.readFile(`${artifactsDir}/polybench_${key}.wasm`);
-    const mod = (await WebAssembly.instantiate(bytes, {})) as unknown as {
-      instance: WebAssembly.Instance;
-    };
-    const mem = mod.instance.exports.memory as WebAssembly.Memory;
-    const exports = mod.instance.exports as Record<
-      string,
-      (...args: unknown[]) => unknown
-    >;
-
-    const fn = () => {
-      const gf = makeGemmFixture();
-      const cf = makeCholeskyFixture();
-      const jf = makeGridFixture();
-
-      const aOff = 0;
-      const bOff = gf.a.byteLength;
-      const cOff = bOff + gf.b.byteLength;
-      new Float64Array(mem.buffer, aOff, gf.a.length).set(gf.a);
-      new Float64Array(mem.buffer, bOff, gf.b.length).set(gf.b);
-      new Float64Array(mem.buffer, cOff, gf.c.length).set(gf.c);
-      exports.gemm(aOff, bOff, cOff, 20, 25, 30, gf.alpha, gf.beta);
-
-      const cholOff = cOff + gf.c.byteLength;
-      new Float64Array(mem.buffer, cholOff, cf.a.length).set(cf.a);
-      exports.cholesky(cholOff, cf.n);
-
-      const gridAOff = cholOff + cf.a.byteLength;
-      const gridBOff = gridAOff + jf.a.byteLength;
-      new Float64Array(mem.buffer, gridAOff, jf.a.length).set(jf.a);
-      new Float64Array(mem.buffer, gridBOff, jf.b.length).set(jf.b);
-      exports.jacobi2d(gridAOff, gridBOff, jf.n, 20);
-    };
-    for (let i = 0; i < 5; i++) fn();
-    t0 = performance.now();
-    for (let i = 0; i < POLYBENCH_ITERATIONS; i++) fn();
-    polybenchVariants[key] = Number((performance.now() - t0).toFixed(2));
-  }
-
-  const { kernels: polybenchDart } = await instantiateDartGlue<{
-    gemm: (...args: unknown[]) => unknown;
-    cholesky: (...args: unknown[]) => unknown;
-    jacobi2d: (...args: unknown[]) => unknown;
-  }>("polybench_dart.mjs", "polybench_dart.wasm");
-  const dartFn = () => {
-    const gf = makeGemmFixture();
-    const cf = makeCholeskyFixture();
-    const jf = makeGridFixture();
-    polybenchDart.gemm(gf.a, gf.b, gf.c, 20, 25, 30, gf.alpha, gf.beta);
-    polybenchDart.cholesky(cf.a, cf.n);
-    polybenchDart.jacobi2d(jf.a, jf.b, jf.n, 20);
-  };
-  for (let i = 0; i < 5; i++) dartFn();
-  t0 = performance.now();
-  for (let i = 0; i < POLYBENCH_ITERATIONS; i++) dartFn();
-  polybenchVariants.dart = Number((performance.now() - t0).toFixed(2));
-}
-
+// numeric-polybench-panel: the f64 PolyBench panel.
 const polybenchBytes = {
   wat: await Deno.readFile(
     `${rootDir}/public/artifacts/numeric-polybench-panel/polybench-panel.wasm`,
@@ -1781,65 +877,11 @@ const polybenchBytes = {
   rs: await Deno.readFile(`${artifactsDir}/polybench_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/polybench_dart.wasm`),
 };
+const polybenchVariants = warmMedians(
+  await measureWarm("numeric-polybench-panel", "polybench", { js: null, ...polybenchBytes }),
+);
 
-// ---------------------------------------------------------------------------
-// 6e. audio-fir benchmark (256-tap direct convolution over 131,072 samples)
-// ---------------------------------------------------------------------------
-const FIR_ITERATIONS = 10;
-const firSignal = genFirSignal();
-const firTaps = genFirTaps();
-const firVariants: Record<string, number> = {};
-{
-  const firOut = new Float32Array(firSignal.length + firTaps.length - 1);
-  const jsFn = () => {
-    firDirectConvolutionInto(firSignal, firTaps, firOut);
-  };
-  for (let i = 0; i < 3; i++) jsFn();
-  t0 = performance.now();
-  for (let i = 0; i < FIR_ITERATIONS; i++) jsFn();
-  firVariants.js = Number((performance.now() - t0).toFixed(2));
-
-  for (const key of ["c", "cpp", "rs", "asc"] as const) {
-    const bytes = await Deno.readFile(`${artifactsDir}/fir_${key}.wasm`);
-    const mod = (await WebAssembly.instantiate(bytes, {
-      env: { abort: () => {} },
-    })) as unknown as {
-      instance: WebAssembly.Instance;
-    };
-    const mem = mod.instance.exports.memory as WebAssembly.Memory;
-    const exports = mod.instance.exports as Record<
-      string,
-      (...args: unknown[]) => unknown
-    >;
-
-    const inOff = 0;
-    const tapsOff = firSignal.byteLength;
-    const outOff = tapsOff + firTaps.byteLength;
-    new Float32Array(mem.buffer, inOff, firSignal.length).set(firSignal);
-    new Float32Array(mem.buffer, tapsOff, firTaps.length).set(firTaps);
-
-    const fn = () => {
-      exports.fir(inOff, tapsOff, outOff, firSignal.length, firTaps.length);
-    };
-    for (let i = 0; i < 3; i++) fn();
-    t0 = performance.now();
-    for (let i = 0; i < FIR_ITERATIONS; i++) fn();
-    firVariants[key] = Number((performance.now() - t0).toFixed(2));
-  }
-
-  const { kernels: firDart } = await instantiateDartGlue<{
-    fir: (...args: unknown[]) => unknown;
-  }>("fir_dart.mjs", "fir_dart.wasm");
-  const dartOut = new Float32Array(firOut.length);
-  const dartFn = () => {
-    firDart.fir(firSignal, firTaps, dartOut, firSignal.length, firTaps.length);
-  };
-  for (let i = 0; i < 3; i++) dartFn();
-  t0 = performance.now();
-  for (let i = 0; i < FIR_ITERATIONS; i++) dartFn();
-  firVariants.dart = Number((performance.now() - t0).toFixed(2));
-}
-
+// audio-fir: direct-form FIR convolution.
 const firBytes = {
   c: await Deno.readFile(`${artifactsDir}/fir_c.wasm`),
   cpp: await Deno.readFile(`${artifactsDir}/fir_cpp.wasm`),
@@ -1847,345 +889,33 @@ const firBytes = {
   asc: await Deno.readFile(`${artifactsDir}/fir_asc.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/fir_dart.wasm`),
 };
+const firVariants = warmMedians(
+  await measureWarm("audio-fir", "fir", { js: null, ...firBytes }),
+);
 
-// ---------------------------------------------------------------------------
-// 6f. audio-stft benchmark (372 frames × 1024-sample FFT over 96,000 samples)
-// ---------------------------------------------------------------------------
-const STFT_ITERATIONS = 10;
-const stftSignal = genStftSignal();
-const stftWindow = hannWindow(FRAME_SIZE);
-const stftTwiddle = generateTwiddleTable(FRAME_SIZE);
-const stftRef = stftOracle(stftSignal, FRAME_SIZE, HOP_SIZE);
-const stftVariants: Record<string, number> = {};
-{
-  const stftOut = new Float32Array(stftRef.length);
-  const jsFn = () => {
-    stftInto(
-      stftSignal,
-      FRAME_SIZE,
-      HOP_SIZE,
-      stftWindow,
-      stftTwiddle,
-      new Float32Array(FRAME_SIZE * 2),
-      stftOut,
-    );
-  };
-  for (let i = 0; i < 3; i++) jsFn();
-  t0 = performance.now();
-  for (let i = 0; i < STFT_ITERATIONS; i++) jsFn();
-  stftVariants.js = Number((performance.now() - t0).toFixed(2));
-
-  for (const key of ["c", "cpp", "rs"] as const) {
-    const bytes = await Deno.readFile(`${artifactsDir}/stft_${key}.wasm`);
-    const mod = (await WebAssembly.instantiate(bytes, {})) as unknown as {
-      instance: WebAssembly.Instance;
-    };
-    const mem = mod.instance.exports.memory as WebAssembly.Memory;
-    const exports = mod.instance.exports as Record<
-      string,
-      (...args: unknown[]) => unknown
-    >;
-
-    let off = 0;
-    const inOff = off;
-    off += stftSignal.byteLength;
-    const winOff = off;
-    off += stftWindow.byteLength;
-    const twOff = off;
-    off += stftTwiddle.byteLength;
-    const scratchOff = off;
-    off += FRAME_SIZE * 2 * 4;
-    const specOff = off;
-
-    new Float32Array(mem.buffer, inOff, stftSignal.length).set(stftSignal);
-    new Float32Array(mem.buffer, winOff, stftWindow.length).set(stftWindow);
-    new Float32Array(mem.buffer, twOff, stftTwiddle.length).set(stftTwiddle);
-
-    const fn = () => {
-      exports.stft(
-        inOff,
-        stftSignal.length,
-        FRAME_SIZE,
-        HOP_SIZE,
-        winOff,
-        twOff,
-        scratchOff,
-        specOff,
-      );
-    };
-    for (let i = 0; i < 3; i++) fn();
-    t0 = performance.now();
-    for (let i = 0; i < STFT_ITERATIONS; i++) fn();
-    stftVariants[key] = Number((performance.now() - t0).toFixed(2));
-  }
-
-  const { kernels: stftDart } = await instantiateDartGlue<{
-    stft: (...args: unknown[]) => unknown;
-  }>("stft_dart.mjs", "stft_dart.wasm");
-  const dartScratch = new Float32Array(FRAME_SIZE * 2);
-  const dartSpec = new Float32Array(stftRef.length);
-  const dartFn = () => {
-    stftDart.stft(
-      stftSignal,
-      stftSignal.length,
-      FRAME_SIZE,
-      HOP_SIZE,
-      stftWindow,
-      stftTwiddle,
-      dartScratch,
-      dartSpec,
-    );
-  };
-  for (let i = 0; i < 3; i++) dartFn();
-  t0 = performance.now();
-  for (let i = 0; i < STFT_ITERATIONS; i++) dartFn();
-  stftVariants.dart = Number((performance.now() - t0).toFixed(2));
-}
-
+// audio-stft: short-time Fourier transform.
 const stftBytes = {
   c: await Deno.readFile(`${artifactsDir}/stft_c.wasm`),
   cpp: await Deno.readFile(`${artifactsDir}/stft_cpp.wasm`),
   rs: await Deno.readFile(`${artifactsDir}/stft_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/stft_dart.wasm`),
 };
+const stftVariants = warmMedians(
+  await measureWarm("audio-stft", "stft", { js: null, ...stftBytes }),
+);
 
-// ---------------------------------------------------------------------------
-// 5b. ml-dense-mlp mlp_forward benchmark (reduced shape: batch 16, width 128,
-//     4 hidden layers; 60 warm iterations)
-// ---------------------------------------------------------------------------
-const MLP_B = 16, MLP_W = 128, MLP_HIDDEN = 4;
-const MLP_LAYERS = MLP_HIDDEN + 1;
-const MLP_ITERATIONS = 60;
-
-const MLP_LN2 = 0.6931471805599453;
-const MLP_EXP_COEFFS = [
-  1.0,
-  1.0,
-  0.5,
-  0.16666666666666666,
-  0.041666666666666664,
-  0.008333333333333333,
-  0.001388888888888889,
-  0.0001984126984126984,
-  0.0000248015873015873,
-  0.0000027557319223985893,
-  0.0000002755731922398589,
-  0.000000025052108385441718,
-  0.00000000208767569878681,
-];
-function mlpPow2Exact(k: number): number {
-  const b = new DataView(new ArrayBuffer(8));
-  b.setUint32(0, 0, true);
-  b.setUint32(4, (k + 1023) << 20, true);
-  return b.getFloat64(0, true);
-}
-function mlpFrozenExp(x: number): number {
-  if (Number.isNaN(x)) return x;
-  if (x > 709.7827) return Infinity;
-  if (x < -708.39) return 0;
-  const k = Math.floor(x / MLP_LN2 + 0.5);
-  const r = x - k * MLP_LN2;
-  let p = MLP_EXP_COEFFS[12];
-  for (let i = 11; i >= 0; i--) p = p * r + MLP_EXP_COEFFS[i];
-  return p * mlpPow2Exact(k);
-}
-function mlpFrozenTanh(x: number): number {
-  if (Number.isNaN(x)) return x;
-  if (x >= 9.011) return 1;
-  if (x <= -9.011) return -1;
-  return 1 - 2 / (mlpFrozenExp(2 * x) + 1);
-}
-function mlpGeluFrozen(p: number): number {
-  const inner = 0.7978845608028654 * (p + 0.044715 * ((p * p) * p));
-  return 0.5 * p * (1 + mlpFrozenTanh(inner));
-}
-
-function makeMlpInputs() {
-  const x = new Float32Array(MLP_B * MLP_W);
-  const w = new Float32Array(MLP_LAYERS * MLP_W * MLP_W);
-  const bias = new Float32Array(MLP_LAYERS * MLP_W);
-  let st = 0x5a17c0de;
-  const next = () => {
-    st = (st * 1664525 + 1013904223) >>> 0;
-    return Math.fround((st / 4294967296) * 2 - 1);
-  };
-  for (let i = 0; i < x.length; i++) x[i] = next();
-  for (let i = 0; i < w.length; i++) w[i] = Math.fround(next() * 0.0625);
-  for (let i = 0; i < bias.length; i++) bias[i] = Math.fround(next() * 0.25);
-  return { x, w, bias };
-}
-
-function jsMlpForward(
-  x: Float32Array,
-  w: Float32Array,
-  bias: Float32Array,
-  sA: Float32Array,
-  sB: Float32Array,
-  y: Float32Array,
-): void {
-  let input: Float32Array = x;
-  for (let layer = 0; layer < MLP_LAYERS; layer++) {
-    const out = layer === MLP_LAYERS - 1 ? y : layer % 2 === 0 ? sA : sB;
-    for (let bi = 0; bi < MLP_B; bi++) {
-      for (let o = 0; o < MLP_W; o++) {
-        let acc = bias[layer * MLP_W + o];
-        for (let i = 0; i < MLP_W; i++) {
-          acc = Math.fround(
-            acc + Math.fround(input[bi * MLP_W + i] * w[layer * MLP_W * MLP_W + i * MLP_W + o]),
-          );
-        }
-        out[bi * MLP_W + o] = acc + 0;
-      }
-    }
-    if (layer < MLP_LAYERS - 1) {
-      for (let idx = 0; idx < out.length; idx++) {
-        out[idx] = Math.fround(mlpGeluFrozen(out[idx])) + 0;
-      }
-    }
-    input = out;
-  }
-}
-
-const mlpLinear = ["c", "cpp", "rs"] as const;
-const mlpMods: Record<string, WebAssembly.Instance> = {};
-for (const key of mlpLinear) {
-  mlpMods[key] = await instantiateLinear(
-    await Deno.readFile(`${artifactsDir}/mlp_forward_${key}.wasm`),
-  );
-}
-const { kernels: mlpDart } = await instantiateDartGlue<{
-  mlp_forward: (
-    x: Float32Array,
-    w: Float32Array,
-    b: Float32Array,
-    sa: Float32Array,
-    sb: Float32Array,
-    y: Float32Array,
-    bch: number,
-    wd: number,
-    hl: number,
-  ) => void;
-}>("mlp_forward_dart.mjs", "mlp_forward_dart.wasm");
-
-function mlpLinearFn(key: string): () => void {
-  const inst = mlpMods[key];
-  const mem = inst.exports.memory as WebAssembly.Memory;
-  return () => {
-    const { x, w, bias } = makeMlpInputs();
-    const xOff = 0, wOff = xOff + MLP_B * MLP_W * 4;
-    const biasOff = wOff + MLP_LAYERS * MLP_W * MLP_W * 4;
-    const sAOff = biasOff + MLP_LAYERS * MLP_W * 4;
-    const sBOff = sAOff + MLP_B * MLP_W * 4, yOff = sBOff + MLP_B * MLP_W * 4;
-    new Float32Array(mem.buffer, xOff, MLP_B * MLP_W).set(x);
-    new Float32Array(mem.buffer, wOff, MLP_LAYERS * MLP_W * MLP_W).set(w);
-    new Float32Array(mem.buffer, biasOff, MLP_LAYERS * MLP_W).set(bias);
-    (inst.exports.mlp_forward as (
-      x: number,
-      w: number,
-      b: number,
-      sa: number,
-      sb: number,
-      y: number,
-      bch: number,
-      wd: number,
-      hl: number,
-    ) => void)(xOff, wOff, biasOff, sAOff, sBOff, yOff, MLP_B, MLP_W, MLP_HIDDEN);
-  };
-}
-
-const mlpVariants: Record<string, number> = {};
-{
-  const sA = new Float32Array(MLP_B * MLP_W), sB = new Float32Array(MLP_B * MLP_W);
-  const y = new Float32Array(MLP_B * MLP_W);
-  const jsFn = () => {
-    const { x, w, bias } = makeMlpInputs();
-    jsMlpForward(x, w, bias, sA, sB, y);
-  };
-  for (let i = 0; i < 5; i++) jsFn();
-  t0 = performance.now();
-  for (let i = 0; i < MLP_ITERATIONS; i++) jsFn();
-  mlpVariants.js = Number((performance.now() - t0).toFixed(2));
-
-  for (const key of mlpLinear) {
-    const fn = mlpLinearFn(key);
-    for (let i = 0; i < 5; i++) fn();
-    t0 = performance.now();
-    for (let i = 0; i < MLP_ITERATIONS; i++) fn();
-    mlpVariants[key] = Number((performance.now() - t0).toFixed(2));
-  }
-
-  const dartFn = () => {
-    const { x, w, bias } = makeMlpInputs();
-    mlpDart.mlp_forward(
-      x,
-      w,
-      bias,
-      new Float32Array(MLP_B * MLP_W),
-      new Float32Array(MLP_B * MLP_W),
-      new Float32Array(MLP_B * MLP_W),
-      MLP_B,
-      MLP_W,
-      MLP_HIDDEN,
-    );
-  };
-  for (let i = 0; i < 5; i++) dartFn();
-  t0 = performance.now();
-  for (let i = 0; i < MLP_ITERATIONS; i++) dartFn();
-  mlpVariants.dart = Number((performance.now() - t0).toFixed(2));
-}
-
+// ml-dense-mlp: strict-f32 MLP forward pass.
 const mlpBytes = {
   c: await Deno.readFile(`${artifactsDir}/mlp_forward_c.wasm`),
   cpp: await Deno.readFile(`${artifactsDir}/mlp_forward_cpp.wasm`),
   rs: await Deno.readFile(`${artifactsDir}/mlp_forward_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/mlp_forward_dart.wasm`),
 };
+const mlpVariants = warmMedians(
+  await measureWarm("ml-dense-mlp", "mlp_forward", { js: null, ...mlpBytes }),
+);
 
-// ---------------------------------------------------------------------------
-// 6. ml-gemm GEMM benchmark (reduced fixed shape: one 128x128x128 product)
-// ---------------------------------------------------------------------------
-const gemmVariants: Record<string, number> = {};
-{
-  const jsOut = new Float32Array(GEMM_M * GEMM_N);
-  const jsFn = () => {
-    const { a, b, c0 } = makeGemmInputs();
-    jsGemmF32(a, b, c0, jsOut);
-  };
-  for (let i = 0; i < 10; i++) jsFn();
-  t0 = performance.now();
-  for (let i = 0; i < GEMM_ITERATIONS; i++) jsFn();
-  gemmVariants.js = Number((performance.now() - t0).toFixed(2));
-
-  for (const key of gemmLinear) {
-    const fn = gemmLinearFn(key);
-    for (let i = 0; i < 10; i++) fn();
-    t0 = performance.now();
-    for (let i = 0; i < GEMM_ITERATIONS; i++) fn();
-    gemmVariants[key] = Number((performance.now() - t0).toFixed(2));
-  }
-
-  const { kernels: gemmDart } = await instantiateDartGlue<{
-    gemm: (
-      a: Float32Array,
-      b: Float32Array,
-      c0: Float32Array,
-      o: Float32Array,
-      m: number,
-      n: number,
-      k: number,
-    ) => void;
-  }>("gemm_dart.mjs", "gemm_dart.wasm");
-  const dartFn = () => {
-    const { a, b, c0 } = makeGemmInputs();
-    const out = new Float32Array(GEMM_M * GEMM_N);
-    gemmDart.gemm(a, b, c0, out, GEMM_M, GEMM_N, GEMM_K);
-  };
-  for (let i = 0; i < 10; i++) dartFn();
-  t0 = performance.now();
-  for (let i = 0; i < GEMM_ITERATIONS; i++) dartFn();
-  gemmVariants.dart = Number((performance.now() - t0).toFixed(2));
-}
-
+// ml-gemm: strict-f32 matrix product.
 const gemmBytes = {
   c: await Deno.readFile(`${artifactsDir}/gemm_c.wasm`),
   cpp: await Deno.readFile(`${artifactsDir}/gemm_cpp.wasm`),
@@ -2193,132 +923,11 @@ const gemmBytes = {
   asc: await Deno.readFile(`${artifactsDir}/gemm_asc.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/gemm_dart.wasm`),
 };
+const gemmVariants = warmMedians(
+  await measureWarm("ml-gemm", "gemm", { js: null, ...gemmBytes }),
+);
 
-// ---------------------------------------------------------------------------
-// 3c. crypto-file-integrity SHA-256 benchmark (1 MiB seeded fixture, 64 KiB
-//     chunks — smallest registered fixture + registered mid schedule)
-// ---------------------------------------------------------------------------
-const SHA_FIXTURE_BYTES = 1 << 20;
-const SHA_CHUNK = 65536;
-const SHA_ITERATIONS = 30;
-
-const shaFixture = genCryptoFixture("seeded-pseudorandom", SHA_FIXTURE_BYTES, CRYPTO_FIXTURE_SEED);
-
-const shaJS = new ControlledSha256();
-function jsSha256Once(): void {
-  shaJS.reset();
-  for (let off = 0; off < SHA_FIXTURE_BYTES; off += SHA_CHUNK) {
-    shaJS.update(shaFixture, off, Math.min(SHA_FIXTURE_BYTES, off + SHA_CHUNK));
-  }
-}
-
-const shaLinear = ["c", "cpp", "rs", "asc"] as const;
-const shaMods: Record<string, WebAssembly.Instance> = {};
-for (const key of shaLinear) {
-  shaMods[key] = await instantiateLinear(await Deno.readFile(`${artifactsDir}/sha256_${key}.wasm`));
-}
-
-function shaHex(bytes: Uint8Array): string {
-  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// Input base is probed above each module's statics: rustc places digest/state
-// near the top of its default 17-page memory (a 1 MiB input at a fixed low
-// offset would overwrite them), while C/C++ place statics low (probe yields
-// 128 KiB, matching the workload's inputPtr).
-function shaLinearBase(inst: WebAssembly.Instance): number {
-  (inst.exports.sha256_reset as () => void)();
-  const digestPtr = (inst.exports.sha256_finish as () => number)();
-  return Math.ceil((digestPtr + 64) / 65536) * 65536;
-}
-
-function shaLinearDigest(key: string): string {
-  const inst = shaMods[key];
-  const mem = inst.exports.memory as WebAssembly.Memory;
-  const base = shaLinearBase(inst);
-  if (mem.buffer.byteLength < base + SHA_FIXTURE_BYTES) {
-    mem.grow(Math.ceil((base + SHA_FIXTURE_BYTES - mem.buffer.byteLength) / 65536));
-  }
-  new Uint8Array(mem.buffer, base, SHA_FIXTURE_BYTES).set(shaFixture);
-  (inst.exports.sha256_reset as () => void)();
-  for (let off = 0; off < SHA_FIXTURE_BYTES; off += SHA_CHUNK) {
-    (inst.exports.sha256_update as (p: number, l: number) => void)(
-      base + off,
-      Math.min(SHA_CHUNK, SHA_FIXTURE_BYTES - off),
-    );
-  }
-  const digestPtr = (inst.exports.sha256_finish as () => number)();
-  return shaHex(new Uint8Array(mem.buffer, digestPtr, 32));
-}
-
-function shaLinearFn(key: string): () => void {
-  const inst = shaMods[key];
-  const mem = inst.exports.memory as WebAssembly.Memory;
-  const base = shaLinearBase(inst);
-  return () => {
-    if (mem.buffer.byteLength < base + SHA_FIXTURE_BYTES) {
-      mem.grow(Math.ceil((base + SHA_FIXTURE_BYTES - mem.buffer.byteLength) / 65536));
-    }
-    new Uint8Array(mem.buffer, base, SHA_FIXTURE_BYTES).set(shaFixture);
-    (inst.exports.sha256_reset as () => void)();
-    for (let off = 0; off < SHA_FIXTURE_BYTES; off += SHA_CHUNK) {
-      (inst.exports.sha256_update as (p: number, l: number) => void)(
-        base + off,
-        Math.min(SHA_CHUNK, SHA_FIXTURE_BYTES - off),
-      );
-    }
-    (inst.exports.sha256_finish as () => number)();
-  };
-}
-
-const shaVariants: Record<string, number> = {};
-{
-  jsSha256Once();
-  const jsExpected = shaHex(shaJS.digest());
-  const jsFn = jsSha256Once;
-  for (let i = 0; i < 10; i++) jsFn();
-  t0 = performance.now();
-  for (let i = 0; i < SHA_ITERATIONS; i++) jsFn();
-  shaVariants.js = Number((performance.now() - t0).toFixed(2));
-
-  for (const key of shaLinear) {
-    const got = shaLinearDigest(key);
-    if (got !== jsExpected) {
-      throw new Error(`sha256 ${key} not bit-identical: ${got} != ${jsExpected}`);
-    }
-    const fn = shaLinearFn(key);
-    for (let i = 0; i < 10; i++) fn();
-    t0 = performance.now();
-    for (let i = 0; i < SHA_ITERATIONS; i++) fn();
-    shaVariants[key] = Number((performance.now() - t0).toFixed(2));
-  }
-
-  const { kernels: shaDart } = await instantiateDartGlue<{
-    sha256_reset: () => void;
-    sha256_update: (data: Uint8Array, len: number) => void;
-    sha256_finish: (out: Uint8Array) => void;
-  }>("sha256_dart.mjs", "sha256_dart.wasm");
-  const dartOut = new Uint8Array(32);
-  const dartFn = () => {
-    shaDart.sha256_reset();
-    for (let off = 0; off < SHA_FIXTURE_BYTES; off += SHA_CHUNK) {
-      shaDart.sha256_update(
-        shaFixture.subarray(off, Math.min(SHA_FIXTURE_BYTES, off + SHA_CHUNK)),
-        Math.min(SHA_CHUNK, SHA_FIXTURE_BYTES - off),
-      );
-    }
-    shaDart.sha256_finish(dartOut);
-  };
-  dartFn();
-  if (shaHex(dartOut) !== jsExpected) {
-    throw new Error(`sha256 dart not bit-identical: ${shaHex(dartOut)} != ${jsExpected}`);
-  }
-  for (let i = 0; i < 10; i++) dartFn();
-  t0 = performance.now();
-  for (let i = 0; i < SHA_ITERATIONS; i++) dartFn();
-  shaVariants.dart = Number((performance.now() - t0).toFixed(2));
-}
-
+// crypto-file-integrity: SHA-256 over the seeded fixture.
 const shaBytes = {
   c: await Deno.readFile(`${artifactsDir}/sha256_c.wasm`),
   cpp: await Deno.readFile(`${artifactsDir}/sha256_cpp.wasm`),
@@ -2326,6 +935,28 @@ const shaBytes = {
   asc: await Deno.readFile(`${artifactsDir}/sha256_asc.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/sha256_dart.wasm`),
 };
+const shaVariants = warmMedians(
+  await measureWarm("crypto-file-integrity", "sha256", { js: null, ...shaBytes }),
+);
+
+const WARM_NOTE = `warmExecutionMs is the median time of one warm call over ${REPORT_SAMPLES} ` +
+  "samples, measured by the page runner after its warm-up; a call too short to time alone " +
+  "is timed in a batch.";
+
+// JavaScript's warm time over C's, lowest and highest across the workloads.
+const jsOverC = [
+  sumVariants,
+  fftVariants,
+  myersVariants,
+  scanVariants,
+  polybenchVariants,
+  firVariants,
+  stftVariants,
+  mlpVariants,
+  gemmVariants,
+  shaVariants,
+].map((variants) => variants.js / variants.c);
+const jsOverCRange = `${Math.min(...jsOverC).toFixed(2)}x to ${Math.max(...jsOverC).toFixed(2)}x`;
 
 // ---------------------------------------------------------------------------
 // 6b. Managed WasmGC runtime footprint (measured — no synthesized values)
@@ -2354,8 +985,7 @@ const report = {
   workloads: [
     {
       name: "sum-u32",
-      description: "Array sum reduction over 1,000 u32 integers across 200,000 warm iterations. " +
-        "Dart consumes the same data as a zero-copy Uint32Array via dart:js_interop.",
+      description: "Modulo-2^32 sum over 1,000,000 u32 integers. " + WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -2432,8 +1062,7 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(dartWasmBytes),
           exportsCount: 9,
-          notes: "WasmGC module; @JSExport kernels consume a zero-copy Uint32Array " +
-            "via dart:js_interop. Cold instantiation and warm execution measured " +
+          notes: "WasmGC module; cold instantiation and warm execution measured " +
             "with the dart2wasm-generated glue.",
         },
       ],
@@ -2441,9 +1070,9 @@ const report = {
     {
       name: "fft-kernel",
       description:
-        "Fast Fourier Transform butterfly kernel (512 float elements, 2,000 warm iterations). " +
-        "C/C++/AssemblyScript/Rust use an f32 polynomial sin/cos; JS and Dart use f64 " +
-        "Math.sin/cos — disclosed per-variant, no output cross-check across those families.",
+        "Fast Fourier Transform butterfly kernel (512 complex f32 values). Every variant " +
+        "builds its twiddle factors from the same four-term f32 Taylor series, and the runner " +
+        "checks that all of them produce the same spectrum. " + WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -2454,7 +1083,7 @@ const report = {
           memoryPageCount: 0,
           importsCount: 0,
           exportsCount: 1,
-          notes: "Math.sin/cos loop (f64).",
+          notes: "Four-term f32 Taylor sine, as in the Wasm kernels.",
         },
         {
           language: "AssemblyScript",
@@ -2465,7 +1094,7 @@ const report = {
           memoryPageCount: 1,
           importsCount: 0,
           exportsCount: 2,
-          notes: "Mathf intrinsics (f32).",
+          notes: "Four-term f32 Taylor sine, as in the C kernel.",
         },
         {
           language: "C / Wasm",
@@ -2509,7 +1138,7 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(dartWasmBytes),
           exportsCount: 9,
-          notes: "WasmGC module; f64 dart:math sin/cos over zero-copy Float32Array views.",
+          notes: "WasmGC module; f32 arithmetic emulated by rounding after every operation.",
         },
       ],
     },
@@ -2517,9 +1146,10 @@ const report = {
       name: "text-diff-patch",
       description:
         "Myers O(ND) diff over interned line IDs with prefix/suffix trim and trace backtrack " +
-        "(reduced shape: 512-line base, 30 interleaved edits, 60 warm iterations). All variants " +
+        "(reduced shape: 512-line base, 30 interleaved edits). All variants " +
         "are bit-identical to the JS myersDiff oracle (ops, editDistance, frontierSteps — " +
-        "test-verified). Dart/WasmGC uses typed-data working buffers on the managed heap.",
+        "test-verified). Dart/WasmGC uses typed-data working buffers on the managed heap. " +
+        WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -2574,7 +1204,7 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(myersBytes.dart),
           exportsCount: 9,
-          notes: "WasmGC; Uint32List views over zero-copy JS typed arrays — bit-identical output.",
+          notes: "WasmGC; bit-identical output.",
         },
       ],
     },
@@ -2582,9 +1212,10 @@ const report = {
       name: "text-regex-log-scan",
       description:
         "Log-scan pattern matcher over the 20 fixed SAFE_PATTERNS (url-tail/ipv4/status classes, " +
-        "first-byte dispatch) on a reduced 640-record corpus with 64 pattern events; 200 warm " +
-        "iterations. Raw WAT/C/C++/Rust/Dart variants are bit-identical to the JS scanControlled oracle " +
-        "(matches + candidateStarts + prefixComparisons + tailComparisons, FNV-1a 0x398e37ee, test-verified).",
+        "first-byte dispatch) on a reduced 640-record corpus with 64 pattern events. " +
+        "Raw WAT/C/C++/Rust/Dart variants are bit-identical to the JS scanControlled oracle " +
+        "(matches + candidateStarts + prefixComparisons + tailComparisons, FNV-1a 0x398e37ee, test-verified). " +
+        WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -2603,9 +1234,7 @@ const report = {
           binarySizeBytes: scanBytes.wat.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(scanBytes.wat),
           warmExecutionMs: scanVariants.wat,
-          memoryPageCount: Math.round(
-            (scanMods.wat.exports.memory as WebAssembly.Memory).buffer.byteLength / 65536,
-          ),
+          memoryPageCount: memoryPagesAfterRun(scanMeasured, "wat"),
           importsCount: countImports(scanBytes.wat),
           exportsCount: WebAssembly.Module.exports(
             new WasmModuleCtor(scanBytes.wat as Uint8Array<ArrayBuffer>),
@@ -2619,9 +1248,7 @@ const report = {
           binarySizeBytes: scanBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(scanBytes.c),
           warmExecutionMs: scanVariants.c,
-          memoryPageCount: Math.round(
-            (scanMods.c.exports.memory as WebAssembly.Memory).buffer.byteLength / 65536,
-          ),
+          memoryPageCount: memoryPagesAfterRun(scanMeasured, "c"),
           importsCount: countImports(scanBytes.c),
           exportsCount: WebAssembly.Module.exports(
             new WasmModuleCtor(scanBytes.c as Uint8Array<ArrayBuffer>),
@@ -2634,9 +1261,7 @@ const report = {
           binarySizeBytes: scanBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(scanBytes.cpp),
           warmExecutionMs: scanVariants.cpp,
-          memoryPageCount: Math.round(
-            (scanMods.cpp.exports.memory as WebAssembly.Memory).buffer.byteLength / 65536,
-          ),
+          memoryPageCount: memoryPagesAfterRun(scanMeasured, "cpp"),
           importsCount: countImports(scanBytes.cpp),
           exportsCount: WebAssembly.Module.exports(
             new WasmModuleCtor(scanBytes.cpp as Uint8Array<ArrayBuffer>),
@@ -2649,9 +1274,7 @@ const report = {
           binarySizeBytes: scanBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(scanBytes.rs),
           warmExecutionMs: scanVariants.rs,
-          memoryPageCount: Math.round(
-            (scanMods.rs.exports.memory as WebAssembly.Memory).buffer.byteLength / 65536,
-          ),
+          memoryPageCount: memoryPagesAfterRun(scanMeasured, "rs"),
           importsCount: countImports(scanBytes.rs),
           exportsCount: WebAssembly.Module.exports(
             new WasmModuleCtor(scanBytes.rs as Uint8Array<ArrayBuffer>),
@@ -2669,7 +1292,7 @@ const report = {
           exportsCount: WebAssembly.Module.exports(
             new WasmModuleCtor(scanBytes.dart as Uint8Array<ArrayBuffer>, JS_STRING_BUILTINS),
           ).length,
-          notes: "WasmGC; Uint8List/Uint32List views over zero-copy JS typed arrays.",
+          notes: "WasmGC module.",
         },
       ],
     },
@@ -2678,10 +1301,10 @@ const report = {
       description:
         "Dense MLP forward: 4 hidden + 1 projection layers (batch 16, width 128), strict f32 " +
         "linear layers with the frozen f64 GELU-tanh activation (frozenExp/frozenTanh from " +
-        "frozen-transcendentals.js, exponent-bit pow2 scaling); 60 warm iterations. All variants " +
+        "frozen-transcendentals.js, exponent-bit pow2 scaling). All variants " +
         "are bit-identical to the workload's mlpControlled oracle on the FULL contract shape " +
         "32x512x8 (test-verified). Dart's f64 GELU is native-exact; its linear layers use " +
-        "per-op fround (no f32 primitive) — disclosed.",
+        "per-op fround (no f32 primitive) — disclosed. " + WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -2745,9 +1368,9 @@ const report = {
       name: "ml-gemm",
       description:
         "Strict-f32 GEMM C = C0 + A * B with left-to-right accumulation in frozen i/j/k order " +
-        "(one 128x128x128 product, 200 warm iterations). All variants are bit-identical to the " +
+        "(one 128x128x128 product). All variants are bit-identical to the " +
         "JS Math.fround oracle (test-verified). Dart/WasmGC replicates f32 via Math.fround per op " +
-        "since Dart has no f32 primitive — that overhead is real and disclosed.",
+        "since Dart has no f32 primitive — that overhead is real and disclosed. " + WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -2814,18 +1437,17 @@ const report = {
           importsCount: countImports(gemmBytes.dart),
           exportsCount: 9,
           notes:
-            "WasmGC; f32 emulated via Math.fround per op over zero-copy Float32Array views — " +
-            "bit-identical output, real fround overhead.",
+            "WasmGC; f32 emulated via Math.fround per op — bit-identical output, real fround " +
+            "overhead.",
         },
       ],
     },
     {
       name: "crypto-file-integrity",
       description: "FIPS-180-4 SHA-256 over a 1 MiB seeded pseudorandom fixture in 64 KiB chunks " +
-        "(smallest registered fixture size, registered mid schedule; 30 warm iterations). " +
+        "(smallest registered fixture size, registered mid schedule). " +
         "All variants are bit-identical to the oracle digest (test-verified, incl. padding " +
-        "boundaries 55/56/57/63/64/65 bytes). Dart/WasmGC has no linear memory — it consumes " +
-        "the same zero-copy Uint8Array views via dart:js_interop.",
+        "boundaries 55/56/57/63/64/65 bytes). " + WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -2891,15 +1513,15 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(shaBytes.dart),
           exportsCount: 17,
-          notes: "WasmGC; Uint8List views over zero-copy JS typed arrays, digest written to a " +
-            "caller JSUint8Array — no linear memory involved.",
+          notes: "WasmGC; digest written to a caller JSUint8Array.",
         },
       ],
     },
     {
       name: "numeric-polybench-panel",
       description:
-        "PolyBench Panel (GEMM, Cholesky, Stencil-5, Jacobi-2D) over double-precision (f64) matrices and grids (20 warm iterations). C/C++/WAT/Rust/Dart all use double precision. All variants are bit-identical to the JS oracle.",
+        "PolyBench Panel (GEMM, Cholesky, Stencil-5, Jacobi-2D) over double-precision (f64) matrices and grids. C/C++/WAT/Rust/Dart all use double precision. All variants are bit-identical to the JS oracle. " +
+        WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -2972,7 +1594,8 @@ const report = {
     {
       name: "audio-fir",
       description:
-        "Direct 256-tap FIR filter convolution over 131,072 mono samples (f32). All variants are bit-identical to the JS oracle (test-verified).",
+        "Direct 256-tap FIR filter convolution over 131,072 mono samples (f32). All variants are bit-identical to the JS oracle (test-verified). " +
+        WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -3038,14 +1661,15 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(firBytes.dart),
           exportsCount: 9,
-          notes: "WasmGC module with zero-copy Float32Array views.",
+          notes: "WasmGC module.",
         },
       ],
     },
     {
       name: "audio-stft",
       description:
-        "Short-Time Fourier Transform (372 overlapping 1024-sample frames, 256-sample hop, over 96,000 samples). All variants are bit-identical to the JS oracle (test-verified).",
+        "Short-Time Fourier Transform (372 overlapping 1024-sample frames, 256-sample hop, over 96,000 samples). All variants are bit-identical to the JS oracle (test-verified). " +
+        WARM_NOTE,
       variants: [
         {
           language: "JavaScript",
@@ -3100,7 +1724,7 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(stftBytes.dart),
           exportsCount: 9,
-          notes: "WasmGC module with zero-copy Float32Array views.",
+          notes: "WasmGC module.",
         },
       ],
     },
@@ -3142,7 +1766,7 @@ const report = {
       "Raw WAT and AssemblyScript yield tiny linear-memory binaries (94-2,479 bytes) with near-instant cold instantiation.",
       "Rust no_std cdylibs are only slightly larger than equivalent C (-nostdlib) binaries (498 vs 757 bytes for sum_u32) with the same two exports.",
       "Dart/WasmGC carries a real runtime cost: ~39.7 KB binary, 380 imports, and an instantiation glue module — the price of GC, strings, and host interop.",
-      "Warm execution across WAT, C, C++, Rust, and AssemblyScript is near-identical on V8; JS trails by 1.5-3.2x on these compute-heavy kernels; Dart/WasmGC results are measured per-workload in the rows above.",
+      `Warm execution: JavaScript takes ${jsOverCRange} the time of C / Wasm across these ${jsOverC.length} workloads; every language's time is in the rows above.`,
     ],
   },
 };
@@ -3158,11 +1782,11 @@ const mdContent = `# Multi-Language WebAssembly Benchmark Report
 Generated: ${report.generatedAt}
 
 ## Overview
-This report quantifies the overhead, binary footprint, cold instantiation latency, and warm execution speed across the same two kernels written in JavaScript, raw WAT, AssemblyScript, C, C++, Rust, and Dart (WasmGC). The Kotlin/Wasm row reports measured footprint only (its workload differs). All numbers are measured in this build — no synthesized values.
+This report quantifies the overhead, binary footprint, cold instantiation latency, and warm execution speed across the same two kernels written in JavaScript, raw WAT, AssemblyScript, C, C++, Rust, and Dart (WasmGC). The Kotlin/Wasm row reports measured footprint only (its workload differs). All numbers are measured in this build — no synthesized values. Warm execution is the median time of one warm call over ${REPORT_SAMPLES} samples, measured by the page runner (public/multilang-runner.js) after its warm-up; a call too short to time alone is timed in a batch.
 
 ## Benchmark Results
 
-### 1. Array Summation (\`sum-u32\`, 1,000 u32 elements, 200,000 iterations)
+### 1. Array Summation (\`sum-u32\`, 1,000,000 u32 elements)
 | Language / Toolchain           | Binary Size (bytes) | Cold Instantiation (ms) | Warm Execution (ms) | Speedup vs JS |
 | ------------------------------ | ------------------- | ----------------------- | ------------------- | ------------- |
 | **JavaScript** (V8 JIT)        | 0 B                 | 0.00 ms                 | ${sumVariants.js} ms            | 1.00×         |
@@ -3197,7 +1821,7 @@ This report quantifies the overhead, binary footprint, cold instantiation latenc
   (sumVariants.js / sumVariants.dart).toFixed(2)
 }×         |
 
-### 2. Fast Fourier Transform Butterfly (\`fft-kernel\`, 512 elements, 2,000 iterations)
+### 2. Fast Fourier Transform Butterfly (\`fft-kernel\`, 512 elements)
 | Language / Toolchain           | Binary Size (bytes) | Cold Instantiation (ms) | Warm Execution (ms) | Speedup vs JS |
 | ------------------------------ | ------------------- | ----------------------- | ------------------- | ------------- |
 | **JavaScript** (V8 JIT)        | 0 B                 | 0.00 ms                 | ${fftVariants.js} ms            | 1.00×         |
@@ -3227,7 +1851,7 @@ This report quantifies the overhead, binary footprint, cold instantiation latenc
   (fftVariants.js / fftVariants.dart).toFixed(2)
 }×         |
 
-### 3. Myers Diff (\`text-diff-patch\`, 512-line base, 30 interleaved edits, 60 warm iterations)
+### 3. Myers Diff (\`text-diff-patch\`, 512-line base, 30 interleaved edits)
 
 All variants are bit-identical to the JS myersDiff oracle (ops + editDistance + frontierSteps, test-verified).
 
@@ -3247,7 +1871,7 @@ All variants are bit-identical to the JS myersDiff oracle (ops + editDistance + 
   (myersVariants.js / myersVariants.dart).toFixed(2)
 }× |
 
-### 4. Strict-f32 GEMM (\`ml-gemm\`, one 128×128×128 product, 200 warm iterations)
+### 4. Strict-f32 GEMM (\`ml-gemm\`, one 128×128×128 product)
 
 All variants are bit-identical to the JS Math.fround oracle (test-verified). Dart/WasmGC emulates f32 with Math.fround per op — no f32 primitive in Dart — so its overhead is real and disclosed.
 
@@ -3270,9 +1894,9 @@ All variants are bit-identical to the JS Math.fround oracle (test-verified). Dar
   (gemmVariants.js / gemmVariants.dart).toFixed(2)
 }× |
 
-### 5. FIPS-180-4 SHA-256 (\`crypto-file-integrity\`, 1 MiB seeded fixture, 64 KiB chunks, 30 warm iterations)
+### 5. FIPS-180-4 SHA-256 (\`crypto-file-integrity\`, 1 MiB seeded fixture, 64 KiB chunks)
 
-All variants are bit-identical to the oracle digest (test-verified, incl. padding boundaries). Dart/WasmGC uses zero-copy Uint8Array views with no linear memory.
+All variants are bit-identical to the oracle digest (test-verified, incl. padding boundaries).
 
 | Language / Toolchain           | Binary Size (bytes) | Warm Execution (ms) | vs JS |
 | ------------------------------ | ------------------- | ------------------- | ----- |
@@ -3305,7 +1929,7 @@ All variants are bit-identical to the oracle digest (test-verified, incl. paddin
 
 ## Key Insights & Toolchain Overhead Analysis
 1. **Binary Size & Cold Startup**: raw WAT and AssemblyScript produce ultra-compact binaries with instantaneous instantiation; C/C++ via \`-nostdlib\` and Rust no_std cdylibs add minimal metadata (~500-1,150 bytes); managed WasmGC runtimes (Dart, Kotlin) carry runtime code (~37-40 KB) and import descriptors for GC/host interop.
-2. **Warm Execution Speed**: on V8, compiled C, C++, Rust, AssemblyScript, and Raw WAT reach near-identical peak throughput once JIT-warmed; WebAssembly delivers 1.5× to 3.2× speedups over pure JavaScript on math-heavy kernels. Dart/WasmGC numbers are in the rows above and are workload-specific.
+2. **Warm Execution Speed**: JavaScript takes ${jsOverCRange} the time of C / Wasm across the ${jsOverC.length} workloads of the JSON report (public/data/multilang-wasm-benchmark-report.v1.json); the tables above show five of them. Every language's time is workload-specific.
 `;
 
 await Deno.writeTextFile(`${benchmarksDir}/multilang-wasm-benchmark.md`, mdContent);
@@ -3363,6 +1987,8 @@ const manifestSources = [
   "benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts",
   "benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
   "scripts/build-multilang-wasm-benchmark.ts",
+  "scripts/measure-multilang-headless.ts",
+  "public/multilang-runner.js",
   "tests/multilang-wasm-benchmark.test.ts",
   "tests/multilang-gemm.test.ts",
   "tests/multilang-myers.test.ts",
