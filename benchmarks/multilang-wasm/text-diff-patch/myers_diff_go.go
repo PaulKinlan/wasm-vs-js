@@ -32,64 +32,129 @@ func copyU32ToJS(dst js.Value, src []uint32) int {
 	return js.CopyBytesToJS(asUint8View(dst), raw) / 4
 }
 
-type myersKernel struct {
-	base    []uint32
-	target  []uint32
-	outOp   []uint32
-	outX    []uint32
-	outY    []uint32
-	scratch []uint32
-}
+var (
+	// The staged input, and the arrays the kernel writes.
+	myersBase    []uint32
+	myersTarget  []uint32
+	myersOutOp   []uint32
+	myersOutX    []uint32
+	myersOutY    []uint32
+	myersScratch []uint32
+	myersOutCap  int
 
-func (k *myersKernel) myersDiff(
+	// What the last run returned and reported.
+	myersCount         int
+	myersEditDistance  uint32
+	myersFrontierSteps uint32
+)
+
+// stageMyersDiff copies the two inputs into Go memory and allocates the
+// output and scratch arrays. The harness calls it once, before timing, the
+// way it writes the inputs into a linear-memory module and lays out that
+// module's output and scratch regions. Of the output and scratch arguments
+// only the scratch length is used; the outputs hold outCap entries.
+func stageMyersDiff(
 	baseJs js.Value,
 	targetJs js.Value,
-	outOpJs js.Value,
-	outXJs js.Value,
-	outYJs js.Value,
-	_ js.Value, // scratchJs: Go keeps its own reusable scratch buffer
+	_ js.Value, // outOpJs
+	_ js.Value, // outXJs
+	_ js.Value, // outYJs
+	scratchJs js.Value,
 	outCap int,
-	edJs js.Value,
-	fsJs js.Value,
-) int {
+	_ js.Value, // edJs
+	_ js.Value, // fsJs
+) {
 	baseLen := baseJs.Length()
 	targetLen := targetJs.Length()
 
-	if cap(k.base) < baseLen {
-		k.base = make([]uint32, baseLen)
+	if cap(myersBase) < baseLen {
+		myersBase = make([]uint32, baseLen)
 	} else {
-		k.base = k.base[:baseLen]
+		myersBase = myersBase[:baseLen]
 	}
-	if cap(k.target) < targetLen {
-		k.target = make([]uint32, targetLen)
+	if cap(myersTarget) < targetLen {
+		myersTarget = make([]uint32, targetLen)
 	} else {
-		k.target = k.target[:targetLen]
+		myersTarget = myersTarget[:targetLen]
 	}
 	if baseLen > 0 {
-		copyU32FromJS(k.base, baseJs)
+		copyU32FromJS(myersBase, baseJs)
 	}
 	if targetLen > 0 {
-		copyU32FromJS(k.target, targetJs)
+		copyU32FromJS(myersTarget, targetJs)
 	}
 
 	if outCap < 0 {
 		outCap = 0
 	}
-	if cap(k.outOp) < outCap {
-		k.outOp = make([]uint32, outCap)
-		k.outX = make([]uint32, outCap)
-		k.outY = make([]uint32, outCap)
+	if cap(myersOutOp) < outCap {
+		myersOutOp = make([]uint32, outCap)
+		myersOutX = make([]uint32, outCap)
+		myersOutY = make([]uint32, outCap)
 	} else {
-		k.outOp = k.outOp[:outCap]
-		k.outX = k.outX[:outCap]
-		k.outY = k.outY[:outCap]
+		myersOutOp = myersOutOp[:outCap]
+		myersOutX = myersOutX[:outCap]
+		myersOutY = myersOutY[:outCap]
 	}
+	myersOutCap = outCap
 
-	base := k.base
-	target := k.target
-	outOp := k.outOp
-	outX := k.outX
-	outY := k.outY
+	scratchLen := scratchJs.Length()
+	if cap(myersScratch) < scratchLen {
+		myersScratch = make([]uint32, scratchLen)
+	} else {
+		myersScratch = myersScratch[:scratchLen]
+	}
+}
+
+// myersDiffStaged is the timed entry point: the kernel on the staged data.
+// It is a Wasm export, which the page calls directly, like a C export. A
+// function published through js.FuncOf is dispatched through wasm_exec.js and
+// the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel does not modify its inputs, so nothing is restored.
+//
+//go:wasmexport myers_diff_staged
+func myersDiffStaged() int32 {
+	myersCount = myersDiff(
+		myersBase,
+		myersTarget,
+		myersOutOp,
+		myersOutX,
+		myersOutY,
+		myersOutCap,
+		myersScratch,
+		&myersEditDistance,
+		&myersFrontierSteps,
+	)
+	return int32(myersCount)
+}
+
+// readMyersDiffOut copies the edit script and the two counters of the last
+// run to the caller, for the output check.
+func readMyersDiffOut(outOpJs, outXJs, outYJs, edJs, fsJs js.Value) {
+	count := myersCount
+	if count > 0 {
+		copyU32ToJS(outOpJs, myersOutOp[:count])
+		copyU32ToJS(outXJs, myersOutX[:count])
+		copyU32ToJS(outYJs, myersOutY[:count])
+	}
+	edJs.SetIndex(0, myersEditDistance)
+	fsJs.SetIndex(0, myersFrontierSteps)
+}
+
+// myersDiff is the kernel, a mirror of myers_diff.c.
+func myersDiff(
+	base []uint32,
+	target []uint32,
+	outOp []uint32,
+	outX []uint32,
+	outY []uint32,
+	outCap int,
+	scratch []uint32,
+	outEditDistance *uint32,
+	outFrontierSteps *uint32,
+) int {
+	baseLen := len(base)
+	targetLen := len(target)
 
 	prefix := 0
 	for prefix < baseLen && prefix < targetLen && base[prefix] == target[prefix] {
@@ -105,13 +170,11 @@ func (k *myersKernel) myersDiff(
 	maxD := n + m
 	vstride := 2*maxD + 1
 	needScratch := vstride * (maxD + 2)
-	if cap(k.scratch) < needScratch {
-		k.scratch = make([]uint32, needScratch)
-	} else {
-		k.scratch = k.scratch[:needScratch]
+	if len(scratch) < needScratch {
+		scratch = make([]uint32, needScratch)
 	}
-	v := k.scratch[:vstride]
-	trace := k.scratch[vstride : vstride+vstride*(maxD+1)]
+	v := scratch[:vstride]
+	trace := scratch[vstride : vstride+vstride*(maxD+1)]
 
 	count := 0
 	editDistance := 0
@@ -245,24 +308,17 @@ func (k *myersKernel) myersDiff(
 		outY[i], outY[j] = outY[j], outY[i]
 	}
 
-	if count > 0 {
-		copyU32ToJS(outOpJs, outOp[:count])
-		copyU32ToJS(outXJs, outX[:count])
-		copyU32ToJS(outYJs, outY[:count])
-	}
-	edJs.SetIndex(0, uint32(editDistance))
-	fsJs.SetIndex(0, uint32(frontierSteps))
+	*outEditDistance = uint32(editDistance)
+	*outFrontierSteps = uint32(frontierSteps)
 	return count
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := &myersKernel{}
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("myers_diff", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return kernel.myersDiff(
+	stage := func(args []js.Value) {
+		stageMyersDiff(
 			args[0],
 			args[1],
 			args[2],
@@ -273,14 +329,42 @@ func main() {
 			args[7],
 			args[8],
 		)
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	}
+
+	// myers_diff stages, runs and reads back in one call, for callers that
+	// pass their arrays along. Nothing times it.
+	myersFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stage(args)
+		count := myersDiffStaged()
+		readMyersDiffOut(args[2], args[3], args[4], args[7], args[8])
+		return count
+	})
+	stageMyersFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stage(args)
+		return nil
+	})
+	readMyersOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readMyersDiffOut(args[0], args[1], args[2], args[3], args[4])
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("myers_diff", myersFn)
+	obj.Set("stage_myers_diff", stageMyersFn)
+	obj.Set("read_myers_diff_out", readMyersOutFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
+
 	<-done
+	myersFn.Release()
+	stageMyersFn.Release()
+	readMyersOutFn.Release()
+	disposeFn.Release()
 }

@@ -1,11 +1,14 @@
 // Track B optimized Dart WasmGC kernel for ml-dense-mlp.
 //
-// Eliminates @JS('Math.fround') boundary calls and JS typed-array proxy
-// accesses by staging x, weights, bias, and scratch buffers in reusable native
-// WasmGC Float32Lists via manual copy loops. Applies bit-identical loop
+// Eliminates @JS('Math.fround') boundary calls. Applies bit-identical loop
 // interchange (bi/o/i -> bi/i/o) with 4x unrolling along contiguous weight
 // rows, uses Float32List store demotion for exact strict-f32 accumulation,
 // and reuses a single ByteData(8) for pow2Exact in frozen GELU-tanh.
+//
+// The harness calls stage_mlp_forward(...) once and times
+// mlp_forward_staged(): the kernel runs on native WasmGC Float32Lists that
+// staging filled (x, weights, bias) or allocated (scratch, output) before
+// timing.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -22,13 +25,6 @@ final Float64List _expCoeffs = Float64List.fromList(const <double>[
 
 final ByteData _pow2Bytes = ByteData(8);
 final Float32List _r = Float32List(4);
-
-Float32List _xBuf = Float32List(0);
-Float32List _wBuf = Float32List(0);
-Float32List _bBuf = Float32List(0);
-Float32List _sABuf = Float32List(0);
-Float32List _sBBuf = Float32List(0);
-Float32List _yBuf = Float32List(0);
 
 double _pow2Exact(int k) {
   _pow2Bytes.setUint32(0, 0, Endian.little);
@@ -76,8 +72,22 @@ double _geluFrozenF64(double p) {
 
 @JSExport()
 class MlpKernels {
-  @JSExport('mlp_forward')
-  void mlpForward(
+  static Float32List _xBuf = Float32List(0);
+  static Float32List _wBuf = Float32List(0);
+  static Float32List _bBuf = Float32List(0);
+  static Float32List _sABuf = Float32List(0);
+  static Float32List _sBBuf = Float32List(0);
+  static Float32List _yBuf = Float32List(0);
+  static int _batch = 0;
+  static int _width = 0;
+  static int _hiddenLayers = 0;
+
+  /// Copies the inputs into Dart lists and allocates the scratch and output
+  /// arrays. The harness calls this once, before timing, the way it writes
+  /// the inputs into a linear-memory module. [scratchAJs], [scratchBJs] and
+  /// [yJs] are not read or written here.
+  @JSExport('stage_mlp_forward')
+  void stageMlpForward(
     JSFloat32Array xJs,
     JSFloat32Array wJs,
     JSFloat32Array biasJs,
@@ -93,28 +103,70 @@ class MlpKernels {
     final wLen = layers * width * width;
     final bLen = layers * width;
 
-    if (_xBuf.length < bw) {
-      _xBuf = Float32List(bw);
-      _sABuf = Float32List(bw);
-      _sBBuf = Float32List(bw);
-      _yBuf = Float32List(bw);
-    }
-    if (_wBuf.length < wLen) _wBuf = Float32List(wLen);
-    if (_bBuf.length < bLen) _bBuf = Float32List(bLen);
+    _xBuf = Float32List(bw)..setRange(0, bw, xJs.toDart);
+    _wBuf = Float32List(wLen)..setRange(0, wLen, wJs.toDart);
+    _bBuf = Float32List(bLen)..setRange(0, bLen, biasJs.toDart);
+    _sABuf = Float32List(bw);
+    _sBBuf = Float32List(bw);
+    _yBuf = Float32List(bw);
+    _batch = batch;
+    _width = width;
+    _hiddenLayers = hiddenLayers;
+  }
 
+  /// The timed kernel: the forward pass on the staged inputs.
+  @JSExport('mlp_forward_staged')
+  void mlpForwardStaged() {
     final x = _xBuf;
     final w = _wBuf;
     final bias = _bBuf;
     final sA = _sABuf;
     final sB = _sBBuf;
     final y = _yBuf;
+    final batch = _batch;
+    final width = _width;
+    final hiddenLayers = _hiddenLayers;
+    _mlpForward(x, w, bias, sA, sB, y, batch, width, hiddenLayers);
+  }
 
-    final xRaw = xJs.toDart;
-    for (int i = 0; i < bw; i++) x[i] = xRaw[i];
-    final wRaw = wJs.toDart;
-    for (int i = 0; i < wLen; i++) w[i] = wRaw[i];
-    final bRaw = biasJs.toDart;
-    for (int i = 0; i < bLen; i++) bias[i] = bRaw[i];
+  /// Copies the last result to the caller, for the output check.
+  @JSExport('read_mlp_forward_out')
+  void readMlpForwardOut(JSFloat32Array yJs) {
+    yJs.toDart.setRange(0, _yBuf.length, _yBuf);
+  }
+
+  /// Stages, runs and reads back in one call, for callers that pass the
+  /// arrays along.
+  @JSExport('mlp_forward')
+  void mlpForward(
+    JSFloat32Array xJs,
+    JSFloat32Array wJs,
+    JSFloat32Array biasJs,
+    JSFloat32Array scratchAJs,
+    JSFloat32Array scratchBJs,
+    JSFloat32Array yJs,
+    int batch,
+    int width,
+    int hiddenLayers,
+  ) {
+    stageMlpForward(xJs, wJs, biasJs, scratchAJs, scratchBJs, yJs, batch, width, hiddenLayers);
+    mlpForwardStaged();
+    readMlpForwardOut(yJs);
+  }
+
+  static void _mlpForward(
+    Float32List x,
+    Float32List w,
+    Float32List bias,
+    Float32List sA,
+    Float32List sB,
+    Float32List y,
+    int batch,
+    int width,
+    int hiddenLayers,
+  ) {
+    final layers = hiddenLayers + 1;
+    final bw = batch * width;
 
     final r = _r;
     final w4 = width & ~3;
@@ -173,11 +225,6 @@ class MlpKernels {
         }
       }
       input = out;
-    }
-
-    final yRaw = yJs.toDart;
-    for (int i = 0; i < bw; i++) {
-      yRaw[i] = y[i];
     }
   }
 }

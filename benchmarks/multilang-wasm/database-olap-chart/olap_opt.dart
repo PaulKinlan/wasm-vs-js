@@ -5,6 +5,10 @@
 // Int64List entries during the filter pass so the bottom-up ping-pong merge
 // sort streams sequentially with zero indirect column lookups and a single
 // integer compare per step (100% bit-identical results and comparison counts).
+//
+// The input is copied into a Dart Uint32List before timing (stage_run); the
+// harness then times run_staged and reads the output words back with
+// read_run_out.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -25,7 +29,6 @@ const int _col4 = _header + 4 * _rows;
 const int _col5 = _header + 5 * _rows;
 const int _queryStart = _header + _rows * _rowWords;
 
-final Uint32List _inBuf = Uint32List(_totalWords);
 final Int64List _packA = Int64List(_rows);
 final Int64List _packB = Int64List(_rows);
 final Uint32List _count = Uint32List(_categories);
@@ -75,26 +78,67 @@ int _stableSortPacked(int length) {
 
 @JSExport()
 class OlapKernels {
+  // The staged input and byte length, and the list the kernel writes.
+  static Uint32List _input = Uint32List(0);
+  static Uint32List _result = Uint32List(0);
+  static int _byteLength = 0;
+
+  // What the last run returned.
+  static int _written = 0;
+
+  /// Copies the input into a Dart list, remembers the byte length and
+  /// allocates the output list. The harness calls this once, before timing,
+  /// the way it writes the input into a linear-memory module. Of the result
+  /// argument only the length is used.
+  @JSExport('stage_run')
+  void stageRun(JSUint32Array inputJs, JSUint32Array resultJs, int byteLength) {
+    final input = inputJs.toDart;
+    _input = Uint32List(input.length)..setRange(0, input.length, input);
+    _result = Uint32List(resultJs.toDart.length);
+    _byteLength = byteLength;
+  }
+
+  /// The timed kernel: runs the queries on the staged input. The kernel does
+  /// not modify its input, so nothing is restored.
+  @JSExport('run_staged')
+  int runStaged() {
+    final inBuf = _input;
+    final result = _result;
+    final byteLength = _byteLength;
+    final written = _run(inBuf, result, byteLength);
+    _written = written;
+    return written;
+  }
+
+  /// Copies the output words of the last run to the caller, for the output
+  /// check. A run that rejected its input wrote nothing.
+  @JSExport('read_run_out')
+  void readRunOut(JSUint32Array resultJs) {
+    resultJs.toDart.setRange(0, _written, _result);
+  }
+
+  /// Stages, runs and reads back in one call, for callers that pass the
+  /// arrays along.
   @JSExport('run')
   int run(JSUint32Array inputJs, JSUint32Array resultJs, int byteLength) {
-    final inputRaw = inputJs.toDart;
-    final result = resultJs.toDart;
+    stageRun(inputJs, resultJs, byteLength);
+    final written = runStaged();
+    readRunOut(resultJs);
+    return written;
+  }
+
+  static int _run(Uint32List inBuf, Uint32List result, int byteLength) {
     const expected = _totalWords * 4;
     if (byteLength != expected ||
-        inputRaw[0] != 0x50414c4f ||
-        inputRaw[1] != 1 ||
-        inputRaw[2] != _rows ||
-        inputRaw[3] != _queries ||
-        inputRaw[4] != _categories ||
-        inputRaw[5] != _top ||
-        inputRaw[6] != _rowWords ||
-        inputRaw[7] != _queryWords) {
+        inBuf[0] != 0x50414c4f ||
+        inBuf[1] != 1 ||
+        inBuf[2] != _rows ||
+        inBuf[3] != _queries ||
+        inBuf[4] != _categories ||
+        inBuf[5] != _top ||
+        inBuf[6] != _rowWords ||
+        inBuf[7] != _queryWords) {
       return 0;
-    }
-
-    final inBuf = _inBuf;
-    for (int i = 0; i < _totalWords; i++) {
-      inBuf[i] = inputRaw[i];
     }
 
     int c1 = 0, c2 = 0, c3 = 0, c4 = 0, c5 = 0;

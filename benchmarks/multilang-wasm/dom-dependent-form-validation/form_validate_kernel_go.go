@@ -187,7 +187,9 @@ func (k *formValidateKernels) validate() uint32 {
 	return errs
 }
 
-func (k *formValidateKernels) formValidateTrace(_ js.Value, args []js.Value) any {
+var globalKernel = &formValidateKernels{}
+
+func (k *formValidateKernels) runFormValidateTrace() uint32 {
 	k.fieldBuf = [formFields * formFieldCap]byte{}
 	k.seed = 0x2468ace0
 	var totalErrors uint32
@@ -257,21 +259,47 @@ func (k *formValidateKernels) formValidateTrace(_ js.Value, args []js.Value) any
 	k.results[0] = totalErrors
 	k.results[1] = active
 	k.results[2] = totalValidations
+	return totalErrors
+}
+
+//go:wasmexport form_validate_trace_staged
+func formValidateTraceStaged() uint32 {
+	return globalKernel.runFormValidateTrace()
+}
+
+//go:wasmexport form_validate_trace_out
+func formValidateTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func stageFormValidateTrace(_ js.Value, _ []js.Value) any {
+	return nil
+}
+
+func (k *formValidateKernels) formValidateTrace(_ js.Value, args []js.Value) any {
+	totalErrors := k.runFormValidateTrace()
 	copyU32ToJS(args[0], k.results[:])
 	return totalErrors
 }
 
 func main() {
-	k := &formValidateKernels{}
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("form_validate_trace", js.FuncOf(k.formValidateTrace))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageFn := js.FuncOf(stageFormValidateTrace)
+	legacyFn := js.FuncOf(globalKernel.formValidateTrace)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		closeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_form_validate_trace", stageFn)
+	obj.Set("form_validate_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

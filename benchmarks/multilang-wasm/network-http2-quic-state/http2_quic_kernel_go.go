@@ -50,13 +50,21 @@ const (
 
 type http2QuicState struct {
 	u8Ctor  js.Value
-	input   []byte
 	pending [pendingCap]byte
 	result  [stateWords]uint32
 	pos     int
 	val     uint32
 	pn      int
 }
+
+var (
+	// The parser state the entry points work on, as the statics of
+	// http2_quic_kernel.c.
+	parser http2QuicState
+
+	// The staged input.
+	http2QuicInput []byte
+)
 
 func (s *http2QuicState) asUint8View(v js.Value) js.Value {
 	return s.u8Ctor.New(v.Get("buffer"), v.Get("byteOffset"), v.Get("byteLength"))
@@ -444,17 +452,46 @@ func (s *http2QuicState) parseQuic(b []byte, start, end int, o *[stateWords]uint
 	}
 }
 
-func (s *http2QuicState) run(inputJs js.Value, inputLen int, resultJs js.Value) uint32 {
+// stageHttp2QuicState copies the input into Go memory. The harness calls it
+// once, before timing, the way it writes the input into a linear-memory
+// module. The result argument is not used: the state words are kept in the
+// parser and read back with readHttp2QuicStateOut.
+func stageHttp2QuicState(inputJs js.Value, inputLen int, _ js.Value) {
 	if inputLen < 0 {
 		inputLen = 0
 	}
-	if len(s.input) < inputLen {
-		s.input = make([]byte, inputLen)
+	if cap(http2QuicInput) < inputLen {
+		http2QuicInput = make([]byte, inputLen)
 	}
+	http2QuicInput = http2QuicInput[:inputLen]
 	if inputLen > 0 {
-		js.CopyBytesToGo(s.input[:inputLen], inputJs)
+		js.CopyBytesToGo(http2QuicInput, inputJs)
 	}
-	b := s.input[:inputLen]
+}
+
+// http2QuicStateStaged is the timed entry point: the kernel on the staged
+// input. It is a Wasm export, which the page calls directly, like a C export.
+// A function published through js.FuncOf is dispatched through wasm_exec.js
+// and the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel does not modify its input, so nothing is restored.
+//
+//go:wasmexport http2_quic_state_staged
+func http2QuicStateStaged() uint32 {
+	return parser.run(http2QuicInput)
+}
+
+// readHttp2QuicStateOut copies the state words of the last run to the caller,
+// for the output check.
+func readHttp2QuicStateOut(resultJs js.Value) {
+	outBytes := unsafe.Slice((*byte)(unsafe.Pointer(&parser.result[0])), stateWords*4)
+	js.CopyBytesToJS(parser.asUint8View(resultJs), outBytes)
+}
+
+// run is the kernel, a mirror of http2_quic_state in http2_quic_kernel.c: the
+// slice is the input buffer and its length, and the state words are left in
+// s.result.
+func (s *http2QuicState) run(b []byte) uint32 {
+	inputLen := len(b)
 	o := &s.result
 	clear(o[:])
 	o[sSchema] = 1
@@ -489,27 +526,44 @@ func (s *http2QuicState) run(inputJs js.Value, inputLen int, resultJs js.Value) 
 	if s.pn != 0 {
 		fail(o, 43)
 	}
-
-	outBytes := unsafe.Slice((*byte)(unsafe.Pointer(&s.result[0])), stateWords*4)
-	js.CopyBytesToJS(s.asUint8View(resultJs), outBytes)
 	return o[sErrors]
 }
 
 func main() {
-	state := &http2QuicState{
-		u8Ctor: js.Global().Get("Uint8Array"),
-	}
+	parser.u8Ctor = js.Global().Get("Uint8Array")
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("http2_quic_state", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return state.run(args[0], args[1].Int(), args[2])
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	// http2_quic_state stages, runs and reads back in one call, for callers
+	// that pass their arrays along. Nothing times it.
+	runFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageHttp2QuicState(args[0], args[1].Int(), args[2])
+		errs := http2QuicStateStaged()
+		readHttp2QuicStateOut(args[2])
+		return errs
+	})
+	stageFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageHttp2QuicState(args[0], args[1].Int(), args[2])
+		return nil
+	})
+	readOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readHttp2QuicStateOut(args[0])
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("http2_quic_state", runFn)
+	obj.Set("stage_http2_quic_state", stageFn)
+	obj.Set("read_http2_quic_state_out", readOutFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
+	runFn.Release()
+	stageFn.Release()
+	readOutFn.Release()
+	disposeFn.Release()
 }

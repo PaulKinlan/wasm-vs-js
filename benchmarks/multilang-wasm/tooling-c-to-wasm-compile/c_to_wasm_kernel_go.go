@@ -103,17 +103,17 @@ type cToWasmKernel struct {
 	batch  []byte
 	outBuf []byte
 
-	src    []byte
-	srcOff int
-	srcLen int
-	pos    int
-	base   uint32
+	src     []byte
+	srcOff  int
+	srcLen  int
+	pos     int
+	base    uint32
 	exprLen int
-	tokens uint32
-	ast    uint32
-	insns  uint32
-	err    int
-	val    uint32
+	tokens  uint32
+	ast     uint32
+	insns   uint32
+	err     int
+	val     uint32
 }
 
 func (k *cToWasmKernel) skipWs() {
@@ -482,29 +482,50 @@ func (k *cToWasmKernel) compileOne(batch []byte, srcOff, srcLen, hdrOff, hdrLen 
 	return p
 }
 
-func (k *cToWasmKernel) cToWasmCompile(
+var (
+	cToWasmInst      = &cToWasmKernel{}
+	stagedBatchLen   int
+	stagedOutCap     int
+	stagedOutPos     int
+	stagedCToWasmRes [6]uint32
+)
+
+func (k *cToWasmKernel) stageCToWasmCompile(
 	batchJs js.Value,
 	batchLen int,
 	outputJs js.Value,
-	resultsJs js.Value,
-) int {
-	if batchLen < 4 {
-		return -100
+	_ js.Value,
+) {
+	stagedBatchLen = batchLen
+	if batchLen > 0 {
+		if cap(k.batch) < batchLen {
+			k.batch = make([]byte, batchLen)
+		} else {
+			k.batch = k.batch[:batchLen]
+		}
+		js.CopyBytesToGo(k.batch, batchJs)
 	}
-	if cap(k.batch) < batchLen {
-		k.batch = make([]byte, batchLen)
-	} else {
-		k.batch = k.batch[:batchLen]
-	}
-	js.CopyBytesToGo(k.batch, batchJs)
-
 	outCap := outputJs.Length()
+	stagedOutCap = outCap
 	if cap(k.outBuf) < outCap {
 		k.outBuf = make([]byte, outCap)
 	} else {
 		k.outBuf = k.outBuf[:outCap]
 	}
+	stagedOutPos = 0
+}
 
+//go:wasmexport c_to_wasm_compile_staged
+func cToWasmCompileStagedExport() int32 {
+	return int32(cToWasmInst.cToWasmCompileStaged())
+}
+
+func (k *cToWasmKernel) cToWasmCompileStaged() int {
+	batchLen := stagedBatchLen
+	if batchLen < 4 {
+		return -100
+	}
+	outCap := stagedOutCap
 	batch := k.batch
 	count := int(readU32le(batch, 0))
 	pos := 4
@@ -546,10 +567,8 @@ func (k *cToWasmKernel) cToWasmCompile(
 		totalInsns += k.insns
 	}
 
-	if outPos > 0 {
-		js.CopyBytesToJS(outputJs, k.outBuf[:outPos])
-	}
-	results := [6]uint32{
+	stagedOutPos = outPos
+	stagedCToWasmRes = [6]uint32{
 		uint32(count),
 		uint32(outPos),
 		totalTokens,
@@ -557,16 +576,44 @@ func (k *cToWasmKernel) cToWasmCompile(
 		totalInsns,
 		fnv,
 	}
-	copyU32ToJS(resultsJs, results[:])
+	return outPos
+}
+
+func (k *cToWasmKernel) readCToWasmCompileOut(outputJs js.Value, resultsJs js.Value) {
+	if stagedOutPos > 0 {
+		js.CopyBytesToJS(outputJs, k.outBuf[:stagedOutPos])
+	}
+	copyU32ToJS(resultsJs, stagedCToWasmRes[:])
+}
+
+func (k *cToWasmKernel) cToWasmCompile(
+	batchJs js.Value,
+	batchLen int,
+	outputJs js.Value,
+	resultsJs js.Value,
+) int {
+	k.stageCToWasmCompile(batchJs, batchLen, outputJs, resultsJs)
+	outPos := k.cToWasmCompileStaged()
+	if outPos > 0 {
+		k.readCToWasmCompileOut(outputJs, resultsJs)
+	}
 	return outPos
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := &cToWasmKernel{}
+	kernel := cToWasmInst
 
 	obj := js.Global().Get("Object").New()
+	obj.Set("stage_c_to_wasm_compile", js.FuncOf(func(this js.Value, args []js.Value) any {
+		kernel.stageCToWasmCompile(args[0], args[1].Int(), args[2], args[3])
+		return nil
+	}))
+	obj.Set("read_c_to_wasm_compile_out", js.FuncOf(func(this js.Value, args []js.Value) any {
+		kernel.readCToWasmCompileOut(args[0], args[1])
+		return nil
+	}))
 	obj.Set("c_to_wasm_compile", js.FuncOf(func(this js.Value, args []js.Value) any {
 		return kernel.cToWasmCompile(args[0], args[1].Int(), args[2], args[3])
 	}))

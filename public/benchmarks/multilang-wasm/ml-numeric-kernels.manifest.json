@@ -167,7 +167,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls with native Float32List store demotion and a 2-slot rounding scratch, stages small tensors into reusable native typed arrays, hoists 4-channel accumulators in convF32/convI8, unrolls gemmI8, and caches row deltas in softmaxI8. Bit-identical across all 6 kernels (0x82cbdd1f). Measured 5.37x over Dart Track A in Node v25.3.0 (0.2826 ms -> 0.0526 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls with native Float32List store demotion and a 2-slot rounding scratch, hoists 4-channel accumulators in convF32/convI8, unrolls gemmI8, and caches row deltas in softmaxI8. Bit-identical across all 6 kernels (0x82cbdd1f)."
     },
     {
       "key": "cpp-simd",

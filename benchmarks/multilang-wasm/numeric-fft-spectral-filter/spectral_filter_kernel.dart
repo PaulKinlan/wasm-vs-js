@@ -5,6 +5,10 @@
 // floating-point result through a 1-element Float32List (same convention as
 // benchmarks/multilang-wasm/fft_kernel.dart) so every output float bit agrees
 // with JavaScript (Math.fround), WAT, AssemblyScript, C, C++, and Rust.
+//
+// The four inputs are copied into Dart lists before timing
+// (stage_spectral_filter), as the linear-memory variants run on a copy in
+// their memory; the harness times spectral_filter_staged().
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -65,8 +69,20 @@ class SpectralFilterKernels {
     }
   }
 
-  @JSExport('spectral_filter')
-  int spectralFilter(
+  // The staged input, and the list the kernel writes.
+  static Float32List _signal = Float32List(0);
+  static Float32List _window = Float32List(0);
+  static Float32List _twiddles = Float32List(0);
+  static Float32List _gains = Float32List(0);
+  static Float32List _data = Float32List(0);
+  static int _n = 0;
+
+  /// Copies the four inputs into Dart lists, allocates the output list and
+  /// remembers n. The harness calls this once, before timing, the way it
+  /// writes the inputs into a linear-memory module. Of the output argument
+  /// only the length is used.
+  @JSExport('stage_spectral_filter')
+  void stageSpectralFilter(
     JSFloat32Array signalJs,
     JSFloat32Array windowJs,
     JSFloat32Array twiddlesJs,
@@ -78,8 +94,59 @@ class SpectralFilterKernels {
     final window = windowJs.toDart;
     final twiddles = twiddlesJs.toDart;
     final gains = gainsJs.toDart;
-    final data = dataJs.toDart;
+    _signal = Float32List(signal.length)..setRange(0, signal.length, signal);
+    _window = Float32List(window.length)..setRange(0, window.length, window);
+    _twiddles = Float32List(twiddles.length)
+      ..setRange(0, twiddles.length, twiddles);
+    _gains = Float32List(gains.length)..setRange(0, gains.length, gains);
+    _data = Float32List(dataJs.toDart.length);
+    _n = n;
+  }
 
+  /// The timed kernel: filters the staged input. The kernel does not modify
+  /// its inputs, so nothing is restored.
+  @JSExport('spectral_filter_staged')
+  int spectralFilterStaged() {
+    final signal = _signal;
+    final window = _window;
+    final twiddles = _twiddles;
+    final gains = _gains;
+    final data = _data;
+    final n = _n;
+    return _spectralFilter(signal, window, twiddles, gains, data, n);
+  }
+
+  /// Copies the last result to the caller, for the output check.
+  @JSExport('read_spectral_filter_out')
+  void readSpectralFilterOut(JSFloat32Array dataJs) {
+    dataJs.toDart.setRange(0, _data.length, _data);
+  }
+
+  /// Stages, filters and reads back in one call, for callers that pass the
+  /// arrays along.
+  @JSExport('spectral_filter')
+  int spectralFilter(
+    JSFloat32Array signalJs,
+    JSFloat32Array windowJs,
+    JSFloat32Array twiddlesJs,
+    JSFloat32Array gainsJs,
+    JSFloat32Array dataJs,
+    int n,
+  ) {
+    stageSpectralFilter(signalJs, windowJs, twiddlesJs, gainsJs, dataJs, n);
+    final count = spectralFilterStaged();
+    readSpectralFilterOut(dataJs);
+    return count;
+  }
+
+  static int _spectralFilter(
+    Float32List signal,
+    Float32List window,
+    Float32List twiddles,
+    Float32List gains,
+    Float32List data,
+    int n,
+  ) {
     for (int i = 0; i < n; i++) {
       final idx = i << 1;
       data[idx] = _f32(signal[i] * window[i]);

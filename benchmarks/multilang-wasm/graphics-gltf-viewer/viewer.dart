@@ -7,6 +7,11 @@
 // 600*96*96*4 RGBA bytes) into an internal WasmGC buffer exposed via
 // `output_bytes()` (mirroring `output_ptr()` in viewer.c).
 //
+// The JSON, the mesh, the texture and the animation table are copied into
+// Dart lists before timing (stage_validate_gltf, stage_run), as the
+// linear-memory variants run on a copy in their memory; the harness then
+// times validate_gltf_staged and run_staged, which take no arguments.
+//
 // Dart ints are 64-bit signed: int64 edge functions and div_trunc (~/) match
 // C directly, while 32-bit unsigned FNV-1a mixes are masked with `& 0xFFFFFFFF`.
 
@@ -35,17 +40,30 @@ class ViewerKernels {
   int _jend = 0;
   int _jdepth = 0;
 
-  Int32List _pos = Int32List(0);
-  Int32List _norm = Int32List(0);
-  Int32List _uv = Int32List(0);
-  Uint32List _ind = Uint32List(0);
-  final Uint8List _texture = Uint8List(64 * 64 * 4);
-  final Int32List _anim = Int32List(_frames * 3);
+  // The staged JSON and the length validate_gltf was given.
+  static Uint8List _gltf = Uint8List(0);
+  static int _gltfLen = 0;
 
-  Int32List _sx = Int32List(0);
-  Int32List _sy = Int32List(0);
-  Int32List _sz = Int32List(0);
-  Int32List _rny = Int32List(0);
+  // The staged mesh, texture and animation table, and the numbers run was
+  // given.
+  static Int32List _pos = Int32List(0);
+  static Int32List _norm = Int32List(0);
+  static Int32List _uv = Int32List(0);
+  static Uint32List _ind = Uint32List(0);
+  static Uint8List _texture = Uint8List(0);
+  static Int32List _anim = Int32List(0);
+  static int _vertexCount = 0;
+  static int _indexCount = 0;
+  static int _decoderAllocations = 0;
+  static int _decoderApiCalls = 0;
+  static int _decoderBoundaries = 0;
+
+  // The per-vertex scratch lists, allocated when the mesh is staged.
+  static Int32List _sx = Int32List(0);
+  static Int32List _sy = Int32List(0);
+  static Int32List _sz = Int32List(0);
+  static Int32List _rny = Int32List(0);
+
   final Int32List _depthbuf = Int32List(_width * _height);
   final Uint8List _framePixels = Uint8List(_framePixelBytes);
 
@@ -215,11 +233,26 @@ class ViewerKernels {
     return _jsonNumber();
   }
 
-  @JSExport('validate_gltf')
-  int validate_gltf(JSUint8Array gltfJs, int len) {
+  /// Copies the JSON into a Dart list and remembers its length. The harness
+  /// calls this once, before timing, the way it writes the JSON into a
+  /// linear-memory module.
+  @JSExport('stage_validate_gltf')
+  void stageValidateGltf(JSUint8Array gltfJs, int len) {
+    _gltfLen = len;
+    if (len < 0) return;
+    _gltf = Uint8List(len)..setRange(0, len, gltfJs.toDart);
+  }
+
+  /// The first timed entry point: validates the staged JSON. The parser
+  /// reads it through `_json`, as viewer.c's parser reads the module's heap
+  /// through a pointer. The kernel does not modify its input, so nothing is
+  /// restored.
+  @JSExport('validate_gltf_staged')
+  int validateGltfStaged() {
+    final gltf = _gltf;
+    final len = _gltfLen;
     if (len < 0) return -1;
-    if (_json.length < len) _json = Uint8List(len);
-    _json.setRange(0, len, gltfJs.toDart);
+    _json = gltf;
     _jp = 0;
     _jend = len;
     _jdepth = 0;
@@ -234,9 +267,58 @@ class ViewerKernels {
     return 0;
   }
 
+  /// Stages and validates in one call, for callers that pass the JSON along.
+  /// Nothing times it.
+  @JSExport('validate_gltf')
+  int validate_gltf(JSUint8Array gltfJs, int len) {
+    stageValidateGltf(gltfJs, len);
+    return validateGltfStaged();
+  }
+
   @JSExport('output_bytes')
   JSUint8Array output_bytes() => _out.toJS;
 
+  /// Copies the mesh, the texture and the animation table into Dart lists,
+  /// remembers the numbers and allocates the per-vertex scratch lists. The
+  /// harness calls this once, before timing, the way it writes the inputs
+  /// into a linear-memory module.
+  @JSExport('stage_run')
+  void stageRun(
+    JSInt32Array posJs,
+    JSInt32Array normJs,
+    JSInt32Array uvJs,
+    JSUint32Array indJs,
+    JSUint8Array textureJs,
+    JSInt32Array animJs,
+    int vertexCount,
+    int indexCount,
+    int decoderAllocations,
+    int decoderApiCalls,
+    int decoderBoundaries,
+  ) {
+    _pos = Int32List(vertexCount * 3)
+      ..setRange(0, vertexCount * 3, posJs.toDart);
+    _norm = Int32List(vertexCount * 3)
+      ..setRange(0, vertexCount * 3, normJs.toDart);
+    _uv = Int32List(vertexCount * 2)
+      ..setRange(0, vertexCount * 2, uvJs.toDart);
+    _ind = Uint32List(indexCount)..setRange(0, indexCount, indJs.toDart);
+    _texture = Uint8List(64 * 64 * 4)
+      ..setRange(0, 64 * 64 * 4, textureJs.toDart);
+    _anim = Int32List(_frames * 3)..setRange(0, _frames * 3, animJs.toDart);
+    _sx = Int32List(vertexCount);
+    _sy = Int32List(vertexCount);
+    _sz = Int32List(vertexCount);
+    _rny = Int32List(vertexCount);
+    _vertexCount = vertexCount;
+    _indexCount = indexCount;
+    _decoderAllocations = decoderAllocations;
+    _decoderApiCalls = decoderApiCalls;
+    _decoderBoundaries = decoderBoundaries;
+  }
+
+  /// Stages and runs in one call, for callers that pass their arrays along.
+  /// Nothing times it.
   @JSExport('run')
   int run(
     JSInt32Array posJs,
@@ -251,32 +333,37 @@ class ViewerKernels {
     int decoderApiCalls,
     int decoderBoundaries,
   ) {
-    if (_pos.length < vertexCount * 3) {
-      _pos = Int32List(vertexCount * 3);
-      _norm = Int32List(vertexCount * 3);
-      _uv = Int32List(vertexCount * 2);
-      _sx = Int32List(vertexCount);
-      _sy = Int32List(vertexCount);
-      _sz = Int32List(vertexCount);
-      _rny = Int32List(vertexCount);
-    }
-    if (_ind.length < indexCount) {
-      _ind = Uint32List(indexCount);
-    }
+    stageRun(
+      posJs,
+      normJs,
+      uvJs,
+      indJs,
+      textureJs,
+      animJs,
+      vertexCount,
+      indexCount,
+      decoderAllocations,
+      decoderApiCalls,
+      decoderBoundaries,
+    );
+    return runStaged();
+  }
 
-    _pos.setRange(0, vertexCount * 3, posJs.toDart);
-    _norm.setRange(0, vertexCount * 3, normJs.toDart);
-    _uv.setRange(0, vertexCount * 2, uvJs.toDart);
-    _ind.setRange(0, indexCount, indJs.toDart);
-    _texture.setRange(0, 64 * 64 * 4, textureJs.toDart);
-    _anim.setRange(0, _frames * 3, animJs.toDart);
-
+  /// The second timed entry point: animates, picks and rasterizes the staged
+  /// model. The kernel does not modify its inputs, so nothing is restored.
+  @JSExport('run_staged')
+  int runStaged() {
     final pos = _pos;
     final norm = _norm;
     final uv = _uv;
     final ind = _ind;
     final texture = _texture;
     final anim = _anim;
+    final vertexCount = _vertexCount;
+    final indexCount = _indexCount;
+    final decoderAllocations = _decoderAllocations;
+    final decoderApiCalls = _decoderApiCalls;
+    final decoderBoundaries = _decoderBoundaries;
     final sx = _sx;
     final sy = _sy;
     final sz = _sz;

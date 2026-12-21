@@ -5,6 +5,11 @@
 // conv2a -> 3x3 stride-1 conv2b with skip connection -> 8x8 GAP -> 10-class
 // dense layer) over a batch of 16x16x3 int8 images and returns the FNV-1a
 // digest over all logits and predicted classes.
+//
+// The harness calls stage_int8_resnet_infer(...) once and times
+// int8_resnet_infer_staged(): the kernel runs on Go arrays the images and the
+// weights were copied into before timing, as the linear-memory C/C++/Rust
+// variants run on a copy in their memory.
 
 package main
 
@@ -39,15 +44,22 @@ const (
 )
 
 type int8ResnetState struct {
-	u8Ctor     js.Value
+	u8Ctor js.Value
+
+	// The staged images, weights and image count.
 	inputBuf   [maxInput]int8
 	weightsBuf [weightsBufSize]int8
-	featBufA   [featBytes]int8
-	featBufB   [featBytes]int8
-	featBufC   [featBytes]int8
-	acc        [featC]int32
-	gap        [featC]int32
+	numImages  int
+
+	// The arrays the kernel works in, as the statics of int8_resnet_infer.c.
+	featBufA [featBytes]int8
+	featBufB [featBytes]int8
+	featBufC [featBytes]int8
+	acc      [featC]int32
+	gap      [featC]int32
 }
+
+var state int8ResnetState
 
 func (s *int8ResnetState) asUint8View(v js.Value) js.Value {
 	return s.u8Ctor.New(v.Get("buffer"), v.Get("byteOffset"), v.Get("byteLength"))
@@ -63,11 +75,7 @@ func clampReluI8(x int32) int8 {
 	return int8(x)
 }
 
-func (s *int8ResnetState) conv13x3S2(imgOff int, out []int8) {
-	img := s.inputBuf[:]
-	w := s.weightsBuf[:]
-	acc := s.acc[:]
-
+func conv13x3S2(img, w []int8, acc []int32, imgOff int, out []int8) {
 	for oy := 0; oy < featH; oy++ {
 		for ox := 0; ox < featW; ox++ {
 			for oc := 0; oc < featC; oc++ {
@@ -102,10 +110,7 @@ func (s *int8ResnetState) conv13x3S2(imgOff int, out []int8) {
 	}
 }
 
-func (s *int8ResnetState) conv3x3S1Relu(src []int8, wOff, bOff int, out []int8) {
-	w := s.weightsBuf[:]
-	acc := s.acc[:]
-
+func conv3x3S1Relu(src, w []int8, acc []int32, wOff, bOff int, out []int8) {
 	for oy := 0; oy < featH; oy++ {
 		for ox := 0; ox < featW; ox++ {
 			for oc := 0; oc < featC; oc++ {
@@ -140,10 +145,7 @@ func (s *int8ResnetState) conv3x3S1Relu(src []int8, wOff, bOff int, out []int8) 
 	}
 }
 
-func (s *int8ResnetState) conv3x3S1SkipRelu(src, skip []int8, wOff, bOff int, out []int8) {
-	w := s.weightsBuf[:]
-	acc := s.acc[:]
-
+func conv3x3S1SkipRelu(src, skip, w []int8, acc []int32, wOff, bOff int, out []int8) {
 	for oy := 0; oy < featH; oy++ {
 		for ox := 0; ox < featW; ox++ {
 			for oc := 0; oc < featC; oc++ {
@@ -178,7 +180,11 @@ func (s *int8ResnetState) conv3x3S1SkipRelu(src, skip []int8, wOff, bOff int, ou
 	}
 }
 
-func (s *int8ResnetState) infer(imagesJs, weightsJs js.Value, numImages int) uint32 {
+// stage copies the images and the weights into Go memory and remembers the
+// image count. The harness calls it once, before timing, the way it writes
+// both into a linear-memory module.
+func (s *int8ResnetState) stage(imagesJs, weightsJs js.Value, numImages int) {
+	s.numImages = numImages
 	if numImages > maxImages {
 		numImages = maxImages
 	}
@@ -199,19 +205,44 @@ func (s *int8ResnetState) infer(imagesJs, weightsJs js.Value, numImages int) uin
 		dst := unsafe.Slice((*byte)(unsafe.Pointer(&s.weightsBuf[0])), wLen)
 		js.CopyBytesToGo(dst, s.asUint8View(weightsJs))
 	}
+}
 
-	w := s.weightsBuf[:]
-	fA := s.featBufA[:]
-	fB := s.featBufB[:]
-	fC := s.featBufC[:]
-	gap := s.gap[:]
+// int8ResnetInferStaged is the timed entry point: the kernel on the staged
+// images and weights. It is a Wasm export, which the page calls directly,
+// like a C export. A function published through js.FuncOf is dispatched
+// through wasm_exec.js and the Go scheduler on every call; only the entry
+// points that run once go that way.
+//
+//go:wasmexport int8_resnet_infer_staged
+func int8ResnetInferStaged() uint32 {
+	return int8ResnetInfer(
+		state.inputBuf[:],
+		state.weightsBuf[:],
+		state.featBufA[:],
+		state.featBufB[:],
+		state.featBufC[:],
+		state.acc[:],
+		state.gap[:],
+		state.numImages,
+	)
+}
+
+// int8ResnetInfer is the kernel, a mirror of int8_resnet_infer.c. convAcc is
+// the accumulator array of the three convolutions.
+func int8ResnetInfer(input, w, fA, fB, fC []int8, convAcc, gap []int32, numImages int) uint32 {
+	if numImages > maxImages {
+		numImages = maxImages
+	}
+	if numImages < 0 {
+		numImages = 0
+	}
 
 	digest := uint32(2166136261)
 
 	for img := 0; img < numImages; img++ {
-		s.conv13x3S2(img*imgBytes, fA)
-		s.conv3x3S1Relu(fA, offConv2aW, offConv2aB, fB)
-		s.conv3x3S1SkipRelu(fB, fA, offConv2bW, offConv2bB, fC)
+		conv13x3S2(input, w, convAcc, img*imgBytes, fA)
+		conv3x3S1Relu(fA, w, convAcc, offConv2aW, offConv2aB, fB)
+		conv3x3S1SkipRelu(fB, fA, w, convAcc, offConv2bW, offConv2bB, fC)
 
 		for c := 0; c < featC; c++ {
 			sum := int32(0)
@@ -249,20 +280,33 @@ func (s *int8ResnetState) infer(imagesJs, weightsJs js.Value, numImages int) uin
 }
 
 func main() {
-	state := &int8ResnetState{
-		u8Ctor: js.Global().Get("Uint8Array"),
-	}
+	state.u8Ctor = js.Global().Get("Uint8Array")
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("int8_resnet_infer", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return state.infer(args[0], args[1], args[2].Int())
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	// int8_resnet_infer stages and runs in one call, for callers that pass
+	// their arrays along. Nothing times it.
+	inferFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		state.stage(args[0], args[1], args[2].Int())
+		return int8ResnetInferStaged()
+	})
+	stageFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		state.stage(args[0], args[1], args[2].Int())
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("int8_resnet_infer", inferFn)
+	obj.Set("stage_int8_resnet_infer", stageFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
+
 	<-done
+	inferFn.Release()
+	stageFn.Release()
+	disposeFn.Release()
 }

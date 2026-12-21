@@ -1,6 +1,10 @@
 // Dart/WasmGC mirror of the frozen cad-mesh-repair engine — bit-identical to
 // engine.js repairMeshJavaScript (strict-f32 quantization via fround, matching
-// the C/Rust f32 arithmetic). ABI: meshRepair(input, outWords) -> word count.
+// the C/Rust f32 arithmetic). ABI: stage_meshRepair(input, outWords) copies
+// the STL into a Dart list once, before timing, as the linear-memory variants
+// run on a copy in their memory; meshRepair_staged() -> word count is the
+// timed kernel; read_meshRepair_out(outWords) copies the last result out.
+// meshRepair(input, outWords) -> word count is the three in sequence.
 //
 // Dart has no f32 primitive, so every quantization multiply/add is rounded
 // with Math.fround (f64 -> f32) exactly like the JS oracle's Math.fround chain
@@ -19,10 +23,53 @@ const int HEADER_WORDS = 20;
 
 @JSExport()
 class MeshRepairKernels {
+  // The staged input, and the list the kernel writes.
+  static Uint8List _input = Uint8List(0);
+  static Int32List _outWords = Int32List(0);
+
+  // What the last run returned.
+  static int _words = 0;
+
+  /// Copies the STL into a Dart list and allocates the output list. The
+  /// harness calls this once, before timing, the way it writes the STL into a
+  /// linear-memory module, whose output region is laid out in its memory. Of
+  /// the output argument only the length is used.
+  @JSExport('stage_meshRepair')
+  void stageMeshRepair(JSUint8Array inputJs, JSInt32Array outJs) {
+    final input = inputJs.toDart;
+    _input = Uint8List(input.length)..setRange(0, input.length, input);
+    _outWords = Int32List(outJs.toDart.length);
+  }
+
+  /// The timed kernel: repairs the staged STL. The kernel does not modify
+  /// its input, so nothing is restored.
+  @JSExport('meshRepair_staged')
+  int meshRepairStaged() {
+    final input = _input;
+    final outWords = _outWords;
+    final words = _meshRepair(input, outWords);
+    _words = words;
+    return words;
+  }
+
+  /// Copies the words of the last run to the caller, for the output check.
+  @JSExport('read_meshRepair_out')
+  void readMeshRepairOut(JSInt32Array outJs) {
+    final words = _words;
+    if (words > 0) outJs.toDart.setRange(0, words, _outWords);
+  }
+
+  /// Stages, repairs and reads back in one call, for callers that pass the
+  /// arrays along.
   @JSExport('meshRepair')
   int meshRepair(JSUint8Array inputJs, JSInt32Array outJs) {
-    final input = inputJs.toDart; // zero-copy Uint8List view on Wasm
-    final outWords = outJs.toDart; // zero-copy Int32List view
+    stageMeshRepair(inputJs, outJs);
+    final words = meshRepairStaged();
+    readMeshRepairOut(outJs);
+    return words;
+  }
+
+  static int _meshRepair(Uint8List input, Int32List outWords) {
     if (input.length < 84) return -1;
     final n = _readU32(input, 80);
     if (n < 1 || n > MAXF || input.length != 84 + n * 50) return -2;
@@ -175,15 +222,15 @@ class MeshRepairKernels {
     return off;
   }
 
-  int _readU32(Uint8List p, int at) {
+  static int _readU32(Uint8List p, int at) {
     return p[at] | (p[at + 1] << 8) | (p[at + 2] << 16) | (p[at + 3] << 24);
   }
 
-  double _readF32(Uint8List p, int at) {
+  static double _readF32(Uint8List p, int at) {
     return ByteData.sublistView(p).getFloat32(at, Endian.little);
   }
 
-  int _quant(double x) {
+  static int _quant(double x) {
     if (x != x || x > 100000.0 || x < -100000.0) return 0x7fffffff;
     final product = fround(x * 10000.0);
     final adjusted = fround(product + (product < 0 ? -0.5 : 0.5));

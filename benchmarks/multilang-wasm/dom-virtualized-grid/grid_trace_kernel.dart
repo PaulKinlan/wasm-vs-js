@@ -37,7 +37,9 @@ class VirtualizedGridKernels {
   final Uint32List _visible = Uint32List(_maxMounted);
   final Uint8List _used = Uint8List(_maxMounted);
 
-  late Uint8List _fixture;
+  Uint8List _fixture = Uint8List(0);
+  int _fixtureLen = 0;
+  final Uint32List _results = Uint32List(18);
 
   int _slotCount = 0;
   int _commandDigest = 0;
@@ -241,11 +243,18 @@ class VirtualizedGridKernels {
     _finalVisibleLength = visibleLength;
   }
 
-  @JSExport('grid_trace')
-  int gridTrace(JSUint8Array fixtureJs, JSUint32Array resultsJs, int fixtureLen) {
-    _fixture = fixtureJs.toDart;
-    final results = resultsJs.toDart;
-    if (fixtureLen != _fixtureBytes) return 1;
+  @JSExport('stage_grid_trace')
+  void stageGridTrace(
+      JSUint8Array fixtureJs, JSUint32Array resultsJs, int fixtureLen) {
+    final src = fixtureJs.toDart;
+    final n = src.length;
+    _fixture = Uint8List(n)..setRange(0, n, src);
+    _fixtureLen = fixtureLen;
+  }
+
+  @JSExport('grid_trace_staged')
+  int gridTraceStaged() {
+    if (_fixtureLen != _fixtureBytes) return 1;
     if (_read32(0) != _magic ||
         _read32(4) != 1 ||
         _read32(8) != _rows ||
@@ -329,25 +338,38 @@ class VirtualizedGridKernels {
       _reconcile(action);
     }
 
-    results[0] = _commandDigest;
-    results[1] = _rowsScanned;
-    results[2] = _comparisons;
-    results[3] = _events;
-    results[4] = _commandCount;
-    results[5] = _physicalCreates;
-    results[6] = _physicalReuses;
-    results[7] = _physicalUpdates;
-    results[8] = _physicalPlacements;
-    results[9] = _physicalHides;
-    results[10] = _focusOperations;
-    results[11] = _layoutReads;
-    results[12] = _finalStart;
-    results[13] = _finalEnd;
-    results[14] = _finalVisibleLength;
-    results[15] = _focused;
-    results[16] = _selected;
-    results[17] = _filteredLength;
+    _results[0] = _commandDigest;
+    _results[1] = _rowsScanned;
+    _results[2] = _comparisons;
+    _results[3] = _events;
+    _results[4] = _commandCount;
+    _results[5] = _physicalCreates;
+    _results[6] = _physicalReuses;
+    _results[7] = _physicalUpdates;
+    _results[8] = _physicalPlacements;
+    _results[9] = _physicalHides;
+    _results[10] = _focusOperations;
+    _results[11] = _layoutReads;
+    _results[12] = _finalStart;
+    _results[13] = _finalEnd;
+    _results[14] = _finalVisibleLength;
+    _results[15] = _focused;
+    _results[16] = _selected;
+    _results[17] = _filteredLength;
     return 0;
+  }
+
+  @JSExport('grid_trace_out')
+  int gridTraceOut(int i) => _results[i];
+
+  @JSExport('grid_trace')
+  int gridTrace(JSUint8Array fixtureJs, JSUint32Array resultsJs, int fixtureLen) {
+    stageGridTrace(fixtureJs, resultsJs, fixtureLen);
+    final status = gridTraceStaged();
+    if (status == 0) {
+      resultsJs.toDart.setRange(0, 18, _results);
+    }
+    return status;
   }
 }
 

@@ -3,7 +3,11 @@
 // path_tracer_go.go — Go / Wasm (Track A) mirror of the frozen
 // graphics-cpu-path-tracer engine (path_tracer.dart and path_tracer.c),
 // bit-identical framebuffer + 9 counters to the JS/C oracle using strict f32
-// arithmetic. ABI: render(width, height, spp, framebufferOut, countersOut).
+// arithmetic. ABI: stage_render(width, height, spp, framebufferOut,
+// countersOut) once, then render_staged() per timed call, then
+// read_render_out(framebufferOut, countersOut) for the output check.
+// render(width, height, spp, framebufferOut, countersOut) is the three in
+// sequence.
 
 package main
 
@@ -36,9 +40,9 @@ type sphere struct {
 }
 
 type bvhNode struct {
-	left, right, primitive     int
-	minx, miny, minz           float32
-	maxx, maxy, maxz           float32
+	left, right, primitive int
+	minx, miny, minz       float32
+	maxx, maxy, maxz       float32
 }
 
 var ptSpheres = [7]sphere{
@@ -212,28 +216,67 @@ func tone(value float32) uint8 {
 	return uint8(q)
 }
 
-type pathTracerKernel struct {
-	fb []byte
+var (
+	// The staged arguments, and the arrays the kernel writes.
+	ptWidth       int
+	ptHeight      int
+	ptSPP         int
+	ptFramebuffer []byte
+	ptCounters    [9]int32
+
+	// What the last run returned.
+	ptStatus int32 = 1
+)
+
+// stageRender remembers the frame size and the sample count and allocates the
+// framebuffer in Go memory. The harness calls it once, before timing; a
+// linear-memory module has its framebuffer and counters laid out in its
+// memory. Of the two output arguments only the framebuffer's length is used;
+// the counters are a fixed array of nine.
+func stageRender(width, height, spp int, framebufferJs, countersJs js.Value) {
+	ptWidth = width
+	ptHeight = height
+	ptSPP = spp
+	ptFramebuffer = make([]byte, framebufferJs.Length())
 }
 
-func (k *pathTracerKernel) render(this js.Value, args []js.Value) any {
-	width := args[0].Int()
-	height := args[1].Int()
-	spp := args[2].Int()
-	framebufferJs := args[3]
-	countersJs := args[4]
+// renderStaged is the timed entry point: the kernel on the staged arguments.
+// It is a Wasm export, which the page calls directly, like a C export. A
+// function published through js.FuncOf is dispatched through wasm_exec.js and
+// the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel has no input array, and resets its counters itself, so
+// nothing is restored.
+//
+//go:wasmexport render_staged
+func renderStaged() int32 {
+	ptStatus = render(ptWidth, ptHeight, ptSPP, ptFramebuffer, &ptCounters)
+	return ptStatus
+}
 
+// readRenderOut copies the framebuffer and the counters of the last run to
+// the caller, for the output check. A run that failed wrote neither.
+func readRenderOut(framebufferJs, countersJs js.Value) {
+	if ptStatus != 0 {
+		return
+	}
+	if len(ptFramebuffer) > 0 {
+		js.CopyBytesToJS(framebufferJs, ptFramebuffer)
+	}
+	ctBytes := unsafe.Slice((*byte)(unsafe.Pointer(&ptCounters[0])), len(ptCounters)*4)
+	js.CopyBytesToJS(asUint8Array(countersJs), ctBytes)
+}
+
+// render is the kernel, a mirror of path_tracer.c's render. The framebuffer
+// and the counters, which are static arrays there, are arguments here.
+func render(width, height, spp int, fb []byte, ct *[9]int32) int32 {
 	if width < 1 || height < 1 || spp < 1 || width > ptMaxWidth || height > ptMaxHeight || spp > ptMaxSPP {
 		return 1
 	}
 
 	fbLen := width * height * 4
-	if fbLen > len(k.fb) {
-		k.fb = make([]byte, fbLen)
-	}
-	fb := k.fb[:fbLen]
+	fb = fb[:fbLen]
 
-	var ct [9]int32
+	*ct = [9]int32{}
 	ct[4] = int32(width * height * spp)
 	ct[6] = 0
 	ct[8] = 1
@@ -267,7 +310,7 @@ func (k *pathTracerKernel) render(this js.Value, args []js.Value) any {
 				radiance := vec3{0.0, 0.0, 0.0}
 				ct[0]++
 				for bounce := 0; bounce < ptMaxBounces; bounce++ {
-					hitIndex, hitP, hitN := intersect(origin, direction, &ct)
+					hitIndex, hitP, hitN := intersect(origin, direction, ct)
 					if hitIndex < 0 {
 						break
 					}
@@ -321,11 +364,6 @@ func (k *pathTracerKernel) render(this js.Value, args []js.Value) any {
 		}
 	}
 
-	if fbLen > 0 {
-		js.CopyBytesToJS(framebufferJs, fb)
-	}
-	ctBytes := unsafe.Slice((*byte)(unsafe.Pointer(&ct[0])), len(ct)*4)
-	js.CopyBytesToJS(asUint8Array(countersJs), ctBytes)
 	return 0
 }
 
@@ -334,18 +372,44 @@ func main() {
 	done := make(chan struct{})
 	disposed := false
 
-	kernel := &pathTracerKernel{
-		fb: make([]byte, 16*16*4),
+	stage := func(args []js.Value) {
+		stageRender(args[0].Int(), args[1].Int(), args[2].Int(), args[3], args[4])
 	}
-	obj := js.Global().Get("Object").New()
-	obj.Set("render", js.FuncOf(kernel.render))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+
+	// render stages, runs and reads back in one call, for callers that pass
+	// their arrays along. Nothing times it.
+	renderFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stage(args)
+		status := renderStaged()
+		readRenderOut(args[3], args[4])
+		return status
+	})
+	stageRenderFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stage(args)
+		return nil
+	})
+	readRenderOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readRenderOut(args[0], args[1])
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("render", renderFn)
+	obj.Set("stage_render", stageRenderFn)
+	obj.Set("read_render_out", readRenderOutFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
+
 	<-done
+	renderFn.Release()
+	stageRenderFn.Release()
+	readRenderOutFn.Release()
+	disposeFn.Release()
 }

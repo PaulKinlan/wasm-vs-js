@@ -6,6 +6,10 @@
 // and 4 Lists per _hitBox), flattens sphere/BVH tables into typed arrays,
 // precomputes per-ray inverse directions, and accumulates counters in local
 // ints (100% bit-identical framebuffer and counters).
+//
+// ABI as path_tracer.dart: stage_render(...) once, render_staged() per timed
+// call, read_render_out(...) for the output check; render(...) is the three
+// in sequence.
 
 import 'dart:js_interop';
 import 'dart:math' as math;
@@ -78,6 +82,64 @@ int _tone(double value) {
 
 @JSExport()
 class PathTracerKernels {
+  // The staged arguments, and the lists the kernel writes.
+  static int _width = 0;
+  static int _height = 0;
+  static int _spp = 0;
+  static Uint8List _fb = Uint8List(0);
+  static Int32List _ct = Int32List(0);
+
+  // What the last run returned.
+  static int _status = 1;
+
+  /// Remembers the frame size and the sample count and allocates the
+  /// framebuffer and counter lists. The harness calls this once, before
+  /// timing; a linear-memory module has its framebuffer and counters laid out
+  /// in its memory. Of the two output arguments only the lengths are used.
+  @JSExport('stage_render')
+  void stageRender(
+    JSAny widthJs,
+    JSAny heightJs,
+    JSAny sppJs,
+    JSUint8Array framebufferJs,
+    JSInt32Array countersJs,
+  ) {
+    _width = (widthJs as JSNumber).toDartInt;
+    _height = (heightJs as JSNumber).toDartInt;
+    _spp = (sppJs as JSNumber).toDartInt;
+    _fb = Uint8List(framebufferJs.toDart.length);
+    _ct = Int32List(countersJs.toDart.length);
+  }
+
+  /// The timed kernel: renders the staged frame. The kernel has no input
+  /// list, and writes every counter itself, so nothing is restored.
+  @JSExport('render_staged')
+  int renderStaged() {
+    final width = _width;
+    final height = _height;
+    final spp = _spp;
+    final fb = _fb;
+    final ct = _ct;
+    final status = _render(width, height, spp, fb, ct);
+    _status = status;
+    return status;
+  }
+
+  /// Copies the framebuffer and the counters of the last run to the caller,
+  /// for the output check. A run that failed wrote neither.
+  @JSExport('read_render_out')
+  void readRenderOut(JSUint8Array framebufferJs, JSInt32Array countersJs) {
+    if (_status != 0) {
+      return;
+    }
+    final fb = _fb;
+    final ct = _ct;
+    framebufferJs.toDart.setRange(0, fb.length, fb);
+    countersJs.toDart.setRange(0, ct.length, ct);
+  }
+
+  /// Stages, renders and reads back in one call, for callers that pass the
+  /// arrays along.
   @JSExport('render')
   int render(
     JSAny widthJs,
@@ -86,11 +148,13 @@ class PathTracerKernels {
     JSUint8Array framebufferJs,
     JSInt32Array countersJs,
   ) {
-    final width = (widthJs as JSNumber).toDartInt;
-    final height = (heightJs as JSNumber).toDartInt;
-    final spp = (sppJs as JSNumber).toDartInt;
-    final fb = framebufferJs.toDart;
-    final ct = countersJs.toDart;
+    stageRender(widthJs, heightJs, sppJs, framebufferJs, countersJs);
+    final status = renderStaged();
+    readRenderOut(framebufferJs, countersJs);
+    return status;
+  }
+
+  static int _render(int width, int height, int spp, Uint8List fb, Int32List ct) {
     if (width < 1 ||
         height < 1 ||
         spp < 1 ||

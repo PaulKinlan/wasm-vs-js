@@ -43,6 +43,8 @@ type gatewayState struct {
 	dFields        uint32
 	dVarintBytes   uint32
 	dUnknownFields uint32
+	fixtureLen     int
+	results        [8]uint32
 }
 
 var gw gatewayState
@@ -294,19 +296,25 @@ func mod3U64(lo, hi uint32) uint32 {
 	return uint32(v % 3)
 }
 
-func protobufGateway(_ js.Value, args []js.Value) any {
+func stageProtobufGateway(_ js.Value, args []js.Value) any {
 	fixtureJs := args[0]
-	resultsJs := args[1]
 	fixtureLen := args[2].Int()
+	gw.fixtureLen = fixtureLen
+	if fixtureLen >= 4 {
+		if cap(gw.fixture) < fixtureLen {
+			gw.fixture = make([]byte, fixtureLen)
+		}
+		gw.fixture = gw.fixture[:fixtureLen]
+		js.CopyBytesToGo(gw.fixture, fixtureJs)
+	}
+	return nil
+}
 
+func runProtobufGateway() int32 {
+	fixtureLen := gw.fixtureLen
 	if fixtureLen < 4 {
 		return -1
 	}
-	if cap(gw.fixture) < fixtureLen {
-		gw.fixture = make([]byte, fixtureLen)
-	}
-	gw.fixture = gw.fixture[:fixtureLen]
-	js.CopyBytesToGo(gw.fixture, fixtureJs)
 
 	gw.fnv = 0x811c9dc5
 	count := gw.readU32LE(0)
@@ -360,18 +368,35 @@ func protobufGateway(_ js.Value, args []js.Value) any {
 		return -6
 	}
 
-	var results [8]uint32
-	results[0] = cMessages
-	results[1] = cFields
-	results[2] = cVarintBytes
-	results[3] = cUnknownFields
-	results[4] = cFiltered
-	results[5] = uint32(fixtureLen)
-	results[6] = gw.fnv
-	results[7] = 0
+	gw.results[0] = cMessages
+	gw.results[1] = cFields
+	gw.results[2] = cVarintBytes
+	gw.results[3] = cUnknownFields
+	gw.results[4] = cFiltered
+	gw.results[5] = uint32(fixtureLen)
+	gw.results[6] = gw.fnv
+	gw.results[7] = 0
+	return 0
+}
 
-	raw := unsafe.Slice((*byte)(unsafe.Pointer(&results[0])), len(results)*4)
-	js.CopyBytesToJS(asUint8Array(resultsJs), raw)
+//go:wasmexport protobuf_gateway_staged
+func protobufGatewayStaged() int32 {
+	return runProtobufGateway()
+}
+
+//go:wasmexport protobuf_gateway_out
+func protobufGatewayOut(i uint32) uint32 {
+	return gw.results[i]
+}
+
+func protobufGateway(this js.Value, args []js.Value) any {
+	stageProtobufGateway(this, args)
+	status := runProtobufGateway()
+	if status != 0 {
+		return int(status)
+	}
+	raw := unsafe.Slice((*byte)(unsafe.Pointer(&gw.results[0])), len(gw.results)*4)
+	js.CopyBytesToJS(asUint8Array(args[1]), raw)
 	return 0
 }
 
@@ -380,12 +405,20 @@ func main() {
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("protobuf_gateway", js.FuncOf(protobufGateway))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageFn := js.FuncOf(stageProtobufGateway)
+	legacyFn := js.FuncOf(protobufGateway)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_protobuf_gateway", stageFn)
+	obj.Set("protobuf_gateway", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done

@@ -104,11 +104,28 @@ double _f32at(int o) {
 
 @JSExport()
 class RigidEngine {
-  @JSExport('run')
-  int run(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
+  int _stagedSteps = 0;
+  int _stagedEvery = 0;
+
+  @JSExport('stage_run')
+  void stageRun(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
     final fixtureBytes = fixtureJs.toDart;
     _fixture = Uint8List.fromList(fixtureBytes);
     _ensureState();
+    _stagedSteps = timesteps;
+    _stagedEvery = checkpointEvery;
+  }
+
+  @JSExport('run')
+  int run(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
+    stageRun(fixtureJs, timesteps, checkpointEvery);
+    return runStaged();
+  }
+
+  @JSExport('run_staged')
+  int runStaged() {
+    final timesteps = _stagedSteps;
+    final checkpointEvery = _stagedEvery;
     if (_u32(8) != 2 ||
         _u32(12) != kBodies ||
         _u32(16) > kJoints ||

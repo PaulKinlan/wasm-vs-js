@@ -4,7 +4,9 @@
 // Walks the 20 precompiled DFA tables embedded in the frozen 1,163,248-byte
 // RXA1 fixture over the 1,048,576-byte BMP-only ASCII corpus, hashes every
 // emitted (patternId, startCP, endCP) tuple into an FNV-1a stream, and writes
-// the nine u32 result words into a caller-owned Uint32Array.
+// the nine u32 result words. The fixture is copied into a Dart list before
+// timing (stage_regex_scan), as the linear-memory variants have it in their
+// memory; the result words are read back with read_regex_scan_out.
 //
 // Dart ints are 64-bit signed, so FNV-1a mixes are masked with `& 0xFFFFFFFF`
 // and little-endian i16 DFA transitions are sign-extended explicitly.
@@ -17,14 +19,19 @@ const int _u32 = 0xFFFFFFFF;
 
 @JSExport()
 class RegexScanKernels {
-  Uint8List _fixture = Uint8List(0);
-  int _fnv = 0;
+  // The staged fixture, its length as the caller gave it, and the nine
+  // result words the scan writes.
+  static Uint8List _fixture = Uint8List(0);
+  static int _fixtureLen = 0;
+  static Uint32List _results = Uint32List(0);
 
-  int _readU32Le(Uint8List b, int off) =>
+  static int _fnv = 0;
+
+  static int _readU32Le(Uint8List b, int off) =>
       (b[off] | (b[off + 1] << 8) | (b[off + 2] << 16) | (b[off + 3] << 24)) &
       _u32;
 
-  void _fnvMixU32(int v) {
+  static void _fnvMixU32(int v) {
     var h = _fnv;
     h = ((h ^ (v & 0xff)) * 0x01000193) & _u32;
     h = ((h ^ ((v >>> 8) & 0xff)) * 0x01000193) & _u32;
@@ -33,7 +40,7 @@ class RegexScanKernels {
     _fnv = h;
   }
 
-  bool _isValidEnd(Uint8List b, int corpusOff, int corpusLen, int end) {
+  static bool _isValidEnd(Uint8List b, int corpusOff, int corpusLen, int end) {
     if (end == corpusLen) return true;
     if (end == corpusLen - 1) {
       final c = b[corpusOff + end];
@@ -47,16 +54,55 @@ class RegexScanKernels {
     return false;
   }
 
+  /// Copies the fixture into a Dart list and allocates the result words. The
+  /// harness calls this once, before timing, the way it writes the fixture
+  /// into a linear-memory module. Of the results argument only the length is
+  /// used.
+  @JSExport('stage_regex_scan')
+  void stageRegexScan(
+    JSUint8Array fixtureJs,
+    JSUint32Array resultsJs,
+    int fixtureLen,
+  ) {
+    final n = fixtureLen < 0 ? 0 : fixtureLen;
+    _fixture = Uint8List(n)..setRange(0, n, fixtureJs.toDart);
+    _fixtureLen = fixtureLen;
+    _results = Uint32List(resultsJs.toDart.length);
+  }
+
+  /// The timed kernel: scans the staged fixture. The scan does not modify
+  /// the fixture, so nothing is restored.
+  @JSExport('regex_scan_staged')
+  int regexScanStaged() {
+    final fixture = _fixture;
+    final results = _results;
+    final fixtureLen = _fixtureLen;
+    return _regexScan(fixture, results, fixtureLen);
+  }
+
+  /// Copies the result words of the last run to the caller, for the output
+  /// check.
+  @JSExport('read_regex_scan_out')
+  void readRegexScanOut(JSUint32Array resultsJs) {
+    resultsJs.toDart.setRange(0, _results.length, _results);
+  }
+
+  /// Stages, scans and reads back in one call, for callers that pass the
+  /// arrays along.
   @JSExport('regex_scan')
   int regex_scan(
     JSUint8Array fixtureJs,
     JSUint32Array resultsJs,
     int fixtureLen,
   ) {
+    stageRegexScan(fixtureJs, resultsJs, fixtureLen);
+    final status = regexScanStaged();
+    readRegexScanOut(resultsJs);
+    return status;
+  }
+
+  static int _regexScan(Uint8List b, Uint32List results, int fixtureLen) {
     if (fixtureLen < 12) return -1;
-    if (_fixture.length < fixtureLen) _fixture = Uint8List(fixtureLen);
-    _fixture.setRange(0, fixtureLen, fixtureJs.toDart);
-    final b = _fixture;
 
     var off = 0;
     if (_readU32Le(b, off) != _fixtureMagic) return -2;
@@ -149,7 +195,6 @@ class RegexScanKernels {
       capturesExtracted += patternMatches * captureGroups;
     }
 
-    final results = resultsJs.toDart;
     results[0] = matchesFound;
     results[1] = patternCount;
     results[2] = (corpusLen * patternCount) & _u32;

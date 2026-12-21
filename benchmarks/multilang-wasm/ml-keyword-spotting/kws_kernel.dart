@@ -468,6 +468,7 @@ class KwsKernels {
 
   final Int8List _denseWeights = Int8List.fromList(_kwsDenseWeightsData);
   final Int32List _denseBiases = Int32List.fromList(_kwsDenseBiasesData);
+  final Uint32List _results = Uint32List(20);
 
   final Uint8List _pcmBytes = Uint8List(_pcmBytesLen);
   late final Int16List _pcm = Int16List.view(_pcmBytes.buffer);
@@ -704,9 +705,13 @@ class KwsKernels {
     return hash;
   }
 
-  @JSExport('kws_run')
-  int kws_run(JSUint8Array pcmBytesJs, JSUint32Array resultsJs) {
+  @JSExport('stage_kws_run')
+  void stageKwsRun(JSUint8Array pcmBytesJs, JSUint32Array resultsJs) {
     _pcmBytes.setRange(0, _pcmBytesLen, pcmBytesJs.toDart);
+  }
+
+  @JSExport('kws_run_staged')
+  int kwsRunStaged() {
     _context.fillRange(0, _contextLen * _features, 0);
 
     var detectionCount = 0;
@@ -744,28 +749,38 @@ class KwsKernels {
       }
     }
 
-    final results = resultsJs.toDart;
-    results[0] = 300;
-    results[1] = 300;
-    results[2] = 300 * 480;
-    results[3] = 300;
-    results[4] = 300 * 2304;
-    results[5] = 300 * 256;
-    results[6] = 300 * 10;
-    results[7] = 300 * 25 * 5 * 8 * 10 * 4;
-    results[8] = 300 * 4 * 25 * 5 * 8 * 9;
-    results[9] = 300 * 4 * 25 * 5 * 8 * 8;
-    results[10] = 300 * 25 * 5 * 8;
-    results[11] = 300 * 8 * 12;
-    results[12] = 300 * 12;
-    results[13] = 300 * 10;
-    results[14] = _pcmBytesLen;
-    results[15] = 300 * 10 + 300 * 12 * 4 + detectionCount * 12;
-    results[16] = detectionCount * 3;
-    results[17] = _fnv1a(_allFeaturesU8, _hops * _features);
-    results[18] = _fnv1a(_allScoresU8, _hops * _classes * 4);
-    results[19] = _fnv1a(_detectionsU8, detectionCount * 12);
+    _results[0] = 300;
+    _results[1] = 300;
+    _results[2] = 300 * 480;
+    _results[3] = 300;
+    _results[4] = 300 * 2304;
+    _results[5] = 300 * 256;
+    _results[6] = 300 * 10;
+    _results[7] = 300 * 25 * 5 * 8 * 10 * 4;
+    _results[8] = 300 * 4 * 25 * 5 * 8 * 9;
+    _results[9] = 300 * 4 * 25 * 5 * 8 * 8;
+    _results[10] = 300 * 25 * 5 * 8;
+    _results[11] = 300 * 8 * 12;
+    _results[12] = 300 * 12;
+    _results[13] = 300 * 10;
+    _results[14] = _pcmBytesLen;
+    _results[15] = 300 * 10 + 300 * 12 * 4 + detectionCount * 12;
+    _results[16] = detectionCount * 3;
+    _results[17] = _fnv1a(_allFeaturesU8, _hops * _features);
+    _results[18] = _fnv1a(_allScoresU8, _hops * _classes * 4);
+    _results[19] = _fnv1a(_detectionsU8, detectionCount * 12);
     return 0;
+  }
+
+  @JSExport('kws_run_out')
+  int kwsRunOut(int i) => _results[i];
+
+  @JSExport('kws_run')
+  int kws_run(JSUint8Array pcmBytesJs, JSUint32Array resultsJs) {
+    stageKwsRun(pcmBytesJs, resultsJs);
+    final status = kwsRunStaged();
+    resultsJs.toDart.setRange(0, 20, _results);
+    return status;
   }
 }
 

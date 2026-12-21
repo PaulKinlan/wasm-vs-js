@@ -964,27 +964,49 @@ func makeJSUint32Array(src []uint32) js.Value {
 	return arr
 }
 
+var (
+	globalEngine = &pdfEngine{}
+	stagedLength uint32
+)
+
+func stageParse(_ js.Value, args []js.Value) any {
+	u8 := asUint8Array(args[0])
+	byteLen := u8.Get("byteLength").Int()
+	stagedLength = uint32(byteLen)
+	if byteLen > 0 && byteLen <= inputCapacity {
+		js.CopyBytesToGo(globalEngine.input[:byteLen], u8)
+	}
+	return nil
+}
+
+//go:wasmexport parse_staged
+func parseStaged() uint32 {
+	if stagedLength > inputCapacity {
+		globalEngine.lastError = 1
+		globalEngine.inputLength = stagedLength
+		globalEngine.hits = 0
+		globalEngine.counters = [9]uint32{}
+		return 1
+	}
+	return globalEngine.parseBytes(stagedLength)
+}
+
 func main() {
-	engine := &pdfEngine{}
+	engine := globalEngine
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
+	stageFn := js.FuncOf(stageParse)
+	parseFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageParse(this, args)
+		return int(parseStaged())
+	})
+	defer stageFn.Release()
+	defer parseFn.Release()
+
 	obj := js.Global().Get("Object").New()
-	obj.Set("parse", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		u8 := asUint8Array(args[0])
-		byteLen := u8.Get("byteLength").Int()
-		if byteLen > inputCapacity {
-			engine.lastError = 1
-			engine.inputLength = uint32(byteLen)
-			engine.hits = 0
-			engine.counters = [9]uint32{}
-			return 1
-		}
-		if byteLen > 0 {
-			js.CopyBytesToGo(engine.input[:byteLen], u8)
-		}
-		return int(engine.parseBytes(uint32(byteLen)))
-	}))
+	obj.Set("stage_parse", stageFn)
+	obj.Set("parse", parseFn)
 	obj.Set("pageCount", js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		return engine.counters[1]
 	}))

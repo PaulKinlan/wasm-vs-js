@@ -174,7 +174,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') and JS proxy accesses with reusable native WasmGC Float32Lists, interchanges loops (bi/o/i -> bi/i/o) with 4x unrolling along contiguous weight rows while keeping strict ascending-i f32 accumulation, and reuses a single ByteData(8) for GELU pow2Exact. Bit-identical to strict-f32 oracle (0x02f12fdb). Measured 19.20x over Dart Track A in Node v25.3.0 (35.47 ms -> 1.85 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') with reusable native WasmGC Float32Lists, interchanges loops (bi/o/i -> bi/i/o) with 4x unrolling along contiguous weight rows while keeping strict ascending-i f32 accumulation, and reuses a single ByteData(8) for GELU pow2Exact. Bit-identical to strict-f32 oracle (0x02f12fdb)."
     },
     {
       "key": "wat-simd",

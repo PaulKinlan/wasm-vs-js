@@ -2,7 +2,11 @@
 
 // cad-mesh-repair Go (GOOS=js GOARCH=wasm) Track A kernel — exact mirror of
 // mesh_repair.c / mesh_repair.dart / engine.js repairMeshJavaScript.
-// ABI: meshRepair(inputJs: Uint8Array, outJs: Int32Array) -> word count.
+// ABI: stage_meshRepair(inputJs: Uint8Array, outJs: Int32Array) copies the
+// STL into Go memory once, before timing, as the linear-memory variants run on
+// a copy in their memory; meshRepair_staged() -> word count is the timed
+// kernel; read_meshRepair_out(outJs) copies the last result out.
+// meshRepair(inputJs, outJs) -> word count is the three in sequence.
 package main
 
 import (
@@ -64,13 +68,52 @@ func sameEdge(a, b, c, d int32) bool {
 	return (a == c && b == d) || (a == d && b == c)
 }
 
-func meshRepair(inputJs, outJs js.Value) int {
-	inLen := inputJs.Length()
+var (
+	// The staged input, and the array the kernel writes.
+	meshInput []byte
+	meshOut   []int32
+
+	// What the last run returned.
+	meshWords int
+)
+
+// stageMeshRepair copies the STL into Go memory and allocates the output
+// array. The harness calls it once, before timing, the way it writes the STL
+// into a linear-memory module, whose output region is laid out in its memory.
+// Of the output argument only the length is used.
+func stageMeshRepair(inputJs, outJs js.Value) {
+	meshInput = make([]byte, inputJs.Length())
+	js.CopyBytesToGo(meshInput, asUint8Array(inputJs))
+	meshOut = make([]int32, outJs.Length())
+}
+
+// meshRepairStaged is the timed entry point: the kernel on the staged data.
+// It is a Wasm export, which the page calls directly, like a C export. A
+// function published through js.FuncOf is dispatched through wasm_exec.js and
+// the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel does not modify its input, so nothing is restored.
+//
+//go:wasmexport meshRepair_staged
+func meshRepairStaged() int32 {
+	meshWords = meshRepair(meshInput, meshOut)
+	return int32(meshWords)
+}
+
+// readMeshRepairOut copies the words of the last run to the caller, for the
+// output check.
+func readMeshRepairOut(outJs js.Value) {
+	words := meshWords
+	if words > 0 {
+		js.CopyBytesToJS(asUint8Array(outJs), i32AsBytes(meshOut[:words]))
+	}
+}
+
+// meshRepair is the kernel, a mirror of mesh_repair.c.
+func meshRepair(input []byte, out []int32) int {
+	inLen := len(input)
 	if inLen < 84 {
 		return -1
 	}
-	input := make([]byte, inLen)
-	js.CopyBytesToGo(input, asUint8Array(inputJs))
 
 	n := int(binary.LittleEndian.Uint32(input[80:84]))
 	if n < 1 || n > maxF || inLen != 84+n*50 {
@@ -246,7 +289,7 @@ func meshRepair(inputJs, outJs js.Value) int {
 
 	svCount := len(simpVerts)
 	totalWords := headerWords + svCount*3 + sc*3
-	outWords := make([]int32, totalWords)
+	outWords := out[:totalWords]
 	copy(outWords, []int32{
 		0x4d455348,
 		2,
@@ -283,7 +326,6 @@ func meshRepair(inputJs, outJs js.Value) int {
 		off += 3
 	}
 
-	js.CopyBytesToJS(asUint8Array(outJs), i32AsBytes(outWords))
 	return off
 }
 
@@ -292,8 +334,21 @@ func main() {
 	done := make(chan struct{})
 	closed := false
 
+	// meshRepair stages, runs and reads back in one call, for callers that
+	// pass their arrays along. Nothing times it.
 	meshRepairFn := js.FuncOf(func(this js.Value, args []js.Value) any {
-		return meshRepair(args[0], args[1])
+		stageMeshRepair(args[0], args[1])
+		words := meshRepairStaged()
+		readMeshRepairOut(args[1])
+		return words
+	})
+	stageMeshRepairFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageMeshRepair(args[0], args[1])
+		return nil
+	})
+	readMeshRepairOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readMeshRepairOut(args[0])
+		return nil
 	})
 	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !closed {
@@ -305,10 +360,14 @@ func main() {
 
 	obj := js.Global().Get("Object").New()
 	obj.Set("meshRepair", meshRepairFn)
+	obj.Set("stage_meshRepair", stageMeshRepairFn)
+	obj.Set("read_meshRepair_out", readMeshRepairOutFn)
 	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done
 	meshRepairFn.Release()
+	stageMeshRepairFn.Release()
+	readMeshRepairOutFn.Release()
 	disposeFn.Release()
 }

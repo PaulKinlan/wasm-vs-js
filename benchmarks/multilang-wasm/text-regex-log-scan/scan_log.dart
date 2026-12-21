@@ -24,8 +24,20 @@ bool isUrlTail(int byte) {
 
 @JSExport()
 class ScanKernels {
-  @JSExport('scan_log')
-  int scanLog(
+  Uint8List _stagedData = Uint8List(0);
+  int _stagedLen = 0;
+  int _stagedCap = 0;
+  Uint32List _stagedOutId = Uint32List(0);
+  Uint32List _stagedOutStart = Uint32List(0);
+  Uint32List _stagedOutEnd = Uint32List(0);
+  final Uint32List _stagedBuckets = Uint32List(256 * 5);
+  int _stagedMatchCount = 0;
+  int _stagedCs = 0;
+  int _stagedPc = 0;
+  int _stagedTc = 0;
+
+  @JSExport('stage_scan_log')
+  void stageScanLog(
     JSUint8Array bytesJs,
     int len,
     JSUint32Array outIdJs,
@@ -37,14 +49,33 @@ class ScanKernels {
     JSUint32Array pcJs,
     JSUint32Array tcJs,
   ) {
-    final data = bytesJs.toDart; // zero-copy Uint8List view on Wasm
-    final outId = outIdJs.toDart;
-    final outStart = outStartJs.toDart;
-    final outEnd = outEndJs.toDart;
-    final buckets = scratchJs.toDart;
-    final cs = csJs.toDart;
-    final pc = pcJs.toDart;
-    final tc = tcJs.toDart;
+    final raw = bytesJs.toDart;
+    final n = len > 0 ? len : 0;
+    if (_stagedData.length < n) {
+      _stagedData = Uint8List(n);
+    }
+    for (int i = 0; i < n; i++) {
+      _stagedData[i] = raw[i];
+    }
+    _stagedLen = n;
+    final cap = outCap > 0 ? outCap : 0;
+    if (_stagedOutId.length < cap) {
+      _stagedOutId = Uint32List(cap);
+      _stagedOutStart = Uint32List(cap);
+      _stagedOutEnd = Uint32List(cap);
+    }
+    _stagedCap = cap;
+  }
+
+  @JSExport('scan_log_staged')
+  int scanLogStaged() {
+    final data = _stagedData;
+    final len = _stagedLen;
+    final outId = _stagedOutId;
+    final outStart = _stagedOutStart;
+    final outEnd = _stagedOutEnd;
+    final outCap = _stagedCap;
+    final buckets = _stagedBuckets;
 
     const maxBucket = 4;
     for (int b = 0; b < 256; b++) {
@@ -194,9 +225,62 @@ class ScanKernels {
         }
       }
     }
-    cs[0] = candidateStarts;
-    pc[0] = prefixComparisons;
-    tc[0] = tailComparisons;
+    _stagedMatchCount = matchCount;
+    _stagedCs = candidateStarts;
+    _stagedPc = prefixComparisons;
+    _stagedTc = tailComparisons;
+    return matchCount;
+  }
+
+  @JSExport('read_scan_log_out')
+  void readScanLogOut(
+    JSUint32Array outIdJs,
+    JSUint32Array outStartJs,
+    JSUint32Array outEndJs,
+    JSUint32Array csJs,
+    JSUint32Array pcJs,
+    JSUint32Array tcJs,
+  ) {
+    final outId = outIdJs.toDart;
+    final outStart = outStartJs.toDart;
+    final outEnd = outEndJs.toDart;
+    for (int i = 0; i < _stagedMatchCount; i++) {
+      outId[i] = _stagedOutId[i];
+      outStart[i] = _stagedOutStart[i];
+      outEnd[i] = _stagedOutEnd[i];
+    }
+    csJs.toDart[0] = _stagedCs;
+    pcJs.toDart[0] = _stagedPc;
+    tcJs.toDart[0] = _stagedTc;
+  }
+
+  @JSExport('scan_log')
+  int scanLog(
+    JSUint8Array bytesJs,
+    int len,
+    JSUint32Array outIdJs,
+    JSUint32Array outStartJs,
+    JSUint32Array outEndJs,
+    int outCap,
+    JSUint32Array scratchJs,
+    JSUint32Array csJs,
+    JSUint32Array pcJs,
+    JSUint32Array tcJs,
+  ) {
+    stageScanLog(
+      bytesJs,
+      len,
+      outIdJs,
+      outStartJs,
+      outEndJs,
+      outCap,
+      scratchJs,
+      csJs,
+      pcJs,
+      tcJs,
+    );
+    final matchCount = scanLogStaged();
+    readScanLogOut(outIdJs, outStartJs, outEndJs, csJs, pcJs, tcJs);
     return matchCount;
   }
 }

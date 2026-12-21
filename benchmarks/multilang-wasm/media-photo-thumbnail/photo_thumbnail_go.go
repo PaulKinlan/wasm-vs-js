@@ -6,6 +6,10 @@
 //   2. Separable Q12 6-tap Lanczos-3 resize (480x640 -> 240x320)
 //   3. 3x3 unsharp-mask sharpen filter (240x320 -> 240x320)
 //   4. Spec-compliant QOI binary encode + FNV-1a checksum over QOI bytes
+//
+// The harness calls stage_photo_thumbnail once and times
+// photo_thumbnail_staged: the kernel runs on a copy of the photo in Go
+// memory, as the linear-memory variants run on a copy in their memory.
 
 package main
 
@@ -36,6 +40,17 @@ type photoThumbnailState struct {
 	outputBuf [maxOutputBytes]byte
 	qoiIndex  [64]uint32
 }
+
+var (
+	// The buffers the kernel works on, as the statics of photo_thumbnail.c.
+	// input32 holds the staged photo.
+	thumbnail photoThumbnailState
+
+	// The staged width, height and orientation.
+	stagedWidth  int
+	stagedHeight int
+	stagedOrient int
+)
 
 func clamp255(v int32) byte {
 	if v < 0 {
@@ -317,7 +332,40 @@ func (s *photoThumbnailState) stageQoiEncode(tw, th int) int {
 	return pos
 }
 
-func (s *photoThumbnailState) photoThumbnail(rgbaJs js.Value, width, height, orient int) uint32 {
+// stagePhotoThumbnail copies the photo into Go memory and remembers the
+// width, height and orientation. The harness calls it once, before timing,
+// the way it writes the photo into a linear-memory module. A photo of a size
+// the kernel rejects is not copied: it would not fit the buffer.
+func stagePhotoThumbnail(rgbaJs js.Value, width, height, orient int) {
+	stagedWidth = width
+	stagedHeight = height
+	stagedOrient = orient
+	if width < 4 || height < 4 || (width&1) != 0 || (height&1) != 0 {
+		return
+	}
+	pixels := width * height
+	if pixels > maxPixels {
+		return
+	}
+
+	inputBytes := unsafe.Slice((*byte)(unsafe.Pointer(&thumbnail.input32[0])), pixels*4)
+	js.CopyBytesToGo(inputBytes, rgbaJs)
+}
+
+// photoThumbnailStaged is the timed entry point: the kernel on the staged
+// photo. It is a Wasm export, which the page calls directly, like a C export.
+// A function published through js.FuncOf is dispatched through wasm_exec.js
+// and the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel does not modify its input, so nothing is restored.
+//
+//go:wasmexport photo_thumbnail_staged
+func photoThumbnailStaged() uint32 {
+	return thumbnail.photoThumbnail(stagedWidth, stagedHeight, stagedOrient)
+}
+
+// photoThumbnail is the kernel, a mirror of photo_thumbnail.c: it runs on the
+// photo in s.input32, as the C kernel runs on the photo in INPUT_BUF.
+func (s *photoThumbnailState) photoThumbnail(width, height, orient int) uint32 {
 	if width < 4 || height < 4 || (width&1) != 0 || (height&1) != 0 {
 		return 0
 	}
@@ -325,9 +373,6 @@ func (s *photoThumbnailState) photoThumbnail(rgbaJs js.Value, width, height, ori
 	if pixels > maxPixels {
 		return 0
 	}
-
-	inputBytes := unsafe.Slice((*byte)(unsafe.Pointer(&s.input32[0])), pixels*4)
-	js.CopyBytesToGo(inputBytes, rgbaJs)
 
 	ow, oh := width, height
 	if orient == 6 || orient == 8 {
@@ -352,18 +397,32 @@ func (s *photoThumbnailState) photoThumbnail(rgbaJs js.Value, width, height, ori
 }
 
 func main() {
-	state := &photoThumbnailState{}
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("photo_thumbnail", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return state.photoThumbnail(args[0], args[1].Int(), args[2].Int(), args[3].Int())
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	// photo_thumbnail stages and runs in one call, for callers that pass the
+	// photo along. Nothing times it.
+	photoFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stagePhotoThumbnail(args[0], args[1].Int(), args[2].Int(), args[3].Int())
+		return photoThumbnailStaged()
+	})
+	stagePhotoFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stagePhotoThumbnail(args[0], args[1].Int(), args[2].Int(), args[3].Int())
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("photo_thumbnail", photoFn)
+	obj.Set("stage_photo_thumbnail", stagePhotoFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
+
 	<-done
+	photoFn.Release()
+	stagePhotoFn.Release()
+	disposeFn.Release()
 }

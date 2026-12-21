@@ -9,6 +9,11 @@
 //
 // Dart ints are 64-bit signed, so signed 8-bit QOI deltas use `.toSigned(8)`
 // and FNV-1a mixes are masked with `& 0xFFFFFFFF`.
+//
+// The harness calls `dartKernels.stage_photo_thumbnail(...)` once and times
+// `dartKernels.photo_thumbnail_staged()`: the kernel runs on a Dart list the
+// photo was copied into before timing, as the linear-memory variants run on a
+// copy in their memory.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -26,9 +31,14 @@ const int _u32 = 0xFFFFFFFF;
 
 @JSExport()
 class PhotoThumbnailKernels {
-  final Uint8List _inputBuf = Uint8List(_maxInputBytes);
+  // The staged photo, as u32 pixels, and the staged width, height and
+  // orientation.
+  static Uint32List _input32 = Uint32List(0);
+  static int _width = 0;
+  static int _height = 0;
+  static int _orient = 0;
+
   final Uint8List _orientBuf = Uint8List(_maxInputBytes);
-  late final Uint32List _input32 = Uint32List.view(_inputBuf.buffer);
   late final Uint32List _orient32 = Uint32List.view(_orientBuf.buffer);
   final Uint8List _horizBuf = Uint8List(_maxHorizBytes);
   final Uint8List _vertBuf = Uint8List(_maxThumbBytes);
@@ -36,12 +46,81 @@ class PhotoThumbnailKernels {
   final Uint8List _outputBuf = Uint8List(_maxOutputBytes);
   final Uint32List _qoiIndex = Uint32List(64);
 
+  /// Copies the photo into a Dart list and remembers the width, height and
+  /// orientation. The harness calls this once, before timing, the way it
+  /// writes the photo into a linear-memory module. A photo of a size the
+  /// kernel rejects is not copied.
+  @JSExport('stage_photo_thumbnail')
+  void stagePhotoThumbnail(
+    JSUint8Array rgbaJs,
+    int width,
+    int height,
+    int orient,
+  ) {
+    _width = width;
+    _height = height;
+    _orient = orient;
+    if (width < 4 || height < 4 || (width & 1) != 0 || (height & 1) != 0) {
+      return;
+    }
+    final pixels = width * height;
+    if (pixels > _maxPixels) return;
+
+    final n = pixels * 4;
+    final input = Uint8List(n)..setRange(0, n, rgbaJs.toDart);
+    _input32 = Uint32List.view(input.buffer);
+  }
+
+  /// The timed kernel: thumbnails the staged photo. The kernel does not
+  /// modify its input, so nothing is restored.
+  @JSExport('photo_thumbnail_staged')
+  int photoThumbnailStaged() {
+    final input32 = _input32;
+    final width = _width;
+    final height = _height;
+    final orient = _orient;
+    if (width < 4 || height < 4 || (width & 1) != 0 || (height & 1) != 0) {
+      return 0;
+    }
+    final pixels = width * height;
+    if (pixels > _maxPixels) return 0;
+
+    final ow = (orient == 6 || orient == 8) ? height : width;
+    final oh = (orient == 6 || orient == 8) ? width : height;
+    _stageExifOrient(input32, _orient32, width, height, orient);
+
+    final tw = ow >> 1;
+    final th = oh >> 1;
+    _stageLanczos3Horiz(ow, oh, tw);
+    _stageLanczos3Vert(tw, oh, th);
+    _stageUnsharpMask(tw, th);
+
+    final encodedBytes = _stageQoiEncode(tw, th);
+    var qoiHash = 0x811c9dc5;
+    final out = _outputBuf;
+    for (var i = 0; i < encodedBytes; i++) {
+      qoiHash = ((qoiHash ^ out[i]) * 0x01000193) & _u32;
+    }
+    return qoiHash;
+  }
+
+  /// Stages and thumbnails in one call, for callers that pass the photo
+  /// along.
+  @JSExport('photo_thumbnail')
+  int photo_thumbnail(JSUint8Array rgbaJs, int width, int height, int orient) {
+    stagePhotoThumbnail(rgbaJs, width, height, orient);
+    return photoThumbnailStaged();
+  }
+
   int _clamp255(int v) => v < 0 ? 0 : (v > 255 ? 255 : v);
 
-  void _stageExifOrient(int width, int height, int orient) {
-    final src32 = _input32;
-    final dst32 = _orient32;
-
+  static void _stageExifOrient(
+    Uint32List src32,
+    Uint32List dst32,
+    int width,
+    int height,
+    int orient,
+  ) {
     if (orient == 6) {
       final ow = height;
       for (var sy = 0; sy < height; sy++) {
@@ -272,35 +351,6 @@ class PhotoThumbnailKernels {
     }
     out[pos++] = 1;
     return pos;
-  }
-
-  @JSExport('photo_thumbnail')
-  int photo_thumbnail(JSUint8Array rgbaJs, int width, int height, int orient) {
-    if (width < 4 || height < 4 || (width & 1) != 0 || (height & 1) != 0) {
-      return 0;
-    }
-    final pixels = width * height;
-    if (pixels > _maxPixels) return 0;
-
-    _inputBuf.setRange(0, pixels * 4, rgbaJs.toDart);
-
-    final ow = (orient == 6 || orient == 8) ? height : width;
-    final oh = (orient == 6 || orient == 8) ? width : height;
-    _stageExifOrient(width, height, orient);
-
-    final tw = ow >> 1;
-    final th = oh >> 1;
-    _stageLanczos3Horiz(ow, oh, tw);
-    _stageLanczos3Vert(tw, oh, th);
-    _stageUnsharpMask(tw, th);
-
-    final encodedBytes = _stageQoiEncode(tw, th);
-    var qoiHash = 0x811c9dc5;
-    final out = _outputBuf;
-    for (var i = 0; i < encodedBytes; i++) {
-      qoiHash = ((qoiHash ^ out[i]) * 0x01000193) & _u32;
-    }
-    return qoiHash;
   }
 }
 

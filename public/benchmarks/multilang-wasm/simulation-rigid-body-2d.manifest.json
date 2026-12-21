@@ -168,7 +168,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Promotes all 28 typed arrays to non-nullable top-level finals, eliminates the per-call 8-element axes List allocation in _sat(), precomputes exact f32 Taylor constants and fuses cos/sin + AABB minX/maxX in _updateBasis(), streams precomputed minX/maxX in _buildPairs(), and removes redundant f32 round-trips on sign flips and direct Float32List stores. Bit-identical checkpoints and counters. Measured 7.02x over Dart Track A in Node v25.3.0 (2411.76 ms -> 343.67 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Promotes all 28 typed arrays to non-nullable top-level finals, eliminates the per-call 8-element axes List allocation in _sat(), precomputes exact f32 Taylor constants and fuses cos/sin + AABB minX/maxX in _updateBasis(), streams precomputed minX/maxX in _buildPairs(), and removes redundant f32 round-trips on sign flips and direct Float32List stores. Bit-identical checkpoints and counters."
     },
     {
       "key": "cpp-simd",

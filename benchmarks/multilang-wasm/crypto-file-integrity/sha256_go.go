@@ -45,9 +45,16 @@ type sha256Kernels struct {
 	block    [64]byte
 	blockLen int
 	totalLen uint64
-	inBuf    []byte
 	out      [32]byte
 }
+
+var (
+	// The hash state the entry points work on, as the statics of sha256.c.
+	hasher sha256Kernels
+
+	// The staged input.
+	sha256Input []byte
+)
 
 func (k *sha256Kernels) compress() {
 	var w [64]uint32
@@ -90,28 +97,22 @@ func (k *sha256Kernels) compress() {
 	k.state[7] += h
 }
 
-func (k *sha256Kernels) reset(_ js.Value, _ []js.Value) any {
+// reset is the kernel's sha256_reset, a mirror of sha256.c.
+func (k *sha256Kernels) reset() {
 	k.state = [8]uint32{
 		0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
 		0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
 	}
 	k.blockLen = 0
 	k.totalLen = 0
-	return nil
 }
 
-func (k *sha256Kernels) update(_ js.Value, args []js.Value) any {
-	length := args[1].Int()
+// update is the kernel's sha256_update, a mirror of sha256.c: the slice is
+// the data pointer and its length.
+func (k *sha256Kernels) update(data []byte) {
+	length := len(data)
 	if length <= 0 {
-		return nil
-	}
-	if cap(k.inBuf) < length {
-		k.inBuf = make([]byte, length)
-	}
-	data := k.inBuf[:length]
-	u8 := asUint8Array(args[0])
-	if u8.Get("byteLength").Int() > 0 {
-		js.CopyBytesToGo(data, u8)
+		return
 	}
 	k.totalLen += uint64(length)
 	offset := 0
@@ -128,10 +129,11 @@ func (k *sha256Kernels) update(_ js.Value, args []js.Value) any {
 			k.blockLen = 0
 		}
 	}
-	return nil
 }
 
-func (k *sha256Kernels) finish(_ js.Value, args []js.Value) any {
+// finish is the kernel's sha256_finish, a mirror of sha256.c: it leaves the
+// digest in k.out.
+func (k *sha256Kernels) finish() {
 	bitLen := k.totalLen * 8
 	k.block[k.blockLen] = 0x80
 	k.blockLen++
@@ -158,26 +160,107 @@ func (k *sha256Kernels) finish(_ js.Value, args []js.Value) any {
 		k.out[i*4+2] = byte(x >> 8)
 		k.out[i*4+3] = byte(x)
 	}
-	u8 := asUint8Array(args[0])
-	if u8.Get("byteLength").Int() > 0 {
-		js.CopyBytesToJS(u8, k.out[:])
+}
+
+// stageSha256Update copies the input into Go memory. The harness calls it
+// once, before timing, the way it writes the input into a linear-memory
+// module.
+func stageSha256Update(dataJs js.Value, length int) {
+	if length < 0 {
+		length = 0
 	}
-	return nil
+	if cap(sha256Input) < length {
+		sha256Input = make([]byte, length)
+	}
+	sha256Input = sha256Input[:length]
+	u8 := asUint8Array(dataJs)
+	if u8.Get("byteLength").Int() > 0 {
+		js.CopyBytesToGo(sha256Input, u8)
+	}
+}
+
+// sha256ResetStaged, sha256UpdateStaged and sha256FinishStaged are the timed
+// entry points. They are Wasm exports, which the page calls directly and in
+// the same sequence as the exports of a linear-memory module: reset, update
+// per chunk, finish. A function published through js.FuncOf is dispatched
+// through wasm_exec.js and the Go scheduler on every call; only the entry
+// points that run once go that way.
+//
+//go:wasmexport sha256_reset_staged
+func sha256ResetStaged() {
+	hasher.reset()
+}
+
+// sha256UpdateStaged hashes one chunk of the staged input. The page passes
+// the chunk's offset and length, as it passes a pointer and a length to a
+// linear-memory module.
+//
+//go:wasmexport sha256_update_staged
+func sha256UpdateStaged(offset, length uint32) {
+	hasher.update(sha256Input[offset : offset+length])
+}
+
+//go:wasmexport sha256_finish_staged
+func sha256FinishStaged() {
+	hasher.finish()
+}
+
+// readSha256FinishOut copies the last digest to the caller, for the output
+// check.
+func readSha256FinishOut(outJs js.Value) {
+	u8 := asUint8Array(outJs)
+	if u8.Get("byteLength").Int() > 0 {
+		js.CopyBytesToJS(u8, hasher.out[:])
+	}
 }
 
 func main() {
-	k := &sha256Kernels{}
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("sha256_reset", js.FuncOf(k.reset))
-	obj.Set("sha256_update", js.FuncOf(k.update))
-	obj.Set("sha256_finish", js.FuncOf(k.finish))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	// sha256_reset, sha256_update and sha256_finish stage, run and read back
+	// in one call, for callers that pass their arrays along. Nothing times
+	// them.
+	resetFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
+		sha256ResetStaged()
+		return nil
+	})
+	updateFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		stageSha256Update(args[0], args[1].Int())
+		sha256UpdateStaged(0, uint32(len(sha256Input)))
+		return nil
+	})
+	stageUpdateFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		stageSha256Update(args[0], args[1].Int())
+		return nil
+	})
+	finishFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		sha256FinishStaged()
+		readSha256FinishOut(args[0])
+		return nil
+	})
+	readFinishOutFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		readSha256FinishOut(args[0])
+		return nil
+	})
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		closeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("sha256_reset", resetFn)
+	obj.Set("sha256_update", updateFn)
+	obj.Set("stage_sha256_update", stageUpdateFn)
+	obj.Set("sha256_finish", finishFn)
+	obj.Set("read_sha256_finish_out", readFinishOutFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
+	resetFn.Release()
+	updateFn.Release()
+	stageUpdateFn.Release()
+	finishFn.Release()
+	readFinishOutFn.Release()
+	disposeFn.Release()
 }

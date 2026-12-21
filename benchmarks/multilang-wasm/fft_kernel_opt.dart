@@ -1,12 +1,12 @@
 // Track B optimized Dart WasmGC kernels for multilang-wasm / sum-u32 / audio-fft / fft-kernel.
 //
 // Optimizations (100% bit-identical to fft_kernel.dart and strict-f32 oracle):
-// - sum_u32: 4-way unrolled accumulation directly over the zero-copy Uint32List
-//   view (avoids slow cross-interop setRange and breaks loop-carried add dependency).
-// - fft_butterfly: stages 512-element real/imag into reusable native WasmGC
-//   Float32Lists with manual copy loops, caches exact strict-f32 per-stage
-//   twiddle tables (eliminating inner-loop twiddle recurrence), and uses native
-//   Float32List store demotion for final butterfly rounding.
+// - sum_u32_staged: 4-way unrolled accumulation over the staged Uint32List
+//   (breaks the loop-carried add dependency).
+// - fft_butterfly_staged: caches exact strict-f32 per-stage twiddle tables
+//   (eliminating inner-loop twiddle recurrence), and uses native Float32List
+//   store demotion for final butterfly rounding. It runs on native WasmGC
+//   Float32Lists that stage_fft filled before timing.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -21,9 +21,23 @@ class DartKernels {
   static Float32List _twRe = Float32List(0);
   static Float32List _twIm = Float32List(0);
 
+  static Uint32List _sumInput = Uint32List(0);
+
+  @JSExport('stage_sum_u32')
+  void stageSumU32(JSUint32Array values) {
+    final v = values.toDart;
+    _sumInput = Uint32List(v.length)..setRange(0, v.length, v);
+  }
+
   @JSExport('sum_u32')
   int sumU32(JSUint32Array values) {
-    final v = values.toDart;
+    stageSumU32(values);
+    return sumU32Staged();
+  }
+
+  @JSExport('sum_u32_staged')
+  int sumU32Staged() {
+    final v = _sumInput;
     final n = v.length;
     int s0 = 0;
     int s1 = 0;
@@ -98,21 +112,39 @@ class DartKernels {
     }
   }
 
+  static Float32List _baseRe = Float32List(0);
+  static Float32List _baseIm = Float32List(0);
+
+  @JSExport('stage_fft')
+  void stageFft(JSFloat32Array real, JSFloat32Array imag, int len) {
+    _baseRe = Float32List(len)..setRange(0, len, real.toDart);
+    _baseIm = Float32List(len)..setRange(0, len, imag.toDart);
+    _re = Float32List(len);
+    _im = Float32List(len);
+  }
+
+  @JSExport('read_fft_out')
+  void readFftOut(JSFloat32Array real, JSFloat32Array imag) {
+    real.toDart.setRange(0, _re.length, _re);
+    imag.toDart.setRange(0, _im.length, _im);
+  }
+
   @JSExport('fft_butterfly')
   void fftButterfly(JSFloat32Array real, JSFloat32Array imag, int len) {
-    if (len <= 1) return;
-    if (_re.length < len) {
-      _re = Float32List(len);
-      _im = Float32List(len);
-    }
-    final realJs = real.toDart;
-    final imagJs = imag.toDart;
+    stageFft(real, imag, len);
+    fftButterflyStaged();
+    readFftOut(real, imag);
+  }
+
+  @JSExport('fft_butterfly_staged')
+  void fftButterflyStaged() {
     final re = _re;
     final im = _im;
-    for (int i = 0; i < len; i++) {
-      re[i] = realJs[i];
-      im[i] = imagJs[i];
-    }
+    final len = re.length;
+    // The transform works in place: restore the staged input first.
+    re.setRange(0, len, _baseRe);
+    im.setRange(0, len, _baseIm);
+    if (len <= 1) return;
     _ensureTwiddles(len);
 
     final twRe = _twRe;
@@ -166,11 +198,6 @@ class DartKernels {
         }
       }
       base += step;
-    }
-
-    for (int i = 0; i < len; i++) {
-      realJs[i] = re[i];
-      imagJs[i] = im[i];
     }
   }
 }

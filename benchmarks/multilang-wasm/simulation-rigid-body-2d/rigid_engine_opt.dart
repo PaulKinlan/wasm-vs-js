@@ -674,8 +674,11 @@ void _snapshot(int cp) {
 
 @JSExport()
 class RigidEngine {
-  @JSExport('run')
-  int run(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
+  int _stagedSteps = 0;
+  int _stagedEvery = 0;
+
+  @JSExport('stage_run')
+  void stageRun(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
     final fixtureRaw = fixtureJs.toDart;
     final flen = fixtureRaw.length;
     if (_fixture.length < flen) {
@@ -685,6 +688,20 @@ class RigidEngine {
     for (int i = 0; i < flen; i++) {
       _fixture[i] = fixtureRaw[i];
     }
+    _stagedSteps = timesteps;
+    _stagedEvery = checkpointEvery;
+  }
+
+  @JSExport('run')
+  int run(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
+    stageRun(fixtureJs, timesteps, checkpointEvery);
+    return runStaged();
+  }
+
+  @JSExport('run_staged')
+  int runStaged() {
+    final timesteps = _stagedSteps;
+    final checkpointEvery = _stagedEvery;
     final bd = _fixtureBd;
     int u32(int o) => bd.getUint32(o, Endian.little);
     double f32at(int o) => bd.getFloat32(o, Endian.little);

@@ -171,7 +171,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Scalarizes the 16-tap FIR ring buffer and IR taps into local variables (unrolled 16-tap MAC without cursor wrap), hoists biquad/compressor state into locals, writes directly into the interleaved stereo Float32List, and computes FNV-1a 4 bytes per Uint32 word. Bit-identical to strict-f32 oracle (0xc4a95b57). Measured 2.14x over Dart Track A in Node v25.3.0 (6.26 ms -> 2.92 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Scalarizes the 16-tap FIR ring buffer and IR taps into local variables (unrolled 16-tap MAC without cursor wrap), hoists biquad/compressor state into locals, writes directly into the interleaved stereo Float32List, and computes FNV-1a 4 bytes per Uint32 word. Bit-identical to strict-f32 oracle (0xc4a95b57)."
     },
     {
       "key": "cpp-simd",

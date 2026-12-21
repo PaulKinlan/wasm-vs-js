@@ -1,6 +1,9 @@
 // database-olap-chart Dart WasmGC kernel — exact mirror of the C olap.c:
-// u32/u64 OLAP aggregation over zero-copy Uint32Array views. No f32 issues;
-// Dart ints are 64-bit, so the u64 units/revenue accumulation is native.
+// u32/u64 OLAP aggregation. The input is copied into a Dart Uint32List before
+// timing (stage_run), as the linear-memory variants run on a copy in their
+// memory; the harness then times run_staged and reads the output words back
+// with read_run_out. No f32 issues; Dart ints are 64-bit, so the u64
+// units/revenue accumulation is native.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -13,25 +16,43 @@ const OUT_PER_QUERY = 112, OUTPUT_WORDS = QUERIES * OUT_PER_QUERY;
 class OlapKernels {
   final List<int> counters = List<int>.filled(9, 0);
 
-  int _columnValue(Uint32List input, int column, int row) {
+  // The staged input and byte length, and the list the kernel writes.
+  static Uint32List _input = Uint32List(0);
+  static Uint32List _result = Uint32List(0);
+  static int _byteLength = 0;
+
+  // What the last run returned.
+  static int _written = 0;
+
+  // The helpers that take a list are static: dart2wasm compiles the element
+  // accesses of a list passed to an instance method of this class as
+  // indirect calls.
+  static int _columnValue(Uint32List input, int column, int row) {
     return input[HEADER + column * ROWS + row];
   }
 
-  int _rowKey(Uint32List input, int row, int column) {
+  static int _rowKey(Uint32List input, int row, int column) {
     return _columnValue(input, column == 0 ? 5 : 4, row);
   }
 
-  bool _before(Uint32List input, int left, int right, int column, bool descending) {
+  static bool _before(
+    Uint32List input,
+    int left,
+    int right,
+    int column,
+    bool descending,
+  ) {
     final a = _rowKey(input, left, column);
     final b = _rowKey(input, right, column);
     if (a != b) return descending ? a > b : a < b;
     return left < right;
   }
 
-  void _stableSort(
+  static void _stableSort(
     Uint32List input,
     List<int> indexes,
     List<int> temporary,
+    List<int> counters,
     int length,
     int column,
     bool descending,
@@ -56,10 +77,53 @@ class OlapKernels {
     }
   }
 
+  /// Copies the input into a Dart list, remembers the byte length and
+  /// allocates the output list. The harness calls this once, before timing,
+  /// the way it writes the input into a linear-memory module. Of the result
+  /// argument only the length is used.
+  @JSExport('stage_run')
+  void stageRun(JSUint32Array inputJs, JSUint32Array resultJs, int byteLength) {
+    final input = inputJs.toDart;
+    _input = Uint32List(input.length)..setRange(0, input.length, input);
+    _result = Uint32List(resultJs.toDart.length);
+    _byteLength = byteLength;
+  }
+
+  /// The timed kernel: runs the queries on the staged input. The kernel does
+  /// not modify its input, so nothing is restored.
+  @JSExport('run_staged')
+  int runStaged() {
+    final input = _input;
+    final result = _result;
+    final byteLength = _byteLength;
+    final written = _run(input, result, counters, byteLength);
+    _written = written;
+    return written;
+  }
+
+  /// Copies the output words of the last run to the caller, for the output
+  /// check. A run that rejected its input wrote nothing.
+  @JSExport('read_run_out')
+  void readRunOut(JSUint32Array resultJs) {
+    resultJs.toDart.setRange(0, _written, _result);
+  }
+
+  /// Stages, runs and reads back in one call, for callers that pass the
+  /// arrays along.
   @JSExport('run')
   int run(JSUint32Array inputJs, JSUint32Array resultJs, int byteLength) {
-    final input = inputJs.toDart; // zero-copy Uint32List views on Wasm
-    final result = resultJs.toDart;
+    stageRun(inputJs, resultJs, byteLength);
+    final written = runStaged();
+    readRunOut(resultJs);
+    return written;
+  }
+
+  static int _run(
+    Uint32List input,
+    Uint32List result,
+    List<int> counters,
+    int byteLength,
+  ) {
     final expected = (HEADER + ROWS * ROW_WORDS + QUERIES * QUERY_WORDS) * 4;
     if (byteLength != expected ||
         input[0] != 0x50414c4f ||
@@ -114,7 +178,15 @@ class OlapKernels {
         units[category] += amount;
         revenue[category] += _columnValue(input, 5, row);
       }
-      _stableSort(input, indexes, temporary, matched, sortColumn, descending);
+      _stableSort(
+        input,
+        indexes,
+        temporary,
+        counters,
+        matched,
+        sortColumn,
+        descending,
+      );
       var out = q * OUT_PER_QUERY;
       result[out++] = q;
       result[out++] = matched;

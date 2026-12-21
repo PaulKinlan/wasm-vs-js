@@ -1,7 +1,11 @@
 // bracket.dart — Dart/WasmGC mirror of the frozen cad-parametric-bracket engine
 // (bracket_c.c), bit-identical output_data bytes + output length. Doubles are
 // native f64 (IEEE — matches C double exactly); u32 arithmetic is masked to 32
-// bits. ABI: bracket(inputBytes, outputBytes) -> output byte length.
+// bits. ABI: stage_bracket(inputBytes, outputBytes) copies the input into a
+// Dart list and allocates the output list, before timing; bracket_staged() ->
+// output byte length is the timed call; read_bracket_out(outputBytes) copies
+// the last output out. bracket(inputBytes, outputBytes) -> output byte length
+// is the three in sequence.
 import 'dart:js_interop';
 import 'dart:typed_data';
 
@@ -741,10 +745,54 @@ int _tessellateFaces(int loop_count, double depth, List<int> bands, List<int> te
 
 @JSExport()
 class BracketKernels {
+  // The staged input, and the list the kernel writes its output to.
+  static Uint8List _input = Uint8List(0);
+  static Uint8List _output = Uint8List(0);
+
+  // What the last run returned.
+  static int _count = 0;
+
+  /// Copies the input into a Dart list and allocates the output list. The
+  /// harness calls this once, before timing, the way it writes the input into
+  /// a linear-memory module, whose output region is part of its memory. Of
+  /// the output argument only the length is used.
+  @JSExport('stage_bracket')
+  void stageBracket(JSUint8Array inputJs, JSUint8Array outputJs) {
+    final input = inputJs.toDart;
+    _input = Uint8List(input.length)..setRange(0, input.length, input);
+    _output = Uint8List(outputJs.toDart.length);
+    _count = 0;
+  }
+
+  /// The timed kernel: builds and tessellates the bracket the staged input
+  /// describes. The kernel does not modify its input, so nothing is restored.
+  @JSExport('bracket_staged')
+  int bracketStaged() {
+    final input = _input;
+    final output = _output;
+    final count = _bracket(input, output);
+    _count = count;
+    return count;
+  }
+
+  /// Copies the output bytes of the last run to the caller, for the output
+  /// check.
+  @JSExport('read_bracket_out')
+  void readBracketOut(JSUint8Array outputJs) {
+    outputJs.toDart.setRange(0, _count, _output);
+  }
+
+  /// Stages, runs and reads back in one call, for callers that pass the
+  /// arrays along.
   @JSExport('bracket')
   int bracket(JSUint8Array inputJs, JSUint8Array outputJs) {
-    final input = inputJs.toDart; // Uint8List view
-    final output = outputJs.toDart; // Uint8List view
+    stageBracket(inputJs, outputJs);
+    final count = bracketStaged();
+    readBracketOut(outputJs);
+    return count;
+  }
+
+  static int _bracket(Uint8List input, Uint8List output) {
     final c = _Ctx(input, output);
     if (_readU32(c, 0) != INPUT_MAGIC || _readU32(c, 4) != 1 || _readU32(c, 8) > 2 || _readU32(c, 12) != 8 || _readU32(c, 16) != 32) return 0;
     final hole_count = _readU32(c, 8);

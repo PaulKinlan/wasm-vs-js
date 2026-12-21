@@ -7,6 +7,11 @@
 // no fround emulation is needed — this workload's cost is the grid collision +
 // hashing, not float emulation. The result layout is identical to the linear
 // kernels: [0]=state digest, [1]=checkpoint digest, [16..28]=counters.
+//
+// The kernel runs on a Dart Uint8List the fixture was copied into before
+// timing (stage_run), as the linear-memory variants run on a copy in their
+// memory, and writes its result words into a Dart Uint32List; the harness
+// times run_staged and reads the result words back with read_run_out.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -42,65 +47,37 @@ class EcsKernels {
   int collisions = 0;
   int stateMutations = 0;
 
-  int canonicalState(int entities, bool writeState, Uint32List result) {
-    var digest = 0x7f4a7c15 & U32;
-    for (var entity = 0; entity < entities; entity++) {
-      final values = <int>[
-        xs[entity],
-        ys[entity],
-        vxs[entity] & 0xff,
-        vys[entity] & 0xff,
-        anims[entity],
-        radii[entity],
-      ];
-      digest = mix(digest, entity);
-      for (var item = 0; item < 6; item++) {
-        digest = mix(digest, values[item]);
-        if (writeState) {
-          result[RESULT_STATE_OFFSET + entity * 6 + item] = values[item];
-        }
-      }
-    }
-    return digest;
+  // The staged fixture, and the result words the kernel writes.
+  static Uint8List _input = Uint8List(0);
+  static Uint32List _result = Uint32List(0);
+
+  /// Copies the fixture into a Dart list and allocates the result words. The
+  /// harness calls this once, before timing, the way it writes the fixture
+  /// into a linear-memory module. Of the result argument only the length is
+  /// used.
+  @JSExport('stage_run')
+  void stageRun(JSUint8Array fixtureJs, JSUint32Array resultJs) {
+    final fixture = fixtureJs.toDart;
+    _input = Uint8List(fixture.length)..setRange(0, fixture.length, fixture);
+    _result = Uint32List(resultJs.toDart.length);
   }
 
-  void processPair(int left, int right) {
-    pairTests++;
-    final reach = radii[left] + radii[right];
-    final dx = xs[left] - xs[right];
-    final dy = ys[left] - ys[right];
-    if (dx < -reach || dx > reach || dy < -reach || dy > reach) return;
-    final leftVx = vxs[left], leftVy = vys[left];
-    vxs[left] = vxs[right];
-    vys[left] = vys[right];
-    vxs[right] = leftVx;
-    vys[right] = leftVy;
-    collisions++;
-    stateMutations += 4;
-  }
-
-  void processCrossCells(int leftCell, int rightCell) {
-    var left = heads[leftCell];
-    while (left >= 0) {
-      var right = heads[rightCell];
-      while (right >= 0) {
-        processPair(left, right);
-        right = next[right];
-      }
-      left = next[left];
-    }
-  }
-
-  int run_(Uint8List input, Uint32List result) {
+  /// The timed kernel: runs the simulation on the staged fixture. The kernel
+  /// parses the fixture into its own state on every run and does not modify
+  /// the fixture, so nothing is restored.
+  @JSExport('run_staged')
+  void runStaged() {
+    final input = _input;
+    final result = _result;
     final len = input.length;
-    if (len < 16 || len > 82000) return 1;
+    if (len < 16 || len > 82000) return;
     int read32(int at) =>
         input[at] | (input[at + 1] << 8) | (input[at + 2] << 16) | (input[at + 3] << 24);
-    if (read32(0) != ECS_MAGIC) return 1;
+    if (read32(0) != ECS_MAGIC) return;
     final entities = read32(4);
     final frames = read32(8);
-    if (entities < 2 || entities > MAX_ENTITIES || frames < 1 || frames > MAX_FRAMES) return 2;
-    if (len != 16 + entities * 8 + frames) return 3;
+    if (entities < 2 || entities > MAX_ENTITIES || frames < 1 || frames > MAX_FRAMES) return;
+    if (len != 16 + entities * 8 + frames) return;
     for (var i = 0; i < result.length; i++) {
       result[i] = 0;
     }
@@ -198,7 +175,7 @@ class EcsKernels {
         stateMutations += 1;
       }
       if ((frame + 1) % CHECKPOINT_INTERVAL == 0 || frame + 1 == frames) {
-        final stateDigest = canonicalState(entities, false, result);
+        final stateDigest = canonicalState(this, entities, false, result);
         final at = 64 + checkpointCount * 3;
         result[at] = frame + 1;
         result[at + 1] = stateDigest;
@@ -210,7 +187,7 @@ class EcsKernels {
         checkpointCount += 1;
       }
     }
-    result[0] = canonicalState(entities, true, result);
+    result[0] = canonicalState(this, entities, true, result);
     result[1] = checkpointDigest;
     result[16] = frames;
     result[17] = entities;
@@ -225,13 +202,71 @@ class EcsKernels {
     result[26] = checkpointCount;
     result[27] = controlMutations;
     result[28] = stateMutations;
-    return 0;
   }
 
+  /// Copies the result words of the last run to the caller, for the output
+  /// check.
+  @JSExport('read_run_out')
+  void readRunOut(JSUint32Array resultJs) {
+    final result = _result;
+    resultJs.toDart.setRange(0, result.length, result);
+  }
+
+  /// Stages, runs and reads back in one call, for callers that pass their
+  /// arrays along. Nothing times it.
   void run(JSUint8Array fixtureJs, JSUint32Array resultJs) {
-    final fixture = fixtureJs.toDart; // zero-copy Uint8List view
-    final result = resultJs.toDart; // zero-copy Uint32List view
-    run_(fixture, result);
+    stageRun(fixtureJs, resultJs);
+    runStaged();
+    readRunOut(resultJs);
+  }
+
+  static int canonicalState(EcsKernels k, int entities, bool writeState, Uint32List result) {
+    var digest = 0x7f4a7c15 & U32;
+    for (var entity = 0; entity < entities; entity++) {
+      final values = <int>[
+        k.xs[entity],
+        k.ys[entity],
+        k.vxs[entity] & 0xff,
+        k.vys[entity] & 0xff,
+        k.anims[entity],
+        k.radii[entity],
+      ];
+      digest = mix(digest, entity);
+      for (var item = 0; item < 6; item++) {
+        digest = mix(digest, values[item]);
+        if (writeState) {
+          result[RESULT_STATE_OFFSET + entity * 6 + item] = values[item];
+        }
+      }
+    }
+    return digest;
+  }
+
+  void processPair(int left, int right) {
+    pairTests++;
+    final reach = radii[left] + radii[right];
+    final dx = xs[left] - xs[right];
+    final dy = ys[left] - ys[right];
+    if (dx < -reach || dx > reach || dy < -reach || dy > reach) return;
+    final leftVx = vxs[left], leftVy = vys[left];
+    vxs[left] = vxs[right];
+    vys[left] = vys[right];
+    vxs[right] = leftVx;
+    vys[right] = leftVy;
+    collisions++;
+    stateMutations += 4;
+  }
+
+  void processCrossCells(int leftCell, int rightCell) {
+    var left = heads[leftCell];
+    while (left >= 0) {
+      var right = heads[rightCell];
+      while (right >= 0) {
+        processPair(left, right);
+        right = next[right];
+      }
+      left = next[left];
+    }
   }
 }
 

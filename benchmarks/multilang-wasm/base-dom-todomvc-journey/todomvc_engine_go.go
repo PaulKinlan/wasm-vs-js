@@ -24,15 +24,20 @@ type todoEngine struct {
 	edits           int
 	stateWrites     int
 	commandsEmitted int
-
-	inBuf  [maxActions * 16]byte
-	cmdBuf [maxActions * 16]byte
-	state  [stateBytes]byte
 }
 
 var (
 	uint8ArrayCtor js.Value
-	engine         todoEngine
+
+	// The counters the entry points work on, as the statics of
+	// todomvc_engine.c.
+	engine todoEngine
+
+	// The staged trace, and the arrays the kernel writes.
+	runInput    []byte
+	runCount    int
+	runCommands []byte
+	runState    = make([]byte, stateBytes)
 )
 
 func asUint8Array(ta js.Value) js.Value {
@@ -42,66 +47,66 @@ func asUint8Array(ta js.Value) js.Value {
 	return uint8ArrayCtor.New(ta.Get("buffer"), ta.Get("byteOffset"), ta.Get("byteLength"))
 }
 
-func (e *todoEngine) apply(opcode, id, value, focus int32, outOff int) bool {
+// apply is the kernel's apply, a mirror of todomvc_engine.c: it validates,
+// mutates the state, counts and emits the command at outOff.
+func (e *todoEngine) apply(state []byte, opcode, id, value, focus int32, commands []byte, outOff int) bool {
 	if uint32(id) >= todoCount || uint32(focus) > 1 {
 		return false
 	}
 	switch opcode {
 	case 1: // ADD
-		if e.state[id]&1 != 0 {
+		if state[id]&1 != 0 {
 			return false
 		}
-		e.state[id] = 1
-		e.state[100+id] = 0
+		state[id] = 1
+		state[100+id] = 0
 		e.adds++
 		e.stateWrites += 2
 	case 2: // TOGGLE
-		if e.state[id]&1 == 0 {
+		if state[id]&1 == 0 {
 			return false
 		}
-		e.state[id] ^= 2
+		state[id] ^= 2
 		e.toggles++
 		e.stateWrites++
 	case 3: // FILTER
 		if uint32(value) > 2 {
 			return false
 		}
-		e.state[200] = byte(value)
+		state[200] = byte(value)
 		e.filters++
 		e.stateWrites++
 	case 4: // EDIT
-		if e.state[id]&1 == 0 || value != 1 {
+		if state[id]&1 == 0 || value != 1 {
 			return false
 		}
-		e.state[100+id] = byte(value)
+		state[100+id] = byte(value)
 		e.edits++
 		e.stateWrites++
 	case 5: // REMOVE
-		if e.state[id]&1 == 0 {
+		if state[id]&1 == 0 {
 			return false
 		}
-		e.state[id] = 0
+		state[id] = 0
 		e.removes++
 		e.stateWrites++
 	default:
 		return false
 	}
-	binary.LittleEndian.PutUint32(e.cmdBuf[outOff:outOff+4], uint32(opcode))
-	binary.LittleEndian.PutUint32(e.cmdBuf[outOff+4:outOff+8], uint32(id))
-	binary.LittleEndian.PutUint32(e.cmdBuf[outOff+8:outOff+12], uint32(value))
-	binary.LittleEndian.PutUint32(e.cmdBuf[outOff+12:outOff+16], uint32(focus))
+	binary.LittleEndian.PutUint32(commands[outOff:outOff+4], uint32(opcode))
+	binary.LittleEndian.PutUint32(commands[outOff+4:outOff+8], uint32(id))
+	binary.LittleEndian.PutUint32(commands[outOff+8:outOff+12], uint32(value))
+	binary.LittleEndian.PutUint32(commands[outOff+12:outOff+16], uint32(focus))
 	e.actions++
 	e.commandsEmitted++
 	return true
 }
 
-func (e *todoEngine) run(inputJs js.Value, count int, commandsJs, stateJs js.Value) int {
+// run is the kernel, a mirror of todomvc_engine.c: the slices are the input,
+// command and state pointers.
+func (e *todoEngine) run(count int, input, commands, state []byte) int {
 	if count < 0 || count > maxActions {
 		return -1
-	}
-	byteLen := count * 16
-	if byteLen > 0 {
-		js.CopyBytesToGo(e.inBuf[:byteLen], asUint8Array(inputJs))
 	}
 	e.actions = 0
 	e.adds = 0
@@ -111,24 +116,60 @@ func (e *todoEngine) run(inputJs js.Value, count int, commandsJs, stateJs js.Val
 	e.edits = 0
 	e.stateWrites = 0
 	e.commandsEmitted = 0
-	e.state = [stateBytes]byte{}
+	clear(state[:stateBytes])
 
 	for i := 0; i < count; i++ {
 		base := i * 16
-		opcode := int32(binary.LittleEndian.Uint32(e.inBuf[base : base+4]))
-		id := int32(binary.LittleEndian.Uint32(e.inBuf[base+4 : base+8]))
-		value := int32(binary.LittleEndian.Uint32(e.inBuf[base+8 : base+12]))
-		focus := int32(binary.LittleEndian.Uint32(e.inBuf[base+12 : base+16]))
-		if !e.apply(opcode, id, value, focus, base) {
+		opcode := int32(binary.LittleEndian.Uint32(input[base : base+4]))
+		id := int32(binary.LittleEndian.Uint32(input[base+4 : base+8]))
+		value := int32(binary.LittleEndian.Uint32(input[base+8 : base+12]))
+		focus := int32(binary.LittleEndian.Uint32(input[base+12 : base+16]))
+		if !e.apply(state, opcode, id, value, focus, commands, base) {
 			return -1
 		}
 	}
-
-	if byteLen > 0 {
-		js.CopyBytesToJS(asUint8Array(commandsJs), e.cmdBuf[:byteLen])
-	}
-	js.CopyBytesToJS(asUint8Array(stateJs), e.state[:])
 	return count
+}
+
+// stageRun copies the trace into Go memory and allocates the command and
+// state arrays. The harness calls it once, before timing, the way it writes
+// the trace into a linear-memory module and lays out that module's command
+// and state regions. The commands and state arguments are not read: the
+// kernel emits 16 command bytes per action and stateBytes state bytes. A
+// count the kernel rejects stages no trace.
+func stageRun(inputJs js.Value, count int, _ js.Value, _ js.Value) {
+	byteLen := 0
+	if count >= 0 && count <= maxActions {
+		byteLen = count * 16
+	}
+	runInput = make([]byte, byteLen)
+	runCount = count
+	runCommands = make([]byte, byteLen)
+	runState = make([]byte, stateBytes)
+	if byteLen > 0 {
+		js.CopyBytesToGo(runInput, asUint8Array(inputJs))
+	}
+}
+
+// runStaged is the timed entry point: the kernel on the staged trace. It is
+// a Wasm export, which the page calls directly, like a C export. A function
+// published through js.FuncOf is dispatched through wasm_exec.js and the Go
+// scheduler on every call; only the entry points that run once go that way.
+// The kernel does not modify its input and clears the state itself, so
+// nothing is restored.
+//
+//go:wasmexport run_staged
+func runStaged() int32 {
+	return int32(engine.run(runCount, runInput, runCommands, runState))
+}
+
+// readRunOut copies the commands and the state of the last run to the
+// caller, for the output check.
+func readRunOut(commandsJs, stateJs js.Value) {
+	if len(runCommands) > 0 {
+		js.CopyBytesToJS(asUint8Array(commandsJs), runCommands)
+	}
+	js.CopyBytesToJS(asUint8Array(stateJs), runState)
 }
 
 func main() {
@@ -144,8 +185,21 @@ func main() {
 	}
 
 	obj := js.Global().Get("Object").New()
+	// run stages, runs and reads back in one call, for callers that pass
+	// their arrays along. Nothing times it.
 	register(obj, "run", func(this js.Value, args []js.Value) any {
-		return engine.run(args[0], args[1].Int(), args[2], args[3])
+		stageRun(args[0], args[1].Int(), args[2], args[3])
+		ret := runStaged()
+		readRunOut(args[2], args[3])
+		return ret
+	})
+	register(obj, "stage_run", func(this js.Value, args []js.Value) any {
+		stageRun(args[0], args[1].Int(), args[2], args[3])
+		return nil
+	})
+	register(obj, "read_run_out", func(this js.Value, args []js.Value) any {
+		readRunOut(args[0], args[1])
+		return nil
 	})
 	register(obj, "counter_actions", func(this js.Value, args []js.Value) any { return engine.actions })
 	register(obj, "counter_adds", func(this js.Value, args []js.Value) any { return engine.adds })

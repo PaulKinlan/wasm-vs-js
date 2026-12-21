@@ -1,11 +1,14 @@
 // Track B optimized Dart WasmGC kernel for graphics-gltf-viewer.
 //
-// Replaces slow cross-interop setRange calls with tight manual copy loops,
-// merges the per-frame visibility/pick and rasterization triangle loops into
+// Merges the per-frame visibility/pick and rasterization triangle loops into
 // one pass, replaces per-pixel edge function evaluations with incremental
 // edge stepping, rasterizes packed RGBA Uint32 words directly into the output
 // buffer (eliminating 22 MB of per-frame staging copies), and uses bit-exact
 // power-of-two shift division for _rotScale (100% bit-identical).
+//
+// The JSON, the mesh, the texture and the animation table are copied into
+// Dart lists before timing (stage_validate_gltf, stage_run); the harness then
+// times validate_gltf_staged and run_staged, which take no arguments.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -30,13 +33,7 @@ int _jp = 0;
 int _jend = 0;
 int _jdepth = 0;
 
-Int32List _pos = Int32List(0);
-Int32List _norm = Int32List(0);
-Int32List _uv = Int32List(0);
-Uint32List _ind = Uint32List(0);
-final Uint8List _texture = Uint8List(64 * 64 * 4);
-final Int32List _anim = Int32List(_frames * 3);
-
+// The per-vertex scratch lists, allocated when the mesh is staged.
 Int32List _sx = Int32List(0);
 Int32List _sy = Int32List(0);
 Int32List _sz = Int32List(0);
@@ -199,15 +196,44 @@ bool _jsonValue() {
 
 @JSExport()
 class ViewerKernels {
-  @JSExport('validate_gltf')
-  int validate_gltf(JSUint8Array gltfJs, int len) {
+  // The staged JSON and the length validate_gltf was given.
+  static Uint8List _gltf = Uint8List(0);
+  static int _gltfLen = 0;
+
+  // The staged mesh, texture and animation table, and the numbers run was
+  // given.
+  static Int32List _pos = Int32List(0);
+  static Int32List _norm = Int32List(0);
+  static Int32List _uv = Int32List(0);
+  static Uint32List _ind = Uint32List(0);
+  static Uint8List _texture = Uint8List(0);
+  static Int32List _anim = Int32List(0);
+  static int _vertexCount = 0;
+  static int _indexCount = 0;
+  static int _decoderAllocations = 0;
+  static int _decoderApiCalls = 0;
+  static int _decoderBoundaries = 0;
+
+  /// Copies the JSON into a Dart list and remembers its length. The harness
+  /// calls this once, before timing, the way it writes the JSON into a
+  /// linear-memory module.
+  @JSExport('stage_validate_gltf')
+  void stageValidateGltf(JSUint8Array gltfJs, int len) {
+    _gltfLen = len;
+    if (len < 0) return;
+    _gltf = Uint8List(len)..setRange(0, len, gltfJs.toDart);
+  }
+
+  /// The first timed entry point: validates the staged JSON. The parser
+  /// reads it through `_json`. The kernel does not modify its input, so
+  /// nothing is restored.
+  @JSExport('validate_gltf_staged')
+  int validateGltfStaged() {
+    final gltf = _gltf;
+    final len = _gltfLen;
     if (len < 0) return -1;
-    if (_json.length < len) _json = Uint8List(len);
-    final raw = gltfJs.toDart;
-    final j = _json;
-    for (int i = 0; i < len; i++) {
-      j[i] = raw[i];
-    }
+    _json = gltf;
+    final j = gltf;
     _jp = 0;
     _jend = len;
     _jdepth = 0;
@@ -222,11 +248,23 @@ class ViewerKernels {
     return 0;
   }
 
+  /// Stages and validates in one call, for callers that pass the JSON along.
+  /// Nothing times it.
+  @JSExport('validate_gltf')
+  int validate_gltf(JSUint8Array gltfJs, int len) {
+    stageValidateGltf(gltfJs, len);
+    return validateGltfStaged();
+  }
+
   @JSExport('output_bytes')
   JSUint8Array output_bytes() => _out.toJS;
 
-  @JSExport('run')
-  int run(
+  /// Copies the mesh, the texture and the animation table into Dart lists,
+  /// remembers the numbers and allocates the per-vertex scratch lists. The
+  /// harness calls this once, before timing, the way it writes the inputs
+  /// into a linear-memory module.
+  @JSExport('stage_run')
+  void stageRun(
     JSInt32Array posJs,
     JSInt32Array normJs,
     JSInt32Array uvJs,
@@ -241,48 +279,71 @@ class ViewerKernels {
   ) {
     final v3 = vertexCount * 3;
     final v2 = vertexCount * 2;
-    if (_pos.length < v3) {
-      _pos = Int32List(v3);
-      _norm = Int32List(v3);
-      _uv = Int32List(v2);
-      _sx = Int32List(vertexCount);
-      _sy = Int32List(vertexCount);
-      _sz = Int32List(vertexCount);
-      _rny = Int32List(vertexCount);
-    }
-    if (_ind.length < indexCount) {
-      _ind = Uint32List(indexCount);
-    }
+    _pos = Int32List(v3)..setRange(0, v3, posJs.toDart);
+    _norm = Int32List(v3)..setRange(0, v3, normJs.toDart);
+    _uv = Int32List(v2)..setRange(0, v2, uvJs.toDart);
+    _ind = Uint32List(indexCount)..setRange(0, indexCount, indJs.toDart);
+    _texture = Uint8List(64 * 64 * 4)
+      ..setRange(0, 64 * 64 * 4, textureJs.toDart);
+    _anim = Int32List(_frames * 3)..setRange(0, _frames * 3, animJs.toDart);
+    _sx = Int32List(vertexCount);
+    _sy = Int32List(vertexCount);
+    _sz = Int32List(vertexCount);
+    _rny = Int32List(vertexCount);
+    _vertexCount = vertexCount;
+    _indexCount = indexCount;
+    _decoderAllocations = decoderAllocations;
+    _decoderApiCalls = decoderApiCalls;
+    _decoderBoundaries = decoderBoundaries;
+  }
 
+  /// Stages and runs in one call, for callers that pass their arrays along.
+  /// Nothing times it.
+  @JSExport('run')
+  int run(
+    JSInt32Array posJs,
+    JSInt32Array normJs,
+    JSInt32Array uvJs,
+    JSUint32Array indJs,
+    JSUint8Array textureJs,
+    JSInt32Array animJs,
+    int vertexCount,
+    int indexCount,
+    int decoderAllocations,
+    int decoderApiCalls,
+    int decoderBoundaries,
+  ) {
+    stageRun(
+      posJs,
+      normJs,
+      uvJs,
+      indJs,
+      textureJs,
+      animJs,
+      vertexCount,
+      indexCount,
+      decoderAllocations,
+      decoderApiCalls,
+      decoderBoundaries,
+    );
+    return runStaged();
+  }
+
+  /// The second timed entry point: animates, picks and rasterizes the staged
+  /// model. The kernel does not modify its inputs, so nothing is restored.
+  @JSExport('run_staged')
+  int runStaged() {
     final pos = _pos;
     final norm = _norm;
     final uv = _uv;
     final ind = _ind;
     final texture = _texture;
     final anim = _anim;
-
-    final posRaw = posJs.toDart;
-    final normRaw = normJs.toDart;
-    for (int i = 0; i < v3; i++) {
-      pos[i] = posRaw[i];
-      norm[i] = normRaw[i];
-    }
-    final uvRaw = uvJs.toDart;
-    for (int i = 0; i < v2; i++) {
-      uv[i] = uvRaw[i];
-    }
-    final indRaw = indJs.toDart;
-    for (int i = 0; i < indexCount; i++) {
-      ind[i] = indRaw[i];
-    }
-    final texRaw = textureJs.toDart;
-    for (int i = 0; i < 64 * 64 * 4; i++) {
-      texture[i] = texRaw[i];
-    }
-    final animRaw = animJs.toDart;
-    for (int i = 0; i < _frames * 3; i++) {
-      anim[i] = animRaw[i];
-    }
+    final vertexCount = _vertexCount;
+    final indexCount = _indexCount;
+    final decoderAllocations = _decoderAllocations;
+    final decoderApiCalls = _decoderApiCalls;
+    final decoderBoundaries = _decoderBoundaries;
 
     final sx = _sx;
     final sy = _sy;

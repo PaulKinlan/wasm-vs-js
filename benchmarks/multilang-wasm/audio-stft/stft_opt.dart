@@ -1,8 +1,9 @@
 // Track B optimized Dart WasmGC kernel for audio-stft.
 //
-// Eliminates @JS('Math.fround') boundary calls and JS typed-array proxy
-// accesses by staging input, window, twiddle, and spectrogram in reusable
-// native WasmGC Float32List buffers. Fuses windowing with a cached bit-reversal
+// Eliminates @JS('Math.fround') boundary calls. Input, window, twiddle, and
+// spectrogram live in native WasmGC Float32List buffers, staged once before
+// timing (stage_stft), as the linear-memory variants run on a copy in their
+// memory. Fuses windowing with a cached bit-reversal
 // table into split real/imag Float32Lists, and uses native Float32List store
 // demotion for exact IEEE-754 f32 rounding (100% bit-identical).
 
@@ -11,7 +12,11 @@ import 'dart:typed_data';
 
 @JSExport()
 class StftKernels {
+  // The staged input, and the list the kernel writes.
   static Float32List _input = Float32List(0);
+  static int _inputLen = 0;
+  static int _frameSize = 0;
+  static int _hopSize = 0;
   static Float32List _window = Float32List(0);
   static Float32List _twiddle = Float32List(0);
   static Float32List _spec = Float32List(0);
@@ -38,6 +43,44 @@ class StftKernels {
     _bitRev = rev;
   }
 
+  /// Copies the three inputs into Dart lists, remembers the sizes and
+  /// allocates the spectrogram list. The harness calls this once, before
+  /// timing, the way it writes the inputs into a linear-memory module and
+  /// lays out that module's spectrogram region. Of the spectrogram argument
+  /// only the length is used; this kernel needs no scratch array.
+  @JSExport('stage_stft')
+  void stageStft(
+    JSFloat32Array inputJs,
+    int inputLen,
+    int frameSize,
+    int hopSize,
+    JSFloat32Array windowJs,
+    JSFloat32Array twiddleJs,
+    JSFloat32Array scratchJs,
+    JSFloat32Array spectrogramJs,
+  ) {
+    final input = inputJs.toDart;
+    final window = windowJs.toDart;
+    final twiddle = twiddleJs.toDart;
+    _input = Float32List(input.length)..setRange(0, input.length, input);
+    _inputLen = inputLen;
+    _frameSize = frameSize;
+    _hopSize = hopSize;
+    _window = Float32List(window.length)..setRange(0, window.length, window);
+    _twiddle = Float32List(twiddle.length)
+      ..setRange(0, twiddle.length, twiddle);
+    _spec = Float32List(spectrogramJs.toDart.length);
+  }
+
+  /// Copies the spectrogram of the last run to the caller, for the output
+  /// check.
+  @JSExport('read_stft_out')
+  void readStftOut(JSFloat32Array spectrogramJs) {
+    spectrogramJs.toDart.setRange(0, _spec.length, _spec);
+  }
+
+  /// Stages, transforms and reads back in one call, for callers that pass
+  /// the arrays along. Nothing times it.
   @JSExport('stft')
   void stft(
     JSFloat32Array inputJs,
@@ -49,14 +92,28 @@ class StftKernels {
     JSFloat32Array scratchJs,
     JSFloat32Array spectrogramJs,
   ) {
-    final numFrames = 1 + (inputLen - frameSize) ~/ hopSize;
-    final specLen = numFrames * frameSize * 2;
-    final twLen = (frameSize - 1) * 2;
+    stageStft(
+      inputJs,
+      inputLen,
+      frameSize,
+      hopSize,
+      windowJs,
+      twiddleJs,
+      scratchJs,
+      spectrogramJs,
+    );
+    stftStaged();
+    readStftOut(spectrogramJs);
+  }
 
-    if (_input.length < inputLen) _input = Float32List(inputLen);
-    if (_window.length < frameSize) _window = Float32List(frameSize);
-    if (_twiddle.length < twLen) _twiddle = Float32List(twLen);
-    if (_spec.length < specLen) _spec = Float32List(specLen);
+  /// The timed kernel: transforms the staged input. The kernel does not
+  /// modify its inputs, so nothing is restored.
+  @JSExport('stft_staged')
+  void stftStaged() {
+    final inputLen = _inputLen;
+    final frameSize = _frameSize;
+    final hopSize = _hopSize;
+    final numFrames = 1 + (inputLen - frameSize) ~/ hopSize;
     _ensureFrameTables(frameSize);
 
     final input = _input;
@@ -67,20 +124,6 @@ class StftKernels {
     final im = _im;
     final bitRev = _bitRev;
     final r = _r;
-
-    final inJs = inputJs.toDart;
-    for (int i = 0; i < inputLen; i++) {
-      input[i] = inJs[i];
-    }
-    final winJs = windowJs.toDart;
-    for (int i = 0; i < frameSize; i++) {
-      window[i] = winJs[i];
-    }
-    final twJs = twiddleJs.toDart;
-    final copyTw = twJs.length < twLen ? twJs.length : twLen;
-    for (int i = 0; i < copyTw; i++) {
-      twiddle[i] = twJs[i];
-    }
 
     for (int frame = 0; frame < numFrames; frame++) {
       final offset = frame * hopSize;
@@ -128,11 +171,6 @@ class StftKernels {
         spec[specOffset + 1] = im[i];
         specOffset += 2;
       }
-    }
-
-    final specJs = spectrogramJs.toDart;
-    for (int i = 0; i < specLen; i++) {
-      specJs[i] = spec[i];
     }
   }
 }

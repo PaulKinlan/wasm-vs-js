@@ -3,8 +3,11 @@
 // Builds a 1,000-entry fixed-Huffman DEFLATE ZIP archive in memory, parses the
 // EOCD and central directory, generates the listing buffer, inflates the 4
 // selected entries (< 1,000), and computes FNV-1a digests over the archive and
-// extracted buffers. All 17 u32 counters/digests are written to caller-owned
-// `resultsJs` (matching zip_kernel.c's RES_OFFSET layout).
+// extracted buffers. All 17 u32 counters/digests are written to a Dart
+// Uint32List allocated before timing (stage_zip_build), as the linear-memory
+// variants write them into their memory (zip_kernel.c's RES_OFFSET layout);
+// the harness times zip_build_staged and reads the counters back with
+// read_zip_build_out.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -396,9 +399,40 @@ class ZipWorkspaceKernels {
     return hash;
   }
 
+  // The counters of the last run.
+  static Uint32List _counters = Uint32List(0);
+
+  /// Allocates the counters the kernel writes. The harness calls this once,
+  /// before timing, the way a linear-memory module has its counters laid out
+  /// in memory. The kernel has no input array; of the results argument only
+  /// the length is used.
+  @JSExport('stage_zip_build')
+  void stageZipBuild(JSUint32Array resultsJs) {
+    _counters = Uint32List(resultsJs.toDart.length);
+  }
+
+  /// Copies the counters of the last run to the caller, for the output check.
+  @JSExport('read_zip_build_out')
+  void readZipBuildOut(JSUint32Array resultsJs) {
+    final counters = _counters;
+    resultsJs.toDart.setRange(0, counters.length, counters);
+  }
+
+  /// zip_build stages, runs and reads back in one call, for callers that pass
+  /// their array along. Nothing times it.
   @JSExport('zip_build')
   int zipBuild(JSUint32Array resultsJs) {
-    final counters = resultsJs.toDart;
+    stageZipBuild(resultsJs);
+    final status = zipBuildStaged();
+    readZipBuildOut(resultsJs);
+    return status;
+  }
+
+  /// The timed kernel: builds, lists and extracts the archive and writes the
+  /// staged counters. The kernel has no input, so nothing is restored.
+  @JSExport('zip_build_staged')
+  int zipBuildStaged() {
+    final counters = _counters;
     for (var i = 0; i < 17; i++) {
       counters[i] = 0;
     }

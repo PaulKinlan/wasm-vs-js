@@ -4,12 +4,13 @@
 // instantiated with the generated JS glue (public/artifacts/multilang-wasm-
 // benchmark/fft_dart.mjs). main() wraps the @JSExport class and publishes it
 // on globalThis as `dartKernels`; the harness then calls
-// `dartKernels.sum_u32(...)` / `dartKernels.fft_butterfly(...)`.
+// `dartKernels.stage_sum_u32(...)` and `dartKernels.stage_fft(...)` once and
+// times `dartKernels.sum_u32_staged()` / `dartKernels.fft_butterfly_staged()`.
 //
-// The exported functions accept JS typed arrays zero-copy via dart:js_interop
-// (the .toDart wrappers are views over the same Wasm memory), so the workload
-// shape matches the linear-memory C/C++/Rust/WAT variants: same input data,
-// same butterfly schedule, same u32 reduction semantics.
+// Both timed kernels run on Dart lists the input was copied into before
+// timing, as the linear-memory C/C++/Rust/WAT variants run on a copy in their
+// memory. Same input data, same butterfly schedule, same u32 reduction
+// semantics.
 //
 // Note: Dart has no f32 primitive, so f32 semantics are emulated by rounding
 // through a one-element Float32List after every operation. That is a real
@@ -28,14 +29,32 @@ import 'dart:typed_data';
 
 @JSExport()
 class DartKernels {
-  @JSExport('sum_u32')
-  int sumU32(JSUint32Array values) {
-    final v = values.toDart; // zero-copy Uint32List view on Wasm
+  static Uint32List _sumInput = Uint32List(0);
+
+  /// Copies the input into a Dart list. The harness calls this once, before
+  /// timing, the way it writes the input into a linear-memory module.
+  @JSExport('stage_sum_u32')
+  void stageSumU32(JSUint32Array values) {
+    final v = values.toDart;
+    _sumInput = Uint32List(v.length)..setRange(0, v.length, v);
+  }
+
+  /// The timed kernel: sums the staged input.
+  @JSExport('sum_u32_staged')
+  int sumU32Staged() {
+    final v = _sumInput;
     int total = 0;
     for (int i = 0; i < v.length; i++) {
       total += v[i];
     }
     return total;
+  }
+
+  /// Stages and sums in one call, for callers that pass the input along.
+  @JSExport('sum_u32')
+  int sumU32(JSUint32Array values) {
+    stageSumU32(values);
+    return sumU32Staged();
   }
 
   /// Scratch cell used to round a double to f32, the only way to get f32
@@ -71,10 +90,51 @@ class DartKernels {
 
   static double _cosf(double x) => _sinf(_f32(x + _halfPi));
 
+  static Float32List _fftBaseReal = Float32List(0);
+  static Float32List _fftBaseImag = Float32List(0);
+  static Float32List _fftReal = Float32List(0);
+  static Float32List _fftImag = Float32List(0);
+
+  /// Copies the input into Dart lists. The harness calls this once, before
+  /// timing, the way it keeps the input of a linear-memory module ready.
+  @JSExport('stage_fft')
+  void stageFft(JSFloat32Array real, JSFloat32Array imag, int len) {
+    _fftBaseReal = Float32List(len)..setRange(0, len, real.toDart);
+    _fftBaseImag = Float32List(len)..setRange(0, len, imag.toDart);
+    _fftReal = Float32List(len);
+    _fftImag = Float32List(len);
+  }
+
+  /// The timed kernel. The transform works in place, so each call first
+  /// restores the staged input, as the harness does for a linear-memory
+  /// module before it calls fft_butterfly.
+  @JSExport('fft_butterfly_staged')
+  void fftButterflyStaged() {
+    final r = _fftReal;
+    final im = _fftImag;
+    r.setRange(0, r.length, _fftBaseReal);
+    im.setRange(0, im.length, _fftBaseImag);
+    _butterfly(r, im);
+  }
+
+  /// Copies the last result to the caller, for the output check.
+  @JSExport('read_fft_out')
+  void readFftOut(JSFloat32Array real, JSFloat32Array imag) {
+    real.toDart.setRange(0, _fftReal.length, _fftReal);
+    imag.toDart.setRange(0, _fftImag.length, _fftImag);
+  }
+
+  /// Stages, transforms and reads back in one call, for callers that pass
+  /// the arrays along.
   @JSExport('fft_butterfly')
   void fftButterfly(JSFloat32Array real, JSFloat32Array imag, int len) {
-    final r = real.toDart; // zero-copy Float32List views on Wasm
-    final im = imag.toDart;
+    stageFft(real, imag, len);
+    fftButterflyStaged();
+    readFftOut(real, imag);
+  }
+
+  static void _butterfly(Float32List r, Float32List im) {
+    final len = r.length;
     for (int step = 1; step < len; step <<= 1) {
       final angle = _f32(-_pi / _f32(step.toDouble()));
       final wReal = _cosf(angle);

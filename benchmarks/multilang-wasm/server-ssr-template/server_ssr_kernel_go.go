@@ -62,8 +62,10 @@ type ssrState struct {
 	cIntegerFormats   uint32
 	cDateFormats      uint32
 
-	strOff int
-	strLen int
+	strOff     int
+	strLen     int
+	fixtureLen int
+	results    [12]uint32
 }
 
 var ssr ssrState
@@ -335,19 +337,25 @@ func (s *ssrState) renderRecord(
 	return !s.outFailed
 }
 
-func ssrRender(_ js.Value, args []js.Value) any {
+func stageSsrRender(_ js.Value, args []js.Value) any {
 	fixtureJs := args[0]
-	resultsJs := args[1]
 	fixtureLen := args[2].Int()
+	ssr.fixtureLen = fixtureLen
+	if fixtureLen >= 8 {
+		if cap(ssr.fixture) < fixtureLen {
+			ssr.fixture = make([]byte, fixtureLen)
+		}
+		ssr.fixture = ssr.fixture[:fixtureLen]
+		js.CopyBytesToGo(ssr.fixture, fixtureJs)
+	}
+	return nil
+}
 
+func runSsrRender() int32 {
+	fixtureLen := ssr.fixtureLen
 	if fixtureLen < 8 {
 		return -1
 	}
-	if cap(ssr.fixture) < fixtureLen {
-		ssr.fixture = make([]byte, fixtureLen)
-	}
-	ssr.fixture = ssr.fixture[:fixtureLen]
-	js.CopyBytesToGo(ssr.fixture, fixtureJs)
 
 	ssr.outAt = 0
 	ssr.outFailed = false
@@ -412,22 +420,39 @@ func ssrRender(_ js.Value, args []js.Value) any {
 		fnv = (fnv ^ uint32(ssr.out[i])) * 0x01000193
 	}
 
-	var results [12]uint32
-	results[0] = recordsCount
-	results[1] = recordsCount * 7
-	results[2] = recordsCount * tokensPerResponse
-	results[3] = ssr.cTextEscapes
-	results[4] = ssr.cAttributeEscapes
-	results[5] = ssr.cUrlEscapes
-	results[6] = ssr.cIntegerFormats
-	results[7] = ssr.cDateFormats
-	results[8] = uint32(fixtureLen)
-	results[9] = uint32(ssr.outAt)
-	results[10] = fnv
-	results[11] = 0
+	ssr.results[0] = recordsCount
+	ssr.results[1] = recordsCount * 7
+	ssr.results[2] = recordsCount * tokensPerResponse
+	ssr.results[3] = ssr.cTextEscapes
+	ssr.results[4] = ssr.cAttributeEscapes
+	ssr.results[5] = ssr.cUrlEscapes
+	ssr.results[6] = ssr.cIntegerFormats
+	ssr.results[7] = ssr.cDateFormats
+	ssr.results[8] = uint32(fixtureLen)
+	ssr.results[9] = uint32(ssr.outAt)
+	ssr.results[10] = fnv
+	ssr.results[11] = 0
+	return 0
+}
 
-	raw := unsafe.Slice((*byte)(unsafe.Pointer(&results[0])), len(results)*4)
-	js.CopyBytesToJS(asUint8Array(resultsJs), raw)
+//go:wasmexport ssr_render_staged
+func ssrRenderStaged() int32 {
+	return runSsrRender()
+}
+
+//go:wasmexport ssr_render_out
+func ssrRenderOut(i uint32) uint32 {
+	return ssr.results[i]
+}
+
+func ssrRender(this js.Value, args []js.Value) any {
+	stageSsrRender(this, args)
+	status := runSsrRender()
+	if status != 0 {
+		return int(status)
+	}
+	raw := unsafe.Slice((*byte)(unsafe.Pointer(&ssr.results[0])), len(ssr.results)*4)
+	js.CopyBytesToJS(asUint8Array(args[1]), raw)
 	return 0
 }
 
@@ -436,12 +461,20 @@ func main() {
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("ssr_render", js.FuncOf(ssrRender))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageFn := js.FuncOf(stageSsrRender)
+	legacyFn := js.FuncOf(ssrRender)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_ssr_render", stageFn)
+	obj.Set("ssr_render", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done

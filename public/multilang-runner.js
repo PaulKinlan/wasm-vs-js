@@ -154,6 +154,21 @@ async function buildAdapter(adapter, mods, deferred = null) {
 }
 
 /**
+ * Go and Dart modules do not expose their memory to the page, so the page
+ * cannot write an input into it the way it does for a linear-memory module.
+ * Instead such a kernel exports a `stage_*` function that takes the input once
+ * and a `*_staged` function that runs on that copy. An adapter that relies on
+ * the pair calls this first: a module without it fails here, by name, rather
+ * than being timed through an entry point that copies its input on every call.
+ */
+function requireKernelExports(workload, engineKey, kernels, names) {
+  const missing = names.filter((name) => typeof kernels[name] !== "function");
+  if (missing.length > 0) {
+    throw new Error(`${workload}: ${engineKey} does not export ${missing.join(", ")}`);
+  }
+}
+
+/**
  * The four-term f32 Taylor sine the linear-memory FFT kernels use, in place of
  * libm (see fft_kernel.c's sinf_custom).
  *
@@ -509,35 +524,45 @@ export const KERNEL_ADAPTERS = {
       const dartPcm = pcmBytes.subarray(0, 193280);
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the PCM fixture once into module-owned memory and read the 20
+        // oracle words as scalars after each timed call, matching the
+        // linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("ml.keyword-spotting.v1", key, dk, [
+          "stage_kws_run",
+          "kws_run_staged",
+          "kws_run_out",
+        ]);
         const dartOut = new Uint32Array(20);
+        dk.stage_kws_run(dartPcm, dartOut);
         callables[key] = {
           kws_run: () => {
-            const status = Number(loaded.kernels.kws_run(dartPcm, dartOut));
+            const status = Number(dk.kws_run_staged());
             if (status !== 0) {
               throw new Error(`kws_run ${key} failed with status ${status}`);
             }
             if (
-              dartOut[0] !== 300 || dartOut[1] !== 300 || dartOut[2] !== 144000 ||
-              dartOut[3] !== 300 || dartOut[4] !== 691200 || dartOut[5] !== 76800 ||
-              dartOut[6] !== 3000 || dartOut[7] !== 12000000 || dartOut[8] !== 10800000 ||
-              dartOut[9] !== 9600000 || dartOut[10] !== 300000 || dartOut[11] !== 28800 ||
-              dartOut[12] !== 3600 || dartOut[13] !== 3000 || dartOut[14] !== 193280 ||
-              dartOut[15] !== 17448 || dartOut[16] !== 12
+              Number(dk.kws_run_out(0)) !== 300 || Number(dk.kws_run_out(1)) !== 300 ||
+              Number(dk.kws_run_out(2)) !== 144000 || Number(dk.kws_run_out(3)) !== 300 ||
+              Number(dk.kws_run_out(4)) !== 691200 || Number(dk.kws_run_out(5)) !== 76800 ||
+              Number(dk.kws_run_out(6)) !== 3000 || Number(dk.kws_run_out(7)) !== 12000000 ||
+              Number(dk.kws_run_out(8)) !== 10800000 || Number(dk.kws_run_out(9)) !== 9600000 ||
+              Number(dk.kws_run_out(10)) !== 300000 || Number(dk.kws_run_out(11)) !== 28800 ||
+              Number(dk.kws_run_out(12)) !== 3600 || Number(dk.kws_run_out(13)) !== 3000 ||
+              Number(dk.kws_run_out(14)) !== 193280 || Number(dk.kws_run_out(15)) !== 17448 ||
+              Number(dk.kws_run_out(16)) !== 12
             ) {
               throw new Error(`KWS ${key} counter mismatch`);
             }
-            if (
-              (dartOut[17] >>> 0) !== 0x5d815c70 ||
-              (dartOut[18] >>> 0) !== 0xee979533 ||
-              (dartOut[19] >>> 0) !== 0x86652900
-            ) {
+            const f0 = Number(dk.kws_run_out(17)) >>> 0;
+            const f1 = Number(dk.kws_run_out(18)) >>> 0;
+            const f2 = Number(dk.kws_run_out(19)) >>> 0;
+            if (f0 !== 0x5d815c70 || f1 !== 0xee979533 || f2 !== 0x86652900) {
               throw new Error(
-                `KWS ${key} FNV mismatch: ${(dartOut[17] >>> 0).toString(16)}/${
-                  (dartOut[18] >>> 0).toString(16)
-                }/${(dartOut[19] >>> 0).toString(16)}`,
+                `KWS ${key} FNV mismatch: ${f0.toString(16)}/${f1.toString(16)}/${f2.toString(16)}`,
               );
             }
-            return dartOut[17] >>> 0;
+            return f0;
           },
         };
       }
@@ -648,10 +673,21 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The kernel has no input array. The engine allocates its counters in
+        // its own memory here, once, as the linear-memory engines above have
+        // theirs laid out in memory. The timed call takes no arguments and
+        // returns the status. The counters are read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("archive.zip-workspace.v1", key, dk, [
+          "stage_zip_build",
+          "zip_build_staged",
+          "read_zip_build_out",
+        ]);
         const dartOut = new Uint32Array(17);
+        dk.stage_zip_build(dartOut);
         callables[key] = {
           zip_build: () => {
-            const status = Number(loaded.kernels.zip_build(dartOut));
+            const status = Number(dk.zip_build_staged());
             if (status !== 0) {
               throw new Error(`zip_build ${key} failed with status ${status}`);
             }
@@ -659,6 +695,7 @@ export const KERNEL_ADAPTERS = {
         };
         probes[key] = () => {
           callables[key].zip_build();
+          dk.read_zip_build_out(dartOut);
           checkZipCounters(key, dartOut);
           return dartOut[15] >>> 0;
         };
@@ -753,16 +790,29 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The frame size and the sample count are handed to the engine here,
+        // once, and the engine allocates its framebuffer and counters in its
+        // own memory, as the linear-memory engines above have theirs in
+        // memory. The timed call takes no arguments and returns the status.
+        // The framebuffer and the counters are read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("graphics-cpu-path-tracer.v1", key, dk, [
+          "stage_render",
+          "render_staged",
+          "read_render_out",
+        ]);
         const pathFb = new Uint8Array(W * H * 4);
         const pathCt = new Int32Array(9);
+        dk.stage_render(W, H, SPP, pathFb, pathCt);
         callables[key] = {
           render: () => {
-            const status = Number(loaded.kernels.render(W, H, SPP, pathFb, pathCt));
+            const status = Number(dk.render_staged());
             if (status !== 0) throw new Error(`path_tracer ${key} render failed (${status})`);
           },
         };
         probes[key] = () => {
           callables[key].render();
+          dk.read_render_out(pathFb, pathCt);
           checkCounters(key, [
             pathCt[0],
             pathCt[1],
@@ -927,15 +977,22 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("simulation.rigid-body-2d.v1", key, dk, [
+          "stage_run",
+          "run_staged",
+          "checkpoints",
+        ]);
+        dk.stage_run(bytes, STEPS, EVERY);
         callables[key] = {
           rigid_engine: () => {
-            const ret = loaded.kernels.run(bytes, STEPS, EVERY);
+            const ret = dk.run_staged();
             if (ret !== 0) throw new Error(`rigid ${key} run failed (${ret})`);
           },
         };
         probes[key] = () => {
           callables[key].rigid_engine();
-          const cp = new Float32Array(loaded.kernels.checkpoints());
+          const cp = new Float32Array(dk.checkpoints());
           return digest(cp);
         };
       }
@@ -2363,17 +2420,28 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the PDF bytes into the engine's own input buffer once so the
+        // timed call parses from module-owned memory without per-call copies.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("document.pdf-viewer.v1", key, dk, [
+          "stage_parse",
+          "parse_staged",
+          "counters",
+          "pageCount",
+          "hits",
+        ]);
+        dk.stage_parse(pdf.buffer);
         callables[key] = {
           pdf_parse: () => {
-            const ret = loaded.kernels.parse(pdf.buffer);
+            const ret = Number(dk.parse_staged());
             if (ret !== 0) throw new Error(`pdf ${key} parse failed (${ret})`);
           },
         };
         probes[key] = () => {
           callables[key].pdf_parse();
-          const counters = Array.from(loaded.kernels.counters());
-          const pageCount = Number(loaded.kernels.pageCount());
-          const hitPages = Array.from(loaded.kernels.hits());
+          const counters = Array.from(dk.counters());
+          const pageCount = Number(dk.pageCount());
+          const hitPages = Array.from(dk.hits());
           return parseDigest(counters, pageCount, hitPages);
         };
       }
@@ -2460,17 +2528,23 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const workR = new Float32Array(LEN), workI = new Float32Array(LEN);
-        callables[key] = {
-          fft: () => {
-            workR.set(baseReal);
-            workI.set(baseImag);
-            loaded.kernels.fft_butterfly(workR, workI, LEN);
-          },
-        };
+        // The input is copied into the engine's own memory here, once. The
+        // timed call takes no arguments: it restores that input inside the
+        // module, as the linear-memory engines above have theirs restored,
+        // and transforms it there. The result is read back for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("audio.fft.v1", key, dk, [
+          "stage_fft",
+          "fft_butterfly_staged",
+          "read_fft_out",
+        ]);
+        dk.stage_fft(baseReal, baseImag, LEN);
+        const outR = new Float32Array(LEN), outI = new Float32Array(LEN);
+        callables[key] = { fft: () => dk.fft_butterfly_staged() };
         probes[key] = () => {
-          callables[key].fft();
-          return spectrumDigest(workR, workI);
+          dk.fft_butterfly_staged();
+          dk.read_fft_out(outR, outI);
+          return spectrumDigest(outR, outI);
         };
       }
       requireEngineAgreement("audio.fft.v1", probes);
@@ -2569,15 +2643,31 @@ export const KERNEL_ADAPTERS = {
       // adapter never built a callable, so Dart was listed and never run.
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The input is copied into the engine's own memory here, once, and
+        // the engine allocates its output buffer there, as the linear-memory
+        // engines above have theirs laid out in memory. The timed call takes
+        // no arguments and returns the number of output bytes. The output is
+        // read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("cad.parametric-bracket.v1", key, dk, [
+          "stage_bracket",
+          "bracket_staged",
+          "read_bracket_out",
+        ]);
         const OUTPUT_CAPACITY = 1 << 20;
         const out = new Uint8Array(OUTPUT_CAPACITY);
+        dk.stage_bracket(input, out);
         const hostRun = () => {
-          const outputBytes = Number(loaded.kernels.bracket(input, out));
+          const outputBytes = Number(dk.bracket_staged());
           if (!outputBytes) throw new Error(`bracket ${key}: run produced no output`);
-          return out.subarray(0, outputBytes);
+          return outputBytes;
         };
         callables[key] = { bracket: hostRun };
-        probes[key] = () => fnv1aBytes(hostRun());
+        probes[key] = () => {
+          const outputBytes = hostRun();
+          dk.read_bracket_out(out);
+          return fnv1aBytes(out.subarray(0, outputBytes));
+        };
       }
       requireEngineAgreement("cad.parametric-bracket.v1", probes);
       return callables;
@@ -2871,16 +2961,29 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The STL is copied into the engine's own memory here, once, and the
+        // engine allocates its output array there, as the linear-memory
+        // engines above have theirs laid out in memory. The timed call takes
+        // no arguments and returns the number of output words. The words are
+        // read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("cad.mesh-repair.v1", key, dk, [
+          "stage_meshRepair",
+          "meshRepair_staged",
+          "read_meshRepair_out",
+        ]);
         const outWords = new Int32Array(65536);
+        dk.stage_meshRepair(meshInput, outWords);
         callables[key] = {
           mesh_repair: () => {
-            const ret = Number(loaded.kernels.meshRepair(meshInput, outWords));
+            const ret = Number(dk.meshRepair_staged());
             if (ret <= 0) throw new Error(`mesh_repair ${key} run failed (${ret})`);
             return ret;
           },
         };
         probes[key] = () => {
           const ret = callables[key].mesh_repair();
+          dk.read_meshRepair_out(outWords);
           return verifyWords(key, outWords, ret);
         };
       }
@@ -3104,14 +3207,26 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The fixture is copied into the engine's own memory here, once, as
+        // it is written into the linear-memory engines above, together with
+        // the byte length their run() takes. The timed call takes no
+        // arguments. The output words are read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("database.olap-chart.v1", key, dk, [
+          "stage_run",
+          "run_staged",
+          "read_run_out",
+        ]);
         const result = new Uint32Array(OUTPUT_WORDS);
+        dk.stage_run(fixture32, result, fixture.length);
         callables[key] = {
           olap: () => {
-            loaded.kernels.run(fixture32, result, fixture.length);
+            dk.run_staged();
           },
         };
         probes[key] = () => {
           callables[key].olap();
+          dk.read_run_out(result);
           return fnv1aBytes(new Uint8Array(result.buffer, result.byteOffset, result.byteLength));
         };
       }
@@ -3318,12 +3433,21 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The signal and the taps are copied into the engine's own memory
+        // here, once, as they are for the linear-memory engines above, and
+        // the engine allocates its output there. The timed call takes no
+        // arguments and convolves those copies. The output is read back only
+        // for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("audio.fir.v1", key, dk, ["stage_fir", "fir_staged", "read_fir_out"]);
         const outBuf = new Float32Array(OUT_LEN);
+        dk.stage_fir(sig, tp, outBuf, SAMPLES, TAPS);
         callables[key] = {
-          fir: () => loaded.kernels.fir(sig, tp, outBuf, SAMPLES, TAPS),
+          fir: () => dk.fir_staged(),
         };
         probes[key] = () => {
-          callables[key].fir();
+          dk.fir_staged();
+          dk.read_fir_out(outBuf);
           return fnv1aBytes(new Uint8Array(outBuf.buffer, outBuf.byteOffset, outBuf.byteLength));
         };
       }
@@ -3541,13 +3665,24 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The signal, window and twiddle table are copied into the engine's
+        // own memory here, once, and the engine allocates its scratch frame
+        // and spectrogram there, as the linear-memory engines above have
+        // theirs laid out in memory. The timed call takes no arguments. The
+        // spectrogram is read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("audio.stft.v1", key, dk, [
+          "stage_stft",
+          "stft_staged",
+          "read_stft_out",
+        ]);
         const frameBuf = new Float32Array(FRAME * 2);
         const specBuf = new Float32Array(FRAMES * FRAME * 2);
-        callables[key] = {
-          stft: () => loaded.kernels.stft(sig, sig.length, FRAME, HOP, win, tw, frameBuf, specBuf),
-        };
+        dk.stage_stft(sig, sig.length, FRAME, HOP, win, tw, frameBuf, specBuf);
+        callables[key] = { stft: () => dk.stft_staged() };
         probes[key] = () => {
-          callables[key].stft();
+          dk.stft_staged();
+          dk.read_stft_out(specBuf);
           return fnv1aBytes(new Uint8Array(specBuf.buffer, specBuf.byteOffset, specBuf.byteLength));
         };
       }
@@ -3679,21 +3814,32 @@ export const KERNEL_ADAPTERS = {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
         const dk = loaded.kernels ?? {};
         const dartCall = {};
-        if (wantSum && sumData && dk.sum_u32) {
-          dartCall.sum = () => Number(dk.sum_u32(sumData)) >>> 0;
+        if (wantSum && sumData) {
+          // The input is copied into the engine's own memory here, once, as
+          // it is for the linear-memory engines above. The timed call takes
+          // no arguments and reads that copy.
+          requireKernelExports("multilang-wasm", key, dk, ["stage_sum_u32", "sum_u32_staged"]);
+          dk.stage_sum_u32(sumData);
+          dartCall.sum = () => Number(dk.sum_u32_staged()) >>> 0;
           sumProbes[key] = () => dartCall.sum() >>> 0;
         }
-        if (wantFft && dk.fft_butterfly) {
-          const workR = new Float32Array(LEN);
-          const workI = new Float32Array(LEN);
-          dartCall.fft = () => {
-            workR.set(fftBaseReal);
-            workI.set(fftBaseImag);
-            dk.fft_butterfly(workR, workI, LEN);
-          };
+        if (wantFft) {
+          // As for the sum: the input is staged once. The timed call restores
+          // it inside the module, because the transform works in place, and
+          // the result is read back only for the check.
+          requireKernelExports("multilang-wasm", key, dk, [
+            "stage_fft",
+            "fft_butterfly_staged",
+            "read_fft_out",
+          ]);
+          dk.stage_fft(fftBaseReal, fftBaseImag, LEN);
+          const outR = new Float32Array(LEN);
+          const outI = new Float32Array(LEN);
+          dartCall.fft = () => dk.fft_butterfly_staged();
           fftProbes[key] = () => {
-            dartCall.fft();
-            return spectrumDigest(workR, workI);
+            dk.fft_butterfly_staged();
+            dk.read_fft_out(outR, outI);
+            return spectrumDigest(outR, outI);
           };
         }
         callables[key] = dartCall;
@@ -3921,33 +4067,34 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The two inputs are copied into the engine's own memory here, once,
+        // and the engine allocates its output and scratch arrays there, as
+        // the linear-memory engines above have theirs laid out in memory. The
+        // timed call takes no arguments and returns the number of edit
+        // operations. The edit script is read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("text.diff-patch.v1", key, dk, [
+          "stage_myers_diff",
+          "myers_diff_staged",
+          "read_myers_diff_out",
+        ]);
         const scratchBuf = new Uint32Array(vstride * (max + 2));
         const op = new Uint32Array(cap), x = new Uint32Array(cap), y = new Uint32Array(cap);
         const editDistance = new Uint32Array(1);
         const fsOut = new Uint32Array(1);
+        dk.stage_myers_diff(base, target, op, x, y, scratchBuf, cap, editDistance, fsOut);
         const hostRun = () => {
-          const count = Number(
-            loaded.kernels.myers_diff(
-              base,
-              target,
-              op,
-              x,
-              y,
-              scratchBuf,
-              cap,
-              editDistance,
-              fsOut,
-            ),
-          );
+          const count = Number(dk.myers_diff_staged());
           if (count <= 0) {
             throw new Error(`myers_diff ${key} produced ${count} edit operations`);
           }
-          return { count, op, x, y, editDistance: editDistance[0] };
+          return count;
         };
         callables[key] = { myers_diff: hostRun };
         probes[key] = () => {
-          const r = hostRun();
-          return diffDigest(r.count, r.op, r.x, r.y, r.editDistance);
+          const count = hostRun();
+          dk.read_myers_diff_out(op, x, y, editDistance, fsOut);
+          return diffDigest(count, op, x, y, editDistance[0]);
         };
       }
       requireEngineAgreement("text.diff-patch.v1", probes);
@@ -4255,31 +4402,26 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("text.regex-log-scan.v1", key, dk, [
+          "stage_scan_log",
+          "scan_log_staged",
+          "read_scan_log_out",
+        ]);
         const id = new Uint32Array(CAP), st = new Uint32Array(CAP), en = new Uint32Array(CAP);
         const scratch = new Uint32Array(256 * 5);
         const cs = new Uint32Array(1), pc = new Uint32Array(1), tc = new Uint32Array(1);
+        dk.stage_scan_log(bytes, bytes.length, id, st, en, CAP, scratch, cs, pc, tc);
         const hostRun = () => {
-          const count = Number(
-            loaded.kernels.scan_log(
-              bytes,
-              bytes.length,
-              id,
-              st,
-              en,
-              CAP,
-              scratch,
-              cs,
-              pc,
-              tc,
-            ),
-          );
+          const count = Number(dk.scan_log_staged());
           if (count <= 0) throw new Error(`scan_log ${key} found ${count} matches`);
-          return { count, id, st, en, cs: cs[0], pc: pc[0], tc: tc[0] };
+          return count;
         };
         callables[key] = { scan_log: hostRun };
         probes[key] = () => {
-          const r = hostRun();
-          return scanDigest(r.count, r.id, r.st, r.en, r.cs, r.pc, r.tc);
+          const count = hostRun();
+          dk.read_scan_log_out(id, st, en, cs, pc, tc);
+          return scanDigest(count, id, st, en, cs[0], pc[0], tc[0]);
         };
       }
       requireEngineAgreement("text.regex-log-scan.v1", probes);
@@ -4475,15 +4617,26 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The payload is copied into the engine's own memory here, once, and
+        // the engine allocates its output array there, as the linear-memory
+        // engines above have theirs laid out in memory. The timed call takes
+        // no arguments and returns the number of summary bytes. The summary
+        // is read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("serialization.json-telemetry.v1", key, dk, [
+          "stage_process",
+          "process_staged",
+          "read_process_out",
+        ]);
         const out = new Uint8Array(4096);
-        callables[key] = {
-          telemetry: () => loaded.kernels.process(bytes, RECORDS * 100, out, 4096),
-        };
+        dk.stage_process(bytes, RECORDS * 100, out, 4096);
+        callables[key] = { telemetry: () => dk.process_staged() };
         probes[key] = () => {
-          const written = Number(callables[key].telemetry());
+          const written = Number(dk.process_staged());
           if (written <= 0) {
             throw new Error(`telemetry ${key}: process() rejected the payload (${written})`);
           }
+          dk.read_process_out(out);
           return fnv1aBytes(out.subarray(0, written));
         };
       }
@@ -4696,34 +4849,41 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("simulation.nbody-cloth.v1", key, dk, [
+          "stage_nbody_step",
+          "nbody_step_staged",
+          "read_nbody_step_out",
+        ]);
         const w = makeWorking();
         const ax = new Float64Array(N), ay = new Float64Array(N), az = new Float64Array(N);
         const out = new Float64Array(N * 6);
+        dk.stage_nbody_step(
+          base.mass,
+          base.px,
+          base.py,
+          base.pz,
+          base.vx,
+          base.vy,
+          base.vz,
+          ax,
+          ay,
+          az,
+          out,
+          N,
+          STEPS,
+          DT,
+          GRAVITY,
+          SOFT2,
+        );
         callables[key] = {
           nbody_step: () => {
-            resetWorking(w);
-            loaded.kernels.nbody_step(
-              w.mass,
-              w.px,
-              w.py,
-              w.pz,
-              w.vx,
-              w.vy,
-              w.vz,
-              ax,
-              ay,
-              az,
-              out,
-              N,
-              STEPS,
-              DT,
-              GRAVITY,
-              SOFT2,
-            );
+            dk.nbody_step_staged();
           },
         };
         probes[key] = () => {
-          callables[key].nbody_step();
+          dk.nbody_step_staged();
+          dk.read_nbody_step_out(w.px, w.py, w.pz, w.vx, w.vy, w.vz, out);
           return stateDigest(w.px, w.py, w.pz, w.vx, w.vy, w.vz);
         };
       }
@@ -4980,14 +5140,27 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The fixture is copied into the engine's own memory here, once, as
+        // it is written into the memory of the linear-memory engines above,
+        // and the engine allocates its result words there. The timed call
+        // takes no arguments. The result words are read back only for the
+        // check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("game.ecs-frame-update.v1", key, dk, [
+          "stage_run",
+          "run_staged",
+          "read_run_out",
+        ]);
         const result = new Uint32Array(128 + ENTITIES * 6);
+        dk.stage_run(fixture, result);
         callables[key] = {
           ecs_frame_update: () => {
-            loaded.kernels.run(fixture, result);
+            dk.run_staged();
           },
         };
         probes[key] = () => {
           callables[key].ecs_frame_update();
+          dk.read_run_out(result);
           return keyOf({
             stateDigest: hex(result[0]),
             checkpointDigest: hex(result[1]),
@@ -5280,16 +5453,29 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The inputs are copied into the engine's own memory here, once, as
+        // they are for the linear-memory engines above; the engine allocates
+        // its scratch and output arrays then. The timed call takes no
+        // arguments and runs on those copies. The output is read back only
+        // for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("ml.dense-mlp.v1", key, dk, [
+          "stage_mlp_forward",
+          "mlp_forward_staged",
+          "read_mlp_forward_out",
+        ]);
         const sA = new Float32Array(B * W);
         const sB = new Float32Array(B * W);
         const y = new Float32Array(B * W);
+        dk.stage_mlp_forward(x, w, bias, sA, sB, y, B, W, HIDDEN);
         callables[key] = {
           mlp_forward: () => {
-            loaded.kernels.mlp_forward(x, w, bias, sA, sB, y, B, W, HIDDEN);
+            dk.mlp_forward_staged();
           },
         };
         probes[key] = () => {
-          callables[key].mlp_forward();
+          dk.mlp_forward_staged();
+          dk.read_mlp_forward_out(y);
           return fnv1aBytes(new Uint8Array(y.buffer, y.byteOffset, y.byteLength));
         };
       }
@@ -5552,7 +5738,23 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const dk = loaded.kernels;
+        // The two images are copied into the engine's own memory here, once,
+        // and the engine allocates its output and scratch arrays there, as
+        // the linear-memory engines above have theirs laid out in memory.
+        // flood_fill is staged with the output image as a copy of the image
+        // and the visited mask zeroed; the timed call takes no arguments and
+        // restores both inside the module, as the linear-memory engines have
+        // OUT and MASK reset on every call. The results are read back only
+        // for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("image-editing.v1", key, dk, [
+          "stage_flood_fill",
+          "flood_fill_staged",
+          "read_flood_fill_out",
+          "stage_luma_gaussian_pipeline",
+          "luma_gaussian_pipeline_staged",
+          "read_luma_gaussian_pipeline_out",
+        ]);
         const floodOut = new Uint8Array(flood.byteLength);
         const floodVisited = new Uint8Array(FLOOD_W * FLOOD_H);
         const floodCounters = new Uint32Array(9);
@@ -5560,36 +5762,40 @@ export const KERNEL_ADAPTERS = {
         const pipeLuma = new Uint8Array(PIPE_W * PIPE_H);
         const pipeBlur = new Uint16Array(PIPE_W * PIPE_H);
         const pipeCounters = new Uint32Array(9);
-        const dartFlood = () => {
-          floodOut.set(flood);
-          floodVisited.fill(0);
-          dk.flood_fill(
-            flood,
-            floodOut,
-            floodVisited,
-            floodCounters,
-            FLOOD_W,
-            FLOOD_H,
-            10,
-            12,
-          );
-          return floodOut;
-        };
-        const dartPipe = () => {
-          dk.luma_gaussian_pipeline(
-            photo,
-            pipeOut,
-            pipeLuma,
-            pipeBlur,
-            pipeCounters,
-            PIPE_W,
-            PIPE_H,
-          );
-          return pipeOut;
-        };
+        floodOut.set(flood);
+        floodVisited.fill(0);
+        dk.stage_flood_fill(
+          flood,
+          floodOut,
+          floodVisited,
+          floodCounters,
+          FLOOD_W,
+          FLOOD_H,
+          10,
+          12,
+        );
+        dk.stage_luma_gaussian_pipeline(
+          photo,
+          pipeOut,
+          pipeLuma,
+          pipeBlur,
+          pipeCounters,
+          PIPE_W,
+          PIPE_H,
+        );
+        const dartFlood = () => dk.flood_fill_staged();
+        const dartPipe = () => dk.luma_gaussian_pipeline_staged();
         callables[key] = { flood_fill: dartFlood, luma_gaussian_pipeline: dartPipe };
-        floodProbes[key] = () => fnv1aBytes(dartFlood());
-        pipeProbes[key] = () => fnv1aBytes(dartPipe());
+        floodProbes[key] = () => {
+          dk.flood_fill_staged();
+          dk.read_flood_fill_out(floodOut, floodVisited, floodCounters);
+          return fnv1aBytes(floodOut);
+        };
+        pipeProbes[key] = () => {
+          dk.luma_gaussian_pipeline_staged();
+          dk.read_luma_gaussian_pipeline_out(pipeOut, pipeLuma, pipeBlur, pipeCounters);
+          return fnv1aBytes(pipeOut);
+        };
       }
       requireEngineAgreement("image-editing.v1 flood_fill", floodProbes);
       requireEngineAgreement("image-editing.v1 luma_gaussian_pipeline", pipeProbes);
@@ -5714,11 +5920,20 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage once and read the two oracle counters as scalars after each
+        // timed call, matching the linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.grid-movement.v1", key, dk, [
+          "stage_grid_trace",
+          "grid_trace_staged",
+          "grid_trace_out",
+        ]);
         const dartOut = new Uint32Array(3);
+        dk.stage_grid_trace(dartOut);
         callables[key] = {
           grid_trace: () => {
-            const sum = Number(loaded.kernels.grid_trace(dartOut));
-            if (dartOut[0] !== 2869 || dartOut[1] !== 731) {
+            const sum = Number(dk.grid_trace_staged());
+            if (Number(dk.grid_trace_out(0)) !== 2869 || Number(dk.grid_trace_out(1)) !== 731) {
               throw new Error(`grid_trace ${key} counters drifted from the frozen oracle`);
             }
             if (sum !== 33583) {
@@ -5795,12 +6010,26 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The kernel has no input array: like the linear-memory engines above
+        // it generates the fixture itself on every call. Its one array, the
+        // block of four counters and the digest, is allocated in the engine's
+        // own memory here, once, as the linear-memory engines have theirs at
+        // RES_OFFSET. The timed call takes no arguments and returns the
+        // digest. The counters are read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("audio.webaudio-effects.v1", key, dk, [
+          "stage_audio_dsp",
+          "audio_dsp_staged",
+          "read_audio_dsp_out",
+        ]);
         const dartOut = new Uint32Array(5);
+        dk.stage_audio_dsp(dartOut);
         callables[key] = {
-          audio_dsp: () => Number(loaded.kernels.audio_dsp(dartOut)) >>> 0,
+          audio_dsp: () => Number(dk.audio_dsp_staged()) >>> 0,
         };
         probes[key] = () => {
           const fnv = callables[key].audio_dsp();
+          dk.read_audio_dsp_out(dartOut);
           if (
             dartOut[0] !== 750 ||
             dartOut[1] !== 748 ||
@@ -5916,13 +6145,24 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage once and read the four oracle counters as scalars after each
+        // timed call, matching the linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.keyed-list-mutation.v1", key, dk, [
+          "stage_keyed_list_trace",
+          "keyed_list_trace_staged",
+          "keyed_list_trace_out",
+        ]);
         const dartOut = new Uint32Array(4);
+        dk.stage_keyed_list_trace(dartOut);
         callables[key] = {
           keyed_list_trace: () => {
-            const sum = Number(loaded.kernels.keyed_list_trace(dartOut));
+            const sum = Number(dk.keyed_list_trace_staged());
             if (
-              dartOut[0] !== 1853 || dartOut[1] !== 375 ||
-              dartOut[2] !== 1059 || dartOut[3] !== 520890
+              Number(dk.keyed_list_trace_out(0)) !== 1853 ||
+              Number(dk.keyed_list_trace_out(1)) !== 375 ||
+              Number(dk.keyed_list_trace_out(2)) !== 1059 ||
+              Number(dk.keyed_list_trace_out(3)) !== 520890
             ) {
               throw new Error(`keyed_list_trace ${key} counters drifted from the frozen oracle`);
             }
@@ -6044,13 +6284,24 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage once and read the four oracle counters as scalars after each
+        // timed call, matching the linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.nested-tree-mutation.v1", key, dk, [
+          "stage_nested_tree_trace",
+          "nested_tree_trace_staged",
+          "nested_tree_trace_out",
+        ]);
         const dartOut = new Uint32Array(4);
+        dk.stage_nested_tree_trace(dartOut);
         callables[key] = {
           nested_tree_trace: () => {
-            const sum = Number(loaded.kernels.nested_tree_trace(dartOut));
+            const sum = Number(dk.nested_tree_trace_staged());
             if (
-              dartOut[0] !== 644 || dartOut[1] !== 199 ||
-              dartOut[2] !== 495 || dartOut[3] !== 272047
+              Number(dk.nested_tree_trace_out(0)) !== 644 ||
+              Number(dk.nested_tree_trace_out(1)) !== 199 ||
+              Number(dk.nested_tree_trace_out(2)) !== 495 ||
+              Number(dk.nested_tree_trace_out(3)) !== 272047
             ) {
               throw new Error(`nested_tree_trace ${key} counters drifted from the frozen oracle`);
             }
@@ -6131,14 +6382,25 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage once and read the five oracle counters as scalars after each
+        // timed call, matching the linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.table-sort-filter-pagination.v1", key, dk, [
+          "stage_table_sort_trace",
+          "table_sort_trace_staged",
+          "table_sort_trace_out",
+        ]);
         const dartOut = new Uint32Array(5);
+        dk.stage_table_sort_trace(dartOut);
         callables[key] = {
           table_sort_trace: () => {
-            const sum = Number(loaded.kernels.table_sort_trace(dartOut));
+            const sum = Number(dk.table_sort_trace_staged());
             if (
-              dartOut[0] !== 1000 || dartOut[1] !== 44 ||
-              dartOut[2] !== 40 || dartOut[3] !== 50 ||
-              dartOut[4] !== 24888
+              Number(dk.table_sort_trace_out(0)) !== 1000 ||
+              Number(dk.table_sort_trace_out(1)) !== 44 ||
+              Number(dk.table_sort_trace_out(2)) !== 40 ||
+              Number(dk.table_sort_trace_out(3)) !== 50 ||
+              Number(dk.table_sort_trace_out(4)) !== 24888
             ) {
               throw new Error(`table_sort_trace ${key} counters drifted from the frozen oracle`);
             }
@@ -6216,11 +6478,24 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage once and read the three oracle counters as scalars after each
+        // timed call, matching the linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.dependent-form-validation.v1", key, dk, [
+          "stage_form_validate_trace",
+          "form_validate_trace_staged",
+          "form_validate_trace_out",
+        ]);
         const dartOut = new Uint32Array(3);
+        dk.stage_form_validate_trace(dartOut);
         callables[key] = {
           form_validate_trace: () => {
-            const total = Number(loaded.kernels.form_validate_trace(dartOut));
-            if (dartOut[0] !== 449 || dartOut[1] !== 1 || dartOut[2] !== 240) {
+            const total = Number(dk.form_validate_trace_staged());
+            if (
+              Number(dk.form_validate_trace_out(0)) !== 449 ||
+              Number(dk.form_validate_trace_out(1)) !== 1 ||
+              Number(dk.form_validate_trace_out(2)) !== 240
+            ) {
               throw new Error(`form_validate_trace ${key} counters drifted from the frozen oracle`);
             }
             if (total !== 449) {
@@ -6421,28 +6696,38 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage once and read the six oracle words as scalars after each
+        // timed call, matching the linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.vdom-diff-patch.v1", key, dk, [
+          "stage_vdom_diff_trace",
+          "vdom_diff_trace_staged",
+          "vdom_diff_trace_out",
+        ]);
         const results = new Uint32Array(6);
+        dk.stage_vdom_diff_trace(results);
         callables[key] = {
           vdom_diff_trace: () => {
-            const ret = Number(loaded.kernels.vdom_diff_trace(results));
+            const ret = Number(dk.vdom_diff_trace_staged());
             if (
-              results[0] !== patchesExpected ||
-              results[1] !== op1Expected ||
-              results[2] !== op2Expected ||
-              results[3] !== op6Expected
+              Number(dk.vdom_diff_trace_out(0)) !== patchesExpected ||
+              Number(dk.vdom_diff_trace_out(1)) !== op1Expected ||
+              Number(dk.vdom_diff_trace_out(2)) !== op2Expected ||
+              Number(dk.vdom_diff_trace_out(3)) !== op6Expected
             ) {
               throw new Error(`vdom_diff_trace ${key} counters drifted from the frozen oracle`);
             }
+            const patchFnv = Number(dk.vdom_diff_trace_out(5)) >>> 0;
             if (
-              (results[4] >>> 0) !== oracleTreeBFnv ||
-              (results[5] >>> 0) !== oraclePatchFnv
+              (Number(dk.vdom_diff_trace_out(4)) >>> 0) !== oracleTreeBFnv ||
+              patchFnv !== oraclePatchFnv
             ) {
               throw new Error(`vdom_diff_trace ${key} FNV digests drifted from the JS oracle`);
             }
             if (ret !== patchesExpected) {
               throw new Error(`vdom_diff_trace ${key} return value drifted from the frozen oracle`);
             }
-            return results[5] >>> 0;
+            return patchFnv;
           },
         };
       }
@@ -6566,35 +6851,38 @@ export const KERNEL_ADAPTERS = {
           },
         };
       }
-      // Dart/WasmGC has no linear memory the host can write into: the fixture
-      // goes in as a zero-copy JSUint8Array and the eight counters come back
-      // through a caller-owned Uint32Array. Same oracle, same check.
+      // Dart/WasmGC and Go stage the fixture once into module-owned memory and
+      // expose the eight oracle counters as scalar accessors. Same oracle, same check.
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the fixture once into module-owned memory and read the eight
+        // oracle words as scalars after each timed call, matching the
+        // linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("text.gc-document-edit.v1", key, dk, [
+          "stage_gc_document_edit_trace",
+          "gc_document_edit_trace_staged",
+          "gc_document_edit_trace_out",
+        ]);
         const dartOut = new Uint32Array(8);
+        dk.stage_gc_document_edit_trace(fixtureBytes, fixtureBytes.byteLength, dartOut);
         callables[key] = {
           gc_document_edit_trace: () => {
-            const ret = Number(
-              loaded.kernels.gc_document_edit_trace(
-                fixtureBytes,
-                fixtureBytes.byteLength,
-                dartOut,
-              ),
-            );
+            const ret = Number(dk.gc_document_edit_trace_staged());
             if (
-              dartOut[0] !== ORACLE.inserts ||
-              dartOut[1] !== ORACLE.deletes ||
-              dartOut[2] !== ORACLE.reparents ||
-              dartOut[3] !== ORACLE.finalNodes ||
-              dartOut[4] !== ORACLE.childInsertions ||
-              dartOut[5] !== ORACLE.childRemovals ||
-              dartOut[6] !== ORACLE.parentWrites
+              Number(dk.gc_document_edit_trace_out(0)) !== ORACLE.inserts ||
+              Number(dk.gc_document_edit_trace_out(1)) !== ORACLE.deletes ||
+              Number(dk.gc_document_edit_trace_out(2)) !== ORACLE.reparents ||
+              Number(dk.gc_document_edit_trace_out(3)) !== ORACLE.finalNodes ||
+              Number(dk.gc_document_edit_trace_out(4)) !== ORACLE.childInsertions ||
+              Number(dk.gc_document_edit_trace_out(5)) !== ORACLE.childRemovals ||
+              Number(dk.gc_document_edit_trace_out(6)) !== ORACLE.parentWrites
             ) {
               throw new Error(
                 `gc_document_edit_trace ${key} counters drifted from the frozen oracle`,
               );
             }
-            if ((dartOut[7] >>> 0) !== ORACLE.canonicalFnv) {
+            if ((Number(dk.gc_document_edit_trace_out(7)) >>> 0) !== ORACLE.canonicalFnv) {
               throw new Error(
                 `gc_document_edit_trace ${key} canonical FNV drifted from the frozen oracle`,
               );
@@ -6705,32 +6993,36 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the fixture once into module-owned memory and read the eight
+        // oracle words as scalars after each timed call, matching the
+        // linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("game.canvas-arcade.v1", key, dk, [
+          "stage_arcade_trace",
+          "arcade_trace_staged",
+          "arcade_trace_out",
+        ]);
         const dartOut = new Uint32Array(8);
+        dk.stage_arcade_trace(fixtureBytes, dartOut, fixtureBytes.byteLength);
         callables[key] = {
           arcade_trace: () => {
-            const ret = Number(
-              loaded.kernels.arcade_trace(
-                fixtureBytes,
-                dartOut,
-                fixtureBytes.byteLength,
-              ),
-            );
+            const ret = Number(dk.arcade_trace_staged());
             if (ret !== 0) {
               throw new Error(`arcade_trace ${key} run failed with status ${ret}`);
             }
             if (
-              (dartOut[0] >>> 0) !== ORACLE.semantic ||
-              (dartOut[1] >>> 0) !== ORACLE.state ||
-              (dartOut[2] >>> 0) !== ORACLE.draw ||
-              (dartOut[3] >>> 0) !== ORACLE.audio
+              (Number(dk.arcade_trace_out(0)) >>> 0) !== ORACLE.semantic ||
+              (Number(dk.arcade_trace_out(1)) >>> 0) !== ORACLE.state ||
+              (Number(dk.arcade_trace_out(2)) >>> 0) !== ORACLE.draw ||
+              (Number(dk.arcade_trace_out(3)) >>> 0) !== ORACLE.audio
             ) {
               throw new Error(`arcade_trace ${key} digests drifted from the frozen oracle`);
             }
             if (
-              dartOut[4] !== ORACLE.entityUpdates ||
-              dartOut[5] !== ORACLE.collisionTests ||
-              dartOut[6] !== ORACLE.drawCommands ||
-              dartOut[7] !== ORACLE.audioEvents
+              Number(dk.arcade_trace_out(4)) !== ORACLE.entityUpdates ||
+              Number(dk.arcade_trace_out(5)) !== ORACLE.collisionTests ||
+              Number(dk.arcade_trace_out(6)) !== ORACLE.drawCommands ||
+              Number(dk.arcade_trace_out(7)) !== ORACLE.audioEvents
             ) {
               throw new Error(`arcade_trace ${key} counters drifted from the frozen oracle`);
             }
@@ -6881,36 +7173,40 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the fixture once into module-owned memory and read the twelve
+        // oracle words as scalars after each timed call, matching the
+        // linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("game.canvas-entity-pathfinding.v1", key, dk, [
+          "stage_pathfinding_trace",
+          "pathfinding_trace_staged",
+          "pathfinding_trace_out",
+        ]);
         const dartOut = new Uint32Array(12);
+        dk.stage_pathfinding_trace(fixtureBytes, dartOut, fixtureBytes.byteLength);
         callables[key] = {
           pathfinding_trace: () => {
-            const ret = Number(
-              loaded.kernels.pathfinding_trace(
-                fixtureBytes,
-                dartOut,
-                fixtureBytes.byteLength,
-              ),
-            );
+            const ret = Number(dk.pathfinding_trace_staged());
             if (ret !== 0) {
               throw new Error(`pathfinding_trace ${key} run failed with status ${ret}`);
             }
             if (
-              (dartOut[0] >>> 0) !== ORACLE.semantic ||
-              (dartOut[1] >>> 0) !== ORACLE.path ||
-              (dartOut[2] >>> 0) !== ORACLE.tie ||
-              (dartOut[3] >>> 0) !== ORACLE.ecs ||
-              (dartOut[4] >>> 0) !== ORACLE.animation ||
-              (dartOut[5] >>> 0) !== ORACLE.draw ||
-              (dartOut[6] >>> 0) !== ORACLE.audio
+              (Number(dk.pathfinding_trace_out(0)) >>> 0) !== ORACLE.semantic ||
+              (Number(dk.pathfinding_trace_out(1)) >>> 0) !== ORACLE.path ||
+              (Number(dk.pathfinding_trace_out(2)) >>> 0) !== ORACLE.tie ||
+              (Number(dk.pathfinding_trace_out(3)) >>> 0) !== ORACLE.ecs ||
+              (Number(dk.pathfinding_trace_out(4)) >>> 0) !== ORACLE.animation ||
+              (Number(dk.pathfinding_trace_out(5)) >>> 0) !== ORACLE.draw ||
+              (Number(dk.pathfinding_trace_out(6)) >>> 0) !== ORACLE.audio
             ) {
               throw new Error(`pathfinding_trace ${key} digests drifted from the frozen oracle`);
             }
             if (
-              dartOut[7] !== ORACLE.systemUpdates ||
-              dartOut[8] !== ORACLE.pathNodesExpanded ||
-              dartOut[9] !== ORACLE.frontierOperations ||
-              dartOut[10] !== ORACLE.drawCommands ||
-              dartOut[11] !== ORACLE.audioEvents
+              Number(dk.pathfinding_trace_out(7)) !== ORACLE.systemUpdates ||
+              Number(dk.pathfinding_trace_out(8)) !== ORACLE.pathNodesExpanded ||
+              Number(dk.pathfinding_trace_out(9)) !== ORACLE.frontierOperations ||
+              Number(dk.pathfinding_trace_out(10)) !== ORACLE.drawCommands ||
+              Number(dk.pathfinding_trace_out(11)) !== ORACLE.audioEvents
             ) {
               throw new Error(`pathfinding_trace ${key} counters drifted from the frozen oracle`);
             }
@@ -7081,44 +7377,48 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the 1.6 MB fixture once into module-owned memory and read the
+        // 18 oracle words as scalars after each timed call, matching the
+        // linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.virtualized-grid.v1", key, dk, [
+          "stage_grid_trace",
+          "grid_trace_staged",
+          "grid_trace_out",
+        ]);
         const dartOut = new Uint32Array(18);
+        dk.stage_grid_trace(fixtureBytes, dartOut, fixtureBytes.byteLength);
         callables[key] = {
           grid_trace: () => {
-            const ret = Number(
-              loaded.kernels.grid_trace(
-                fixtureBytes,
-                dartOut,
-                fixtureBytes.byteLength,
-              ),
-            );
+            const ret = Number(dk.grid_trace_staged());
             if (ret !== 0) {
               throw new Error(`grid_trace ${key} run failed with status ${ret}`);
             }
-            if ((dartOut[0] >>> 0) !== ORACLE.commandDigest) {
+            if ((Number(dk.grid_trace_out(0)) >>> 0) !== ORACLE.commandDigest) {
               throw new Error(`grid_trace ${key} commandDigest drifted from the frozen oracle`);
             }
             if (
-              dartOut[1] !== ORACLE.rowsScanned ||
-              dartOut[2] !== ORACLE.comparisons ||
-              dartOut[3] !== ORACLE.events ||
-              dartOut[4] !== ORACLE.commands ||
-              dartOut[5] !== ORACLE.physicalCreates ||
-              dartOut[6] !== ORACLE.physicalReuses ||
-              dartOut[7] !== ORACLE.physicalUpdates ||
-              dartOut[8] !== ORACLE.physicalPlacements ||
-              dartOut[9] !== ORACLE.physicalHides ||
-              dartOut[10] !== ORACLE.focusOperations ||
-              dartOut[11] !== ORACLE.layoutReads
+              Number(dk.grid_trace_out(1)) !== ORACLE.rowsScanned ||
+              Number(dk.grid_trace_out(2)) !== ORACLE.comparisons ||
+              Number(dk.grid_trace_out(3)) !== ORACLE.events ||
+              Number(dk.grid_trace_out(4)) !== ORACLE.commands ||
+              Number(dk.grid_trace_out(5)) !== ORACLE.physicalCreates ||
+              Number(dk.grid_trace_out(6)) !== ORACLE.physicalReuses ||
+              Number(dk.grid_trace_out(7)) !== ORACLE.physicalUpdates ||
+              Number(dk.grid_trace_out(8)) !== ORACLE.physicalPlacements ||
+              Number(dk.grid_trace_out(9)) !== ORACLE.physicalHides ||
+              Number(dk.grid_trace_out(10)) !== ORACLE.focusOperations ||
+              Number(dk.grid_trace_out(11)) !== ORACLE.layoutReads
             ) {
               throw new Error(`grid_trace ${key} counters drifted from the frozen oracle`);
             }
             if (
-              dartOut[12] !== ORACLE.finalStart ||
-              dartOut[13] !== ORACLE.finalEnd ||
-              dartOut[14] !== ORACLE.finalVisibleLength ||
-              dartOut[15] !== ORACLE.focused ||
-              dartOut[16] !== ORACLE.selected ||
-              dartOut[17] !== ORACLE.filteredLength
+              Number(dk.grid_trace_out(12)) !== ORACLE.finalStart ||
+              Number(dk.grid_trace_out(13)) !== ORACLE.finalEnd ||
+              Number(dk.grid_trace_out(14)) !== ORACLE.finalVisibleLength ||
+              Number(dk.grid_trace_out(15)) !== ORACLE.focused ||
+              Number(dk.grid_trace_out(16)) !== ORACLE.selected ||
+              Number(dk.grid_trace_out(17)) !== ORACLE.filteredLength
             ) {
               throw new Error(`grid_trace ${key} final checkpoint drifted from the frozen oracle`);
             }
@@ -7280,35 +7580,46 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const kernels = loaded.kernels;
+        // The JSON, the mesh, the texture and the animation table are copied
+        // into the engine's own memory here, once, as they are for the
+        // linear-memory engines above; the counts and the decoder's counters
+        // are remembered with them. The timed callable makes the same two
+        // calls as theirs (validate, run) and passes no arguments. The output
+        // block stays in the engine and is read only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("graphics.gltf-viewer.v1", key, dk, [
+          "stage_validate_gltf",
+          "validate_gltf_staged",
+          "stage_run",
+          "run_staged",
+          "output_bytes",
+        ]);
+        dk.stage_validate_gltf(gltfBytes, gltfBytes.length);
+        dk.stage_run(
+          positions,
+          normals,
+          texcoords,
+          indices,
+          texture,
+          animation,
+          vertexCount,
+          indices.length,
+          DECODER.allocations,
+          DECODER.apiCalls,
+          DECODER.wasmBoundaryCrossings,
+        );
         const run = () => {
-          const validated = Number(
-            kernels.validate_gltf(gltfBytes, gltfBytes.length),
-          );
+          const validated = Number(dk.validate_gltf_staged());
           if (validated !== 0) {
             throw new Error(`gltf viewer ${key}: validate_gltf rejected the model (${validated})`);
           }
-          const status = Number(
-            kernels.run(
-              positions,
-              normals,
-              texcoords,
-              indices,
-              texture,
-              animation,
-              vertexCount,
-              indices.length,
-              DECODER.allocations,
-              DECODER.apiCalls,
-              DECODER.wasmBoundaryCrossings,
-            ),
-          );
+          const status = Number(dk.run_staged());
           if (status !== 0) throw new Error(`gltf viewer ${key}: run failed (${status})`);
         };
         callables[key] = { viewer: run };
         probes[key] = () => {
           run();
-          return fnv1aBytes(normalizeControlledOutput(kernels.output_bytes()));
+          return fnv1aBytes(normalizeControlledOutput(dk.output_bytes()));
         };
       }
       requireEngineAgreement("graphics.gltf-viewer.v1", probes);
@@ -7561,32 +7872,35 @@ export const KERNEL_ADAPTERS = {
           );
         };
       }
-      // Dart was declared by no manifest and built by nobody, so this lane
-      // compared five engines where the others compare six. The kernel is a
-      // port of tactics_kernel.c; it reads the fixture from a zero-copy view
-      // rather than linear memory and masks every u32 operation, because Dart
+      // Port of tactics_kernel.c for Dart/WasmGC and Go; stages the fixture
+      // into module-owned memory and masks every u32 operation, because Dart
       // ints are 64-bit and the FNV multiply overflows on nearly every call.
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the fixture once into module-owned memory; check the oracle
+        // words as scalars after each timed call and copy out all 13 words
+        // only in the agreement probe.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("game.dom-tactics-grid.v1", key, dk, [
+          "stage_tactics_trace",
+          "tactics_trace_staged",
+          "tactics_trace_out",
+          "read_tactics_trace_out",
+        ]);
         const results = new Uint32Array(13);
+        dk.stage_tactics_trace(fixtureBytes, results, fixtureBytes.byteLength);
         const hostRun = () => {
-          const status = Number(
-            loaded.kernels.tactics_trace(
-              fixtureBytes,
-              results,
-              fixtureBytes.byteLength,
-            ),
-          );
+          const status = Number(dk.tactics_trace_staged());
           if (status !== 0) {
             throw new Error(`tactics_trace ${key} run failed with status ${status}`);
           }
           if (
-            (results[0] >>> 0) !== ORACLE.semantic ||
-            (results[1] >>> 0) !== ORACLE.unit ||
-            (results[7] >>> 0) !== ORACLE.accessibility ||
-            results[8] !== ORACLE.turns ||
-            results[9] !== ORACLE.pathNodesExpanded ||
-            results[12] !== ORACLE.domMutations
+            (Number(dk.tactics_trace_out(0)) >>> 0) !== ORACLE.semantic ||
+            (Number(dk.tactics_trace_out(1)) >>> 0) !== ORACLE.unit ||
+            (Number(dk.tactics_trace_out(7)) >>> 0) !== ORACLE.accessibility ||
+            Number(dk.tactics_trace_out(8)) !== ORACLE.turns ||
+            Number(dk.tactics_trace_out(9)) !== ORACLE.pathNodesExpanded ||
+            Number(dk.tactics_trace_out(12)) !== ORACLE.domMutations
           ) {
             throw new Error(
               `tactics_trace ${key} drifted from the frozen oracle`,
@@ -7596,6 +7910,7 @@ export const KERNEL_ADAPTERS = {
         callables[key] = { tactics_trace: hostRun };
         probes[key] = () => {
           hostRun();
+          dk.read_tactics_trace_out(results);
           return traceDigest(results);
         };
       }
@@ -7757,15 +8072,22 @@ export const KERNEL_ADAPTERS = {
       // signature, so they run and get agreement-checked here too.
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const kernels = loaded.kernels;
+        // The inputs are copied into the engine's own memory here, once, as
+        // they are for the linear-memory engines above. The timed call takes
+        // no arguments and multiplies those copies. The product is read back
+        // only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("ml.gemm.v1", key, dk, ["stage_gemm", "gemm_staged", "read_gemm_out"]);
         const outBuf = new Float32Array(M * N);
+        dk.stage_gemm(a, b, c0, outBuf, M, N, K);
         callables[key] = {
           gemm: () => {
-            kernels.gemm(a, b, c0, outBuf, M, N, K);
+            dk.gemm_staged();
           },
         };
         probes[key] = () => {
-          callables[key].gemm();
+          dk.gemm_staged();
+          dk.read_gemm_out(outBuf);
           return fnv1aBytes(new Uint8Array(outBuf.buffer, outBuf.byteOffset, outBuf.byteLength));
         };
       }
@@ -8010,22 +8332,33 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const kernels = loaded.kernels;
+        // The input is copied into the engine's own memory here, once, as it
+        // is for the linear-memory engines above. The timed callable makes
+        // the same calls as theirs (reset, update per chunk, finish) and
+        // passes only the chunk's offset and length. The digest is read back
+        // for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("crypto.file-integrity.v1", key, dk, [
+          "stage_sha256_update",
+          "sha256_reset_staged",
+          "sha256_update_staged",
+          "sha256_finish_staged",
+          "read_sha256_finish_out",
+        ]);
+        dk.stage_sha256_update(fixture, fixture.length);
         const out = new Uint8Array(32);
         callables[key] = {
           sha256: () => {
-            kernels.sha256_reset();
+            dk.sha256_reset_staged();
             for (let off = 0; off < fixture.length; off += CHUNK) {
-              kernels.sha256_update(
-                fixture.subarray(off, Math.min(off + CHUNK, fixture.length)),
-                Math.min(CHUNK, fixture.length - off),
-              );
+              dk.sha256_update_staged(off, Math.min(CHUNK, fixture.length - off));
             }
-            kernels.sha256_finish(out);
+            dk.sha256_finish_staged();
           },
         };
         probes[key] = () => {
           callables[key].sha256();
+          dk.read_sha256_finish_out(out);
           return hexBytes(out);
         };
       }
@@ -8289,24 +8622,43 @@ export const KERNEL_ADAPTERS = {
 
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const k = loaded.kernels;
+        // The fixtures are copied into the engine's own memory here, once, as
+        // they are for the linear-memory engines above. The timed callable
+        // makes the same three calls as theirs and passes nothing. Each
+        // kernel overwrites an input, so each call restores that input inside
+        // the module, where the linear-memory callable copies it back before
+        // the call. The results are read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("numeric.polybench-panel.v1", key, dk, [
+          "stage_gemm",
+          "gemm_staged",
+          "read_gemm_out",
+          "stage_cholesky",
+          "cholesky_staged",
+          "read_cholesky_out",
+          "stage_jacobi2d",
+          "jacobi2d_staged",
+          "read_jacobi2d_out",
+        ]);
+        dk.stage_gemm(gf.a, gf.b, gf.c, NI, NJ, NK, gf.alpha, gf.beta);
+        dk.stage_cholesky(cf.a, cf.n);
+        dk.stage_jacobi2d(jf.a, jf.b, jf.n, STEPS);
         const workC = new Float64Array(gf.c.length);
         const workChol = new Float64Array(cf.a.length);
         const workJa = new Float64Array(jf.a.length);
         const workJb = new Float64Array(jf.b.length);
         callables[key] = {
           polybench: () => {
-            workC.set(gf.c);
-            workChol.set(cf.a);
-            workJa.set(jf.a);
-            workJb.set(jf.b);
-            k.gemm(gf.a, gf.b, workC, NI, NJ, NK, gf.alpha, gf.beta);
-            k.cholesky(workChol, cf.n);
-            k.jacobi2d(workJa, workJb, jf.n, STEPS);
+            dk.gemm_staged();
+            dk.cholesky_staged();
+            dk.jacobi2d_staged();
           },
         };
         probes[key] = () => {
           callables[key].polybench();
+          dk.read_gemm_out(workC);
+          dk.read_cholesky_out(workChol);
+          dk.read_jacobi2d_out(workJa, workJb);
           return panelDigest(workC, workChol, workJa);
         };
       }
@@ -8468,16 +8820,30 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The trace is copied into the engine's own memory here, once, and
+        // the engine allocates its command and state arrays there, as the
+        // linear-memory engines above have theirs laid out in memory. The
+        // timed call takes no arguments and returns the number of actions
+        // applied. The commands and the state are read back only for the
+        // check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.todomvc-journey.v1", key, dk, [
+          "stage_run",
+          "run_staged",
+          "read_run_out",
+        ]);
         const input = new Uint8Array(encoded.buffer, encoded.byteOffset, encoded.byteLength);
         const commands = new Uint8Array(encoded.byteLength);
         const state = new Uint8Array(STATE_BYTES);
+        dk.stage_run(input, count, commands, state);
         const hostRun = () => {
-          const ret = Number(loaded.kernels.run(input, count, commands, state));
+          const ret = Number(dk.run_staged());
           if (ret !== count) throw new Error(`todomvc_engine ${key} run failed (${ret})`);
         };
         callables[key] = { todomvc_engine: hostRun };
         probes[key] = () => {
           hostRun();
+          dk.read_run_out(commands, state);
           return journeyDigest(commands, state);
         };
       }
@@ -8603,7 +8969,17 @@ export const KERNEL_ADAPTERS = {
 
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const k = loaded.kernels;
+        // Stage all six kernels' inputs once into module-owned memory and copy
+        // outputs back only in the agreement probe.
+        const k = loaded.kernels ?? {};
+        requireKernelExports("ml.numeric-kernels.v1", key, k, [
+          "stage_gemmF32", "gemmF32_staged", "read_gemmF32_out",
+          "stage_gemmI8", "gemmI8_staged", "read_gemmI8_out",
+          "stage_convF32", "convF32_staged", "read_convF32_out",
+          "stage_convI8", "convI8_staged", "read_convI8_out",
+          "stage_softmaxF32", "softmaxF32_staged", "read_softmaxF32_out",
+          "stage_softmaxI8", "softmaxI8_staged", "read_softmaxI8_out",
+        ]);
         const gemmF32 = new Float32Array(GEMM_OUT);
         const gemmI8 = new Int32Array(GEMM_OUT);
         const convF32 = new Float32Array(CONV_OUT);
@@ -8611,17 +8987,29 @@ export const KERNEL_ADAPTERS = {
         const softmaxF32 = new Float32Array(SM_OUT);
         const softmaxI8 = new Uint8Array(SM_OUT);
         const outputs = [gemmF32, gemmI8, convF32, convI8, softmaxF32, softmaxI8];
+        k.stage_gemmF32(fx.gemmF32A, fx.gemmF32B, gemmF32);
+        k.stage_gemmI8(fx.gemmI8A, fx.gemmI8B, gemmI8);
+        k.stage_convF32(fx.convF32Input, fx.convF32Weights, convF32);
+        k.stage_convI8(fx.convI8Input, fx.convI8Weights, convI8);
+        k.stage_softmaxF32(fx.softmaxF32Input, softmaxF32);
+        k.stage_softmaxI8(fx.softmaxI8Input, softmaxI8);
         const dartRun = () => {
-          k.gemmF32(fx.gemmF32A, fx.gemmF32B, gemmF32);
-          k.gemmI8(fx.gemmI8A, fx.gemmI8B, gemmI8);
-          k.convF32(fx.convF32Input, fx.convF32Weights, convF32);
-          k.convI8(fx.convI8Input, fx.convI8Weights, convI8);
-          k.softmaxF32(fx.softmaxF32Input, softmaxF32);
-          k.softmaxI8(fx.softmaxI8Input, softmaxI8);
+          k.gemmF32_staged();
+          k.gemmI8_staged();
+          k.convF32_staged();
+          k.convI8_staged();
+          k.softmaxF32_staged();
+          k.softmaxI8_staged();
         };
         callables[key] = { numeric: () => dartRun() };
         probes[key] = () => {
           dartRun();
+          k.read_gemmF32_out(gemmF32);
+          k.read_gemmI8_out(gemmI8);
+          k.read_convF32_out(convF32);
+          k.read_convI8_out(convI8);
+          k.read_softmaxF32_out(softmaxF32);
+          k.read_softmaxI8_out(softmaxI8);
           return concatDigest(outputs);
         };
       }
@@ -8824,43 +9212,38 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const dk = loaded.kernels;
-        const frameBufs = frameList.map((f) => ({
-          f,
-          ct: new Uint8Array(f.plaintext.length),
-          tag: new Uint8Array(16),
-          out: new Uint8Array(f.plaintext.length),
-        }));
+        // Stage each of the 7 frames into its own slot once; seal_staged(slot)
+        // writes ct/tag inside the module and open_staged(slot) reads them,
+        // copying outputs back only in the agreement probe.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("crypto.authenticated-stream.v1", key, dk, [
+          "stage_seal",
+          "seal_staged",
+          "open_staged",
+          "read_seal_out",
+          "read_open_out",
+        ]);
+        const frameBufs = frameList.map((f, slot) => {
+          const ct = new Uint8Array(f.plaintext.length);
+          const tag = new Uint8Array(16);
+          const out = new Uint8Array(f.plaintext.length);
+          dk.stage_seal(slot, KEY, f.nonce, f.aad, f.aad.length, f.plaintext, f.plaintext.length, ct, tag);
+          return { slot, f, ct, tag, out };
+        });
         const dartRun = (collect) => {
-          for (const { f, ct, tag, out } of frameBufs) {
-            dk.seal(
-              KEY,
-              f.nonce,
-              f.aad,
-              f.aad.length,
-              f.plaintext,
-              f.plaintext.length,
-              ct,
-              tag,
-            );
-            const opened = Number(
-              dk.open(
-                KEY,
-                f.nonce,
-                f.aad,
-                f.aad.length,
-                ct,
-                f.plaintext.length,
-                tag,
-                out,
-              ),
-            );
+          for (const { slot, f, ct, tag, out } of frameBufs) {
+            dk.seal_staged(slot);
+            if (collect) {
+              dk.read_seal_out(slot, ct, tag);
+              collect(ct);
+              collect(tag);
+            }
+            const opened = Number(dk.open_staged(slot));
             if (opened < 0) {
               throw new Error(`crypto ${key} failed to authenticate frame ${f.index}`);
             }
             if (collect) {
-              collect(ct);
-              collect(tag);
+              dk.read_open_out(slot, out);
               collect(out);
             }
           }
@@ -9024,34 +9407,38 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the fixture once into module-owned memory and read the eleven
+        // oracle words as scalars after each timed call, matching the
+        // linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("server.ssr-template.v1", key, dk, [
+          "stage_ssr_render",
+          "ssr_render_staged",
+          "ssr_render_out",
+        ]);
         const results = new Uint32Array(12);
+        dk.stage_ssr_render(fixtureBytes, results, fixtureBytes.byteLength);
         callables[key] = {
           ssr_render: () => {
-            const ret = Number(
-              loaded.kernels.ssr_render(
-                fixtureBytes,
-                results,
-                fixtureBytes.byteLength,
-              ),
-            );
+            const ret = Number(dk.ssr_render_staged());
             if (ret !== 0) {
               throw new Error(`ssr_render ${key} run failed with status ${ret}`);
             }
             if (
-              results[0] !== ORACLE.responses ||
-              results[1] !== ORACLE.parsedFields ||
-              results[2] !== ORACLE.templateTokens ||
-              results[3] !== ORACLE.textEscapes ||
-              results[4] !== ORACLE.attributeEscapes ||
-              results[5] !== ORACLE.urlEscapes ||
-              results[6] !== ORACLE.integerFormats ||
-              results[7] !== ORACLE.dateFormats ||
-              results[8] !== ORACLE.inputBytes ||
-              results[9] !== ORACLE.outputBytes
+              Number(dk.ssr_render_out(0)) !== ORACLE.responses ||
+              Number(dk.ssr_render_out(1)) !== ORACLE.parsedFields ||
+              Number(dk.ssr_render_out(2)) !== ORACLE.templateTokens ||
+              Number(dk.ssr_render_out(3)) !== ORACLE.textEscapes ||
+              Number(dk.ssr_render_out(4)) !== ORACLE.attributeEscapes ||
+              Number(dk.ssr_render_out(5)) !== ORACLE.urlEscapes ||
+              Number(dk.ssr_render_out(6)) !== ORACLE.integerFormats ||
+              Number(dk.ssr_render_out(7)) !== ORACLE.dateFormats ||
+              Number(dk.ssr_render_out(8)) !== ORACLE.inputBytes ||
+              Number(dk.ssr_render_out(9)) !== ORACLE.outputBytes
             ) {
               throw new Error(`ssr_render ${key} counters drifted from the frozen oracle`);
             }
-            if ((results[10] >>> 0) !== ORACLE.outputFnv1a) {
+            if ((Number(dk.ssr_render_out(10)) >>> 0) !== ORACLE.outputFnv1a) {
               throw new Error(`ssr_render ${key} output FNV-1a drifted from the frozen oracle`);
             }
           },
@@ -9177,30 +9564,34 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the fixture once into module-owned memory and read the seven
+        // oracle words as scalars after each timed call, matching the
+        // linear-memory check above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("serialization.protobuf-gateway.v1", key, dk, [
+          "stage_protobuf_gateway",
+          "protobuf_gateway_staged",
+          "protobuf_gateway_out",
+        ]);
         const results = new Uint32Array(8);
+        dk.stage_protobuf_gateway(fixtureBytes, results, fixtureBytes.byteLength);
         callables[key] = {
           protobuf_gateway: () => {
-            const ret = Number(
-              loaded.kernels.protobuf_gateway(
-                fixtureBytes,
-                results,
-                fixtureBytes.byteLength,
-              ),
-            );
+            const ret = Number(dk.protobuf_gateway_staged());
             if (ret !== 0) {
               throw new Error(`protobuf_gateway ${key} run failed with status ${ret}`);
             }
             if (
-              results[0] !== ORACLE.messages ||
-              results[1] !== ORACLE.fields ||
-              results[2] !== ORACLE.varintBytes ||
-              results[3] !== ORACLE.unknownFields ||
-              results[4] !== ORACLE.filtered ||
-              results[5] !== ORACLE.wireBytes
+              Number(dk.protobuf_gateway_out(0)) !== ORACLE.messages ||
+              Number(dk.protobuf_gateway_out(1)) !== ORACLE.fields ||
+              Number(dk.protobuf_gateway_out(2)) !== ORACLE.varintBytes ||
+              Number(dk.protobuf_gateway_out(3)) !== ORACLE.unknownFields ||
+              Number(dk.protobuf_gateway_out(4)) !== ORACLE.filtered ||
+              Number(dk.protobuf_gateway_out(5)) !== ORACLE.wireBytes
             ) {
               throw new Error(`protobuf_gateway ${key} counters drifted from the frozen oracle`);
             }
-            if ((results[6] >>> 0) !== ORACLE.summaryFnv1a) {
+            if ((Number(dk.protobuf_gateway_out(6)) >>> 0) !== ORACLE.summaryFnv1a) {
               throw new Error(`protobuf_gateway ${key} summary FNV-1a drifted from the frozen oracle`);
             }
           },
@@ -9384,16 +9775,17 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("text.markdown-cms.v1", key, dk, [
+          "stage_markdown_cms_render",
+          "markdown_cms_render_staged",
+          "read_markdown_cms_render_out",
+        ]);
         const results = new Uint32Array(10);
+        dk.stage_markdown_cms_render(fixtureBytes, results, fixtureBytes.byteLength);
         callables[key] = {
           markdown_cms_render: () => {
-            const ret = Number(
-              loaded.kernels.markdown_cms_render(
-                fixtureBytes,
-                results,
-                fixtureBytes.byteLength,
-              ),
-            );
+            const ret = Number(dk.markdown_cms_render_staged());
             if (ret !== 0) {
               throw new Error(`markdown_cms_render ${key} run failed with status ${ret}`);
             }
@@ -9401,6 +9793,7 @@ export const KERNEL_ADAPTERS = {
         };
         probes[key] = () => {
           callables[key].markdown_cms_render();
+          dk.read_markdown_cms_render_out(results);
           return checkMarkdown(key, {
             documents: results[0],
             inputBytes: results[1],
@@ -9530,16 +9923,22 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The fixture is copied into the engine's own memory here, once, as
+        // it is written into the memory of the linear-memory engines above,
+        // and the engine allocates its nine result words there. The timed
+        // call takes no arguments and returns the status. The result words
+        // are read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("regex-automata-duel-demo", key, dk, [
+          "stage_regex_scan",
+          "regex_scan_staged",
+          "read_regex_scan_out",
+        ]);
         const dartOut = new Uint32Array(9);
+        dk.stage_regex_scan(fixtureBytes, dartOut, fixtureBytes.byteLength);
         callables[key] = {
           regex_scan: () => {
-            const ret = Number(
-              loaded.kernels.regex_scan(
-                fixtureBytes,
-                dartOut,
-                fixtureBytes.byteLength,
-              ),
-            );
+            const ret = Number(dk.regex_scan_staged());
             if (ret !== 0) {
               throw new Error(`regex_scan ${key} run failed with status ${ret}`);
             }
@@ -9547,6 +9946,7 @@ export const KERNEL_ADAPTERS = {
         };
         probes[key] = () => {
           callables[key].regex_scan();
+          dk.read_regex_scan_out(dartOut);
           if (
             dartOut[0] !== ORACLE.matchesFound ||
             dartOut[1] !== ORACLE.patternsExecuted ||
@@ -9651,11 +10051,20 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The capture is copied into the engine's own memory here, once, as
+        // it is written into the memory of the linear-memory engines above.
+        // The timed call takes no arguments and returns the length of the
+        // summary. The summary is read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("network.pcap-decode.v1", key, dk, [
+          "stage_pcap_decode",
+          "pcap_decode_staged",
+          "read_pcap_decode_out",
+        ]);
         const dartOut = new Uint8Array(4096);
+        dk.stage_pcap_decode(fixture, fixture.length, dartOut);
         const run = () => {
-          const outLen = Number(
-            loaded.kernels.pcap_decode(fixture, fixture.length, dartOut),
-          );
+          const outLen = Number(dk.pcap_decode_staged());
           if (outLen < 0) {
             throw new Error(`pcap_decode ${key} failed with status ${outLen}`);
           }
@@ -9664,6 +10073,7 @@ export const KERNEL_ADAPTERS = {
         callables[key] = { pcap_decode: () => { run(); } };
         probes[key] = () => {
           const outLen = run();
+          dk.read_pcap_decode_out(dartOut);
           if (outLen !== EXPECTED_LEN) {
             throw new Error(`pcap_decode ${key} output drifted from reference-output.bin`);
           }
@@ -9708,7 +10118,16 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const run = () => Number(loaded.kernels.zstd_roundtrip(input, inputLen)) >>> 0;
+        // The input is copied into the engine's own memory here, once, as it
+        // is for the linear-memory engines above. The timed call takes no
+        // arguments and returns the round-trip digest.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("compression.zstd-gzip-roundtrip.v1", key, dk, [
+          "stage_zstd_roundtrip",
+          "zstd_roundtrip_staged",
+        ]);
+        dk.stage_zstd_roundtrip(input, inputLen);
+        const run = () => Number(dk.zstd_roundtrip_staged()) >>> 0;
         callables[key] = { zstd_roundtrip: run };
         probes[key] = run;
       }
@@ -9755,14 +10174,16 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const run = () =>
-          Number(
-            loaded.kernels.int8_resnet_infer(
-              fixture.images,
-              fixture.weights,
-              numImages,
-            ),
-          ) >>> 0;
+        // The images and the weights are copied into the engine's own memory
+        // here, once, as they are for the linear-memory engines above. The
+        // timed call takes no arguments and returns the digest.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("ml.quantized-image-inference.v1", key, dk, [
+          "stage_int8_resnet_infer",
+          "int8_resnet_infer_staged",
+        ]);
+        dk.stage_int8_resnet_infer(fixture.images, fixture.weights, numImages);
+        const run = () => Number(dk.int8_resnet_infer_staged()) >>> 0;
         callables[key] = { int8_resnet_infer: run };
         probes[key] = run;
       }
@@ -9804,8 +10225,17 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const run = () =>
-          Number(loaded.kernels.image_decode_batch(input, inputLen)) >>> 0;
+        // The batch is copied into the engine's own memory here, once, as it
+        // is for the linear-memory engines above. The timed callable passes
+        // no arguments; the kernel returns the checksum, so nothing is read
+        // back.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("media.image-decode-batch.v1", key, dk, [
+          "stage_image_decode_batch",
+          "image_decode_batch_staged",
+        ]);
+        dk.stage_image_decode_batch(input, inputLen);
+        const run = () => Number(dk.image_decode_batch_staged()) >>> 0;
         callables[key] = { image_decode_batch: run };
         probes[key] = run;
       }
@@ -9849,15 +10279,17 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
-        const run = () =>
-          Number(
-            loaded.kernels.photo_thumbnail(
-              fixture.rgba,
-              fixture.width,
-              fixture.height,
-              fixture.orient,
-            ),
-          ) >>> 0;
+        // The photo is copied into the engine's own memory here, once, as it
+        // is written into the memory of the linear-memory engines above, and
+        // the engine remembers the width, height and orientation. The timed
+        // call takes no arguments and returns the QOI hash.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("media.photo-thumbnail.v1", key, dk, [
+          "stage_photo_thumbnail",
+          "photo_thumbnail_staged",
+        ]);
+        dk.stage_photo_thumbnail(fixture.rgba, fixture.width, fixture.height, fixture.orient);
+        const run = () => Number(dk.photo_thumbnail_staged()) >>> 0;
         callables[key] = { photo_thumbnail: run };
         probes[key] = run;
       }
@@ -9903,11 +10335,16 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the code points once into module-owned memory; the timed call
+        // returns the output hash directly.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("text.unicode-editor.v1", key, dk, [
+          "stage_unicode_editor",
+          "unicode_editor_staged",
+        ]);
         const results = new Uint32Array(6);
-        const hostRun = () => {
-          loaded.kernels.unicode_editor(codePoints, results, cpLen);
-          return results[5] >>> 0;
-        };
+        dk.stage_unicode_editor(codePoints, results, cpLen);
+        const hostRun = () => Number(dk.unicode_editor_staged()) >>> 0;
         callables[key] = { unicode_editor: hostRun };
         probes[key] = hostRun;
       }
@@ -9953,11 +10390,16 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the request batch once into module-owned memory; the timed call
+        // returns the response hash directly.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("server.wasi-request-handler.v1", key, dk, [
+          "stage_request_handler",
+          "request_handler_staged",
+        ]);
         const results = new Uint32Array(6);
-        const hostRun = () => {
-          loaded.kernels.request_handler(input, results, inputLen);
-          return results[5] >>> 0;
-        };
+        dk.stage_request_handler(input, results, inputLen);
+        const hostRun = () => Number(dk.request_handler_staged()) >>> 0;
         callables[key] = { request_handler: hostRun };
         probes[key] = hostRun;
       }
@@ -10003,10 +10445,19 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the source bundle once into module-owned memory and read the
+        // output hash as a scalar, matching the linear-memory callable above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("tooling.minify-format.v1", key, dk, [
+          "stage_minify_source",
+          "minify_source_staged",
+          "minify_source_out",
+        ]);
         const results = new Uint32Array(5);
+        dk.stage_minify_source(input, results, inputLen);
         const hostRun = () => {
-          loaded.kernels.minify_source(input, results, inputLen);
-          return results[4] >>> 0;
+          dk.minify_source_staged();
+          return Number(dk.minify_source_out(4)) >>> 0;
         };
         callables[key] = { minify_source: hostRun };
         probes[key] = hostRun;
@@ -10053,10 +10504,19 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // Stage the module bundle once into module-owned memory and read the
+        // bundle hash as a scalar, matching the linear-memory callable above.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("tooling.typescript-rebuild.v1", key, dk, [
+          "stage_ts_rebuild",
+          "ts_rebuild_staged",
+          "ts_rebuild_out",
+        ]);
         const results = new Uint32Array(6);
+        dk.stage_ts_rebuild(input, results, inputLen);
         const hostRun = () => {
-          loaded.kernels.ts_rebuild(input, results, inputLen);
-          return results[5] >>> 0;
+          dk.ts_rebuild_staged();
+          return Number(dk.ts_rebuild_out(5)) >>> 0;
         };
         callables[key] = { ts_rebuild: hostRun };
         probes[key] = hostRun;
@@ -10127,13 +10587,23 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The prefix sums and the packed actions are copied into the engine's
+        // own memory here, once, and the engine allocates its result array
+        // there, as the linear-memory engines above have theirs laid out in
+        // memory. The timed call takes no arguments and returns the number
+        // of visible rows. The windows are read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("dom.virtualized-scrolling.v1", key, dk, [
+          "stage_vscroll_trace",
+          "vscroll_trace_staged",
+          "read_vscroll_trace_out",
+        ]);
         const dartResults = new Uint32Array(actionsLen * 3);
-        callables[key] = {
-          vscroll_trace: () =>
-            loaded.kernels.vscroll_trace(prefixSums, actionsPacked, actionsLen, dartResults) >>> 0,
-        };
+        dk.stage_vscroll_trace(prefixSums, actionsPacked, actionsLen, dartResults);
+        callables[key] = { vscroll_trace: () => dk.vscroll_trace_staged() >>> 0 };
         probes[key] = () => {
-          loaded.kernels.vscroll_trace(prefixSums, actionsPacked, actionsLen, dartResults);
+          dk.vscroll_trace_staged();
+          dk.read_vscroll_trace_out(dartResults);
           return fnv1aBytes(new Uint8Array(dartResults.buffer));
         };
       }
@@ -10193,14 +10663,25 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The input is copied into the engine's own memory here, once, as it
+        // is for the linear-memory engines above. The timed call takes no
+        // arguments and returns the error count. The 64 state words are read
+        // back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("network.http2-quic-state.v1", key, dk, [
+          "stage_http2_quic_state",
+          "http2_quic_state_staged",
+          "read_http2_quic_state_out",
+        ]);
         const dartState = new Uint32Array(64);
+        dk.stage_http2_quic_state(input, inputLen, dartState);
         callables[key] = {
-          http2_quic_state: () =>
-            loaded.kernels.http2_quic_state(input, inputLen, dartState) >>> 0,
+          http2_quic_state: () => dk.http2_quic_state_staged() >>> 0,
         };
         probes[key] = () => {
-          const errs = loaded.kernels.http2_quic_state(input, inputLen, dartState) >>> 0;
+          const errs = dk.http2_quic_state_staged() >>> 0;
           if (errs !== 0) throw new Error(`http2-quic ${key} errors=${errs}`);
+          dk.read_http2_quic_state_out(dartState);
           return fnv1aBytes(new Uint8Array(dartState.buffer));
         };
       }
@@ -10254,15 +10735,24 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        // The four inputs are copied into the engine's own memory here, once,
+        // and the engine allocates its output array there, as the
+        // linear-memory engines above have theirs written into memory. The
+        // timed call takes no arguments and returns the number of output
+        // values. The output is read back only for the check.
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("numeric.fft-spectral-filter.v1", key, dk, [
+          "stage_spectral_filter",
+          "spectral_filter_staged",
+          "read_spectral_filter_out",
+        ]);
         const dartOut = new Float32Array(N * 2);
-        callables[key] = {
-          spectral_filter: () =>
-            loaded.kernels.spectral_filter(signal, window, twiddles, gains, dartOut, N) >>> 0,
-        };
+        dk.stage_spectral_filter(signal, window, twiddles, gains, dartOut, N);
+        callables[key] = { spectral_filter: () => dk.spectral_filter_staged() >>> 0 };
         probes[key] = () => {
-          const cnt =
-            loaded.kernels.spectral_filter(signal, window, twiddles, gains, dartOut, N) >>> 0;
+          const cnt = dk.spectral_filter_staged() >>> 0;
           if (cnt !== N * 2) throw new Error(`spectral_filter ${key} returned ${cnt}`);
+          dk.read_spectral_filter_out(dartOut);
           return fnv1aBytes(new Uint8Array(dartOut.buffer));
         };
       }
@@ -10365,15 +10855,22 @@ export const KERNEL_ADAPTERS = {
       }
       for (const [key, loaded] of Object.entries(mods.engines)) {
         if (loaded?.cfg?.kind !== "dart" && loaded?.cfg?.kind !== "go") continue;
+        const dk = loaded.kernels ?? {};
+        requireKernelExports("tooling.c-to-wasm-compile.v1", key, dk, [
+          "stage_c_to_wasm_compile",
+          "c_to_wasm_compile_staged",
+          "read_c_to_wasm_compile_out",
+        ]);
         const dartOut = new Uint8Array(16384);
         const dartRes = new Uint32Array(6);
+        dk.stage_c_to_wasm_compile(batch, packedLen, dartOut, dartRes);
         callables[key] = {
-          c_to_wasm_compile: () =>
-            loaded.kernels.c_to_wasm_compile(batch, packedLen, dartOut, dartRes),
+          c_to_wasm_compile: () => dk.c_to_wasm_compile_staged(),
         };
         probes[key] = () => {
-          const outLen = loaded.kernels.c_to_wasm_compile(batch, packedLen, dartOut, dartRes);
+          const outLen = dk.c_to_wasm_compile_staged();
           if (outLen <= 0) throw new Error(`c_to_wasm ${key} failed (${outLen})`);
+          dk.read_c_to_wasm_compile_out(dartOut, dartRes);
           return dartRes[5] >>> 0;
         };
       }

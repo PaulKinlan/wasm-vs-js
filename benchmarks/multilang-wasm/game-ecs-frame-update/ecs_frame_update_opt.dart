@@ -5,6 +5,10 @@
 // integer modulo (% 257) from the movement loop via strided nextCtrl tracking,
 // skips empty grid cells & empty neighbor cells before pair testing, and
 // hoists/inlines collision checks with local counters (100% bit-identical).
+//
+// The fixture is copied into a Dart Uint8List before timing (stage_run); the
+// harness then times run_staged and reads the result words back with
+// read_run_out.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -20,7 +24,6 @@ const int _ecsMagic = 0x31435345;
 const int _prime = 16777619;
 const int _u32 = 0xFFFFFFFF;
 
-final Uint8List _inBuf = Uint8List(82000);
 final Int32List _xs = Int32List(_maxEntities);
 final Int32List _ys = Int32List(_maxEntities);
 final Int32List _vxs = Int32List(_maxEntities);
@@ -79,17 +82,47 @@ int _canonicalState(int entities, bool writeState, Uint32List result) {
 
 @JSExport()
 class EcsKernels {
+  // The staged fixture, and the result words the kernel writes.
+  static Uint8List _input = Uint8List(0);
+  static Uint32List _result = Uint32List(0);
+
+  /// Copies the fixture into a Dart list and allocates the result words. The
+  /// harness calls this once, before timing, the way it writes the fixture
+  /// into a linear-memory module. Of the result argument only the length is
+  /// used.
+  @JSExport('stage_run')
+  void stageRun(JSUint8Array fixtureJs, JSUint32Array resultJs) {
+    final fixture = fixtureJs.toDart;
+    _input = Uint8List(fixture.length)..setRange(0, fixture.length, fixture);
+    _result = Uint32List(resultJs.toDart.length);
+  }
+
+  /// Copies the result words of the last run to the caller, for the output
+  /// check.
+  @JSExport('read_run_out')
+  void readRunOut(JSUint32Array resultJs) {
+    final result = _result;
+    resultJs.toDart.setRange(0, result.length, result);
+  }
+
+  /// Stages, runs and reads back in one call, for callers that pass their
+  /// arrays along. Nothing times it.
   @JSExport('run')
   void run(JSUint8Array fixtureJs, JSUint32Array resultJs) {
-    final inputRaw = fixtureJs.toDart;
-    final result = resultJs.toDart;
-    final len = inputRaw.length;
-    if (len < 16 || len > 82000) return;
+    stageRun(fixtureJs, resultJs);
+    runStaged();
+    readRunOut(resultJs);
+  }
 
-    final input = _inBuf;
-    for (int i = 0; i < len; i++) {
-      input[i] = inputRaw[i];
-    }
+  /// The timed kernel: runs the simulation on the staged fixture. The kernel
+  /// parses the fixture into its own state on every run and does not modify
+  /// the fixture, so nothing is restored.
+  @JSExport('run_staged')
+  void runStaged() {
+    final input = _input;
+    final result = _result;
+    final len = input.length;
+    if (len < 16 || len > 82000) return;
 
     int read32(int at) =>
         input[at] |

@@ -1,6 +1,11 @@
 // HTTP/2, HPACK, QUIC, and QPACK state-machine Dart WasmGC kernel —
 // exact mirror of http2_quic_kernel.c and
 // benchmarks/v1/network-http2-quic-state/engine.js.
+//
+// The kernel runs on a Dart Uint8List the input was copied into before timing
+// (stage_http2_quic_state), as the linear-memory variants run on a copy in
+// their memory; the harness then times http2_quic_state_staged and reads the
+// 64 state words back with read_http2_quic_state_out.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -45,23 +50,78 @@ const int _sEventBase = 32;
 
 @JSExport()
 class Http2QuicKernels {
-  final Uint8List _pending = Uint8List(_pendingCap);
-  int _pos = 0;
-  int _val = 0;
-  int _pn = 0;
+  // The staged input, and the lists the kernel writes.
+  static Uint8List _input = Uint8List(0);
+  static int _inputLen = 0;
+  static Uint32List _state = Uint32List(0);
+  static Uint8List _pending = Uint8List(0);
 
-  void _pushEvent(Uint32List o, int code) {
+  // The parser's cursor state. The parsing helpers below take the lists as
+  // parameters, so they are static, and so is the state they share.
+  static int _pos = 0;
+  static int _val = 0;
+  static int _pn = 0;
+
+  /// Copies the input into a Dart list and allocates the state words and the
+  /// pending header block. The harness calls this once, before timing, the
+  /// way it writes the input into a linear-memory module. Of the result
+  /// argument only the length is used.
+  @JSExport('stage_http2_quic_state')
+  void stageHttp2QuicState(
+    JSUint8Array inputJs,
+    int inputLen,
+    JSUint32Array resultJs,
+  ) {
+    _input = Uint8List(inputLen)..setRange(0, inputLen, inputJs.toDart);
+    _inputLen = inputLen;
+    _state = Uint32List(resultJs.toDart.length);
+    _pending = Uint8List(_pendingCap);
+  }
+
+  /// The timed kernel: parses the staged input and returns the error count.
+  /// The kernel does not modify its input, so nothing is restored.
+  @JSExport('http2_quic_state_staged')
+  int http2QuicStateStaged() {
+    final b = _input;
+    final inputLen = _inputLen;
+    final o = _state;
+    final pending = _pending;
+    return _http2QuicState(b, inputLen, o, pending);
+  }
+
+  /// Copies the state words of the last run to the caller, for the output
+  /// check.
+  @JSExport('read_http2_quic_state_out')
+  void readHttp2QuicStateOut(JSUint32Array resultJs) {
+    resultJs.toDart.setRange(0, _state.length, _state);
+  }
+
+  /// Stages, parses and reads back in one call, for callers that pass the
+  /// arrays along.
+  @JSExport('http2_quic_state')
+  int http2QuicState(
+    JSUint8Array inputJs,
+    int inputLen,
+    JSUint32Array resultJs,
+  ) {
+    stageHttp2QuicState(inputJs, inputLen, resultJs);
+    final errors = http2QuicStateStaged();
+    readHttp2QuicStateOut(resultJs);
+    return errors;
+  }
+
+  static void _pushEvent(Uint32List o, int code) {
     final i = o[_sEvents];
     o[_sEvents] = (i + 1) & _u32;
     if (i < 32) o[_sEventBase + i] = code & _u32;
   }
 
-  void _fail(Uint32List o, int code) {
+  static void _fail(Uint32List o, int code) {
     o[_sErrors] = (o[_sErrors] + 1) & _u32;
     _pushEvent(o, 0x8000 | code);
   }
 
-  bool _readPrefixed(Uint8List b, int end, int prefix) {
+  static bool _readPrefixed(Uint8List b, int end, int prefix) {
     int p = _pos;
     if (p >= end) return false;
     final mask = (1 << prefix) - 1;
@@ -86,7 +146,7 @@ class Http2QuicKernels {
     return false;
   }
 
-  bool _readQvar(Uint8List b, int end) {
+  static bool _readQvar(Uint8List b, int end) {
     int p = _pos;
     if (p >= end) return false;
     final f = b[p];
@@ -102,7 +162,7 @@ class Http2QuicKernels {
     return true;
   }
 
-  void _parseHpack(Uint8List b, int end, Uint32List o) {
+  static void _parseHpack(Uint8List b, int end, Uint32List o) {
     final saved = _pos;
     _pos = 0;
     while (_pos < end) {
@@ -172,7 +232,13 @@ class Http2QuicKernels {
     _pos = saved;
   }
 
-  void _parseH2(Uint8List b, int start, int end, Uint32List o) {
+  static void _parseH2(
+    Uint8List b,
+    int start,
+    int end,
+    Uint32List o,
+    Uint8List pending,
+  ) {
     int p = start;
     while (p < end) {
       if (p + 9 > end) {
@@ -208,10 +274,10 @@ class Http2QuicKernels {
         o[_sH2Open] = stream;
         _pn = 0;
         for (int i = 0; i < len && _pn < _pendingCap; i++) {
-          _pending[_pn++] = b[payloadOff + i];
+          pending[_pn++] = b[payloadOff + i];
         }
         if ((flags & 4) != 0) {
-          _parseHpack(_pending, _pn, o);
+          _parseHpack(pending, _pn, o);
           _pn = 0;
         }
         _pushEvent(o, 0x0101);
@@ -219,10 +285,10 @@ class Http2QuicKernels {
         o[_sH2Cont] = (o[_sH2Cont] + 1) & _u32;
         if (_pn == 0 || stream != o[_sH2Open]) _fail(o, 5);
         for (int i = 0; i < len && _pn < _pendingCap; i++) {
-          _pending[_pn++] = b[payloadOff + i];
+          pending[_pn++] = b[payloadOff + i];
         }
         if ((flags & 4) != 0) {
-          _parseHpack(_pending, _pn, o);
+          _parseHpack(pending, _pn, o);
           _pn = 0;
         }
         _pushEvent(o, 0x0109);
@@ -258,7 +324,7 @@ class Http2QuicKernels {
     }
   }
 
-  void _parseQpack(Uint8List b, int start, int end, Uint32List o) {
+  static void _parseQpack(Uint8List b, int start, int end, Uint32List o) {
     final saved = _pos;
     _pos = start;
     while (_pos < end) {
@@ -322,7 +388,7 @@ class Http2QuicKernels {
     _pos = saved;
   }
 
-  void _parseQuic(Uint8List b, int start, int end, Uint32List o) {
+  static void _parseQuic(Uint8List b, int start, int end, Uint32List o) {
     _pos = start;
     while (_pos < end) {
       if (!_readQvar(b, end)) {
@@ -413,10 +479,12 @@ class Http2QuicKernels {
     }
   }
 
-  @JSExport('http2_quic_state')
-  int http2QuicState(JSUint8Array inputJs, int inputLen, JSUint32Array resultJs) {
-    final b = inputJs.toDart;
-    final o = resultJs.toDart;
+  static int _http2QuicState(
+    Uint8List b,
+    int inputLen,
+    Uint32List o,
+    Uint8List pending,
+  ) {
     for (int i = 0; i < _stateWords; i++) o[i] = 0;
     o[_sSchema] = 1;
     o[_sBytes] = inputLen & _u32;
@@ -437,7 +505,7 @@ class Http2QuicKernels {
       }
       o[_sRecords] = (o[_sRecords] + 1) & _u32;
       if (proto == 1) {
-        _parseH2(b, p, p + len, o);
+        _parseH2(b, p, p + len, o, pending);
       } else if (proto == 2) {
         _parseQuic(b, p, p + len, o);
       } else {

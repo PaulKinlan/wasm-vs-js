@@ -19,6 +19,7 @@ const int _u32 = 0xFFFFFFFF;
 @JSExport()
 class NestedTreeKernels {
   final Int32List _parent = Int32List(_maxNodes);
+  final Uint32List _results = Uint32List(4);
   int _seed = 0x5e6f7788;
 
   double _randNext() {
@@ -28,10 +29,11 @@ class NestedTreeKernels {
     return _seed / 4294967296.0;
   }
 
-  @JSExport('nested_tree_trace')
-  int nestedTreeTrace(JSUint32Array resultsJs) {
-    final results = resultsJs.toDart;
+  @JSExport('stage_nested_tree_trace')
+  void stageNestedTreeTrace(JSUint32Array resultsJs) {}
 
+  @JSExport('nested_tree_trace_staged')
+  int nestedTreeTraceStaged() {
     for (var i = 0; i < _maxNodes; i++) {
       _parent[i] = _parentMissing;
     }
@@ -98,10 +100,21 @@ class NestedTreeKernels {
         idSum = (idSum + i) & _u32;
       }
     }
-    results[0] = totalMutations;
-    results[1] = attrUpdates;
-    results[2] = nodeCount;
-    results[3] = idSum;
+    _results[0] = totalMutations;
+    _results[1] = attrUpdates;
+    _results[2] = nodeCount;
+    _results[3] = idSum;
+    return idSum;
+  }
+
+  @JSExport('nested_tree_trace_out')
+  int nestedTreeTraceOut(int i) => _results[i];
+
+  @JSExport('nested_tree_trace')
+  int nestedTreeTrace(JSUint32Array resultsJs) {
+    stageNestedTreeTrace(resultsJs);
+    final idSum = nestedTreeTraceStaged();
+    resultsJs.toDart.setRange(0, 4, _results);
     return idSum;
   }
 }

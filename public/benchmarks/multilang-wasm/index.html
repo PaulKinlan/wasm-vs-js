@@ -68,8 +68,9 @@
           Every implementation runs the identical algorithm: <code>sum_u32</code> reduces 1,000
           u32 integers; <code>fft_butterfly</code> runs a radix-2 Cooley–Tukey butterfly over 512
           float pairs. The linear-memory variants (WAT, AssemblyScript, C, C++, Rust) operate on
-          raw memory pointers. The Dart variant is a WasmGC module that consumes the same data
-          zero-copy through <code>dart:js_interop</code> typed-array views. C/C++/AssemblyScript/
+          raw memory pointers. The Dart variant is a WasmGC module: the input of both kernels
+          is copied into Dart lists once, before timing.
+          C/C++/AssemblyScript/
           Rust/WAT use an f32 polynomial sin/cos (wasm32 has no hardware trig); JavaScript and
           Dart use f64 <code>Math.sin</code>/<code>Math.cos</code> — disclosed per variant.
         </p>

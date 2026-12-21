@@ -30,10 +30,10 @@ var (
 		{0xf0, 0x9f, 0x9a, 0x80},                                     // 🚀
 	}
 	tagBytes = [][]byte{
-		{0xce, 0xb1},                                     // α
-		{0xe6, 0x95, 0xb0, 0xe6, 0x8d, 0xae},             // 数据
-		{0x6d, 0x61, 0xc3, 0xb1, 0x61, 0x6e, 0x61},       // mañana
-		{0xf0, 0x9f, 0xa7, 0xaa},                         // 🧪
+		{0xce, 0xb1},                               // α
+		{0xe6, 0x95, 0xb0, 0xe6, 0x8d, 0xae},       // 数据
+		{0x6d, 0x61, 0xc3, 0xb1, 0x61, 0x6e, 0x61}, // mañana
+		{0xf0, 0x9f, 0xa7, 0xaa},                   // 🧪
 	}
 
 	litId     = []byte(`{"id":`)
@@ -134,8 +134,16 @@ func (p *parser) parseBoolean() int {
 }
 
 var (
-	inBuf      []byte
-	outBuf     = make([]byte, 0, 512)
+	// The staged payload and the two numbers the harness passes with it, and
+	// the array the kernel writes its summary into.
+	processInput          []byte
+	processLength         int
+	processOutput         []byte
+	processOutputCapacity int
+
+	// What the last run returned.
+	processWritten int
+
 	records    int
 	inputBytes int
 	numeric    int
@@ -143,21 +151,61 @@ var (
 	booleans   int
 )
 
-func process(_ js.Value, args []js.Value) any {
-	inputJs := args[0]
-	length := args[1].Int()
-	outputJs := args[2]
-	outputCapacity := args[3].Int()
-
+// stageProcess copies the payload into Go memory, remembers the two numbers
+// and allocates the output array. The harness calls it once, before timing,
+// the way it writes the payload into a linear-memory module and lays out that
+// module's output region. Of the output argument only the length is used.
+func stageProcess(inputJs js.Value, length int, outputJs js.Value, outputCapacity int) {
 	inLen := inputJs.Get("byteLength").Int()
-	if cap(inBuf) < inLen {
-		inBuf = make([]byte, inLen)
+	if cap(processInput) < inLen {
+		processInput = make([]byte, inLen)
 	}
-	input := inBuf[:inLen]
+	processInput = processInput[:inLen]
 	if inLen > 0 {
-		js.CopyBytesToGo(input, inputJs)
+		js.CopyBytesToGo(processInput, inputJs)
 	}
+	processLength = length
 
+	outLen := outputJs.Get("byteLength").Int()
+	if cap(processOutput) < outLen {
+		processOutput = make([]byte, outLen)
+	}
+	processOutput = processOutput[:outLen]
+	processOutputCapacity = outputCapacity
+}
+
+// processStaged is the timed entry point: the kernel on the staged data. It
+// is a Wasm export, which the page calls directly, like a C export. A
+// function published through js.FuncOf is dispatched through wasm_exec.js and
+// the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel does not modify its input, so nothing is restored.
+//
+//go:wasmexport process_staged
+func processStaged() int32 {
+	processWritten = process(
+		processInput,
+		processLength,
+		processOutput,
+		processOutputCapacity,
+	)
+	return int32(processWritten)
+}
+
+// readProcessOut copies the summary of the last run to the caller, for the
+// output check. A rejected run wrote none.
+func readProcessOut(outputJs js.Value) {
+	written := processWritten
+	if written > len(processOutput) {
+		written = len(processOutput)
+	}
+	if written > 0 {
+		js.CopyBytesToJS(outputJs, processOutput[:written])
+	}
+}
+
+// process is the kernel, a mirror of telemetry.c. It parses all of input;
+// length is only reported back through get_input_bytes.
+func process(input []byte, length int, output []byte, outputCapacity int) int {
 	p := parser{bytes: input}
 	records = 0
 	inputBytes = length
@@ -248,7 +296,7 @@ func process(_ js.Value, args []js.Value) any {
 		return -14
 	}
 
-	out := outBuf[:0]
+	out := output[:0]
 	out = append(out, `{"count":`...)
 	out = strconv.AppendInt(out, int64(records), 10)
 	out = append(out, `,"errorCount":`...)
@@ -272,13 +320,9 @@ func process(_ js.Value, args []js.Value) any {
 	out = append(out, `},"valueSum":`...)
 	out = strconv.AppendUint(out, valueSum, 10)
 	out = append(out, '}')
-	outBuf = out
 
 	if len(out) > outputCapacity {
 		return -15
-	}
-	if len(out) > 0 {
-		js.CopyBytesToJS(outputJs, out)
 	}
 	return len(out)
 }
@@ -287,8 +331,27 @@ func main() {
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
+	// process stages, runs and reads back in one call, for callers that pass
+	// their arrays along. Nothing times it.
+	processFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		stageProcess(args[0], args[1].Int(), args[2], args[3].Int())
+		written := processStaged()
+		readProcessOut(args[2])
+		return written
+	})
+	stageProcessFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		stageProcess(args[0], args[1].Int(), args[2], args[3].Int())
+		return nil
+	})
+	readProcessOutFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		readProcessOut(args[0])
+		return nil
+	})
+
 	obj := js.Global().Get("Object").New()
-	obj.Set("process", js.FuncOf(process))
+	obj.Set("process", processFn)
+	obj.Set("stage_process", stageProcessFn)
+	obj.Set("read_process_out", readProcessOutFn)
 	obj.Set("get_records", js.FuncOf(func(_ js.Value, _ []js.Value) any { return records }))
 	obj.Set("get_input_bytes", js.FuncOf(func(_ js.Value, _ []js.Value) any { return inputBytes }))
 	obj.Set("get_numeric_values", js.FuncOf(func(_ js.Value, _ []js.Value) any { return numeric }))
@@ -303,4 +366,7 @@ func main() {
 	js.Global().Set("goKernels", obj)
 
 	<-done
+	processFn.Release()
+	stageProcessFn.Release()
+	readProcessOutFn.Release()
 }

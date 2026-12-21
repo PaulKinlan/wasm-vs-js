@@ -149,7 +149,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange with manual copy loops, scalarizes all 8 output channel accumulators into local registers across conv1/conv2a/conv2b, skips zero ReLU activations before 8-wide MACs, hoists biases and kernel bounds, and unrolls 8-channel GAP and dense dot products. Bit-identical logits and digest (0x41786798). Measured 2.01x over Dart Track A in Node v25.3.0 (11.29 ms -> 5.61 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Scalarizes all 8 output channel accumulators into local registers across conv1/conv2a/conv2b, skips zero ReLU activations before 8-wide MACs, hoists biases and kernel bounds, and unrolls 8-channel GAP and dense dot products. Bit-identical logits and digest (0x41786798)."
     },
     {
       "key": "rs-simd",

@@ -5,7 +5,12 @@
 // + HTTP prefix check / DNS pointer validation), aggregates into a 16-slot
 // open-addressed flow table, sorts active flows canonically, and emits the
 // little-endian binary summary (16 header u32 words + count * 9 flow u32
-// words) into a caller-owned Uint8Array.
+// words).
+//
+// The capture is copied into Go memory before timing (stage_pcap_decode), as
+// the linear-memory variants run on a copy in their memory; the harness then
+// times pcap_decode_staged and reads the summary back with
+// read_pcap_decode_out.
 
 package main
 
@@ -41,12 +46,23 @@ type pcapFlow struct {
 }
 
 type pcapDecodeState struct {
-	inputBuf    [maxInput]byte
-	out32       [maxOutput / 4]uint32
 	flows       [maxFlows]pcapFlow
 	ordered     [maxFlows]*pcapFlow
 	dnsPointers uint32
 }
+
+var (
+	// The staged capture and its length, and the words the kernel writes.
+	pcapInput  []byte
+	pcapLength int
+	pcapOut32  []uint32
+
+	// The flow table the kernel works on, as the statics of pcap_decode.c.
+	pcapState pcapDecodeState
+
+	// What the last run returned.
+	pcapResultLen int
+)
 
 func be16(b []byte, p int) uint32 {
 	return (uint32(b[p]) << 8) | uint32(b[p+1])
@@ -167,7 +183,47 @@ func flowLess(a, b *pcapFlow) bool {
 	return a.dstPort < b.dstPort
 }
 
-func (s *pcapDecodeState) pcapDecode(inputJs js.Value, length int, outJs js.Value) int {
+// stagePcapDecode copies the capture into Go memory and allocates the output
+// words. The harness calls it once, before timing, the way it writes the
+// capture into a linear-memory module. The buffers have the fixed sizes of
+// input_buffer and output_buffer in pcap_decode.c, so the output argument is
+// not used. A length the kernel rejects is remembered without a copy.
+func stagePcapDecode(inputJs js.Value, length int, _ js.Value) {
+	if pcapInput == nil {
+		pcapInput = make([]byte, maxInput)
+		pcapOut32 = make([]uint32, maxOutput/4)
+	}
+	pcapLength = length
+	if length > 0 && length <= maxInput {
+		js.CopyBytesToGo(pcapInput[:length], inputJs)
+	}
+}
+
+// pcapDecodeStaged is the timed entry point: the kernel on the staged
+// capture. It is a Wasm export, which the page calls directly, like a C
+// export. A function published through js.FuncOf is dispatched through
+// wasm_exec.js and the Go scheduler on every call; only the entry points that
+// run once go that way. The kernel does not modify its input, so nothing is
+// restored.
+//
+//go:wasmexport pcap_decode_staged
+func pcapDecodeStaged() int32 {
+	pcapResultLen = pcapState.pcapDecode(pcapInput, pcapLength, pcapOut32)
+	return int32(pcapResultLen)
+}
+
+// readPcapDecodeOut copies the summary of the last run to the caller, for the
+// output check.
+func readPcapDecodeOut(outJs js.Value) {
+	resultLen := pcapResultLen
+	if resultLen > 0 {
+		outBytes := unsafe.Slice((*byte)(unsafe.Pointer(&pcapOut32[0])), resultLen)
+		js.CopyBytesToJS(outJs, outBytes)
+	}
+}
+
+// pcapDecode is the kernel, a mirror of run() in pcap_decode.c.
+func (s *pcapDecodeState) pcapDecode(input []byte, length int, out32 []uint32) int {
 	clear(s.flows[:])
 	var (
 		packetRecords     uint32
@@ -187,10 +243,7 @@ func (s *pcapDecodeState) pcapDecode(inputJs js.Value, length int, outJs js.Valu
 	if length < 0 || length > maxInput {
 		return -5
 	}
-	if length > 0 {
-		js.CopyBytesToGo(s.inputBuf[:length], inputJs)
-	}
-	bytes := s.inputBuf[:length]
+	bytes := input[:length]
 
 	if length < 24 ||
 		le32(bytes, 0) != 0xa1b2c3d4 ||
@@ -382,7 +435,6 @@ func (s *pcapDecodeState) pcapDecode(inputJs js.Value, length int, outJs js.Valu
 		return -6
 	}
 
-	out32 := s.out32[:]
 	out32[0] = resultMagic
 	out32[1] = 1
 	out32[2] = packetRecords
@@ -414,26 +466,44 @@ func (s *pcapDecodeState) pcapDecode(inputJs js.Value, length int, outJs js.Valu
 		out32[r+8] = f.appMessages
 	}
 
-	if resultLen > 0 {
-		outBytes := unsafe.Slice((*byte)(unsafe.Pointer(&s.out32[0])), resultLen)
-		js.CopyBytesToJS(outJs, outBytes)
-	}
 	return resultLen
 }
 
 func main() {
-	state := &pcapDecodeState{}
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("pcap_decode", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return state.pcapDecode(args[0], args[1].Int(), args[2])
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	// pcap_decode stages, runs and reads back in one call, for callers that
+	// pass their arrays along. Nothing times it.
+	pcapFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stagePcapDecode(args[0], args[1].Int(), args[2])
+		resultLen := pcapDecodeStaged()
+		readPcapDecodeOut(args[2])
+		return resultLen
+	})
+	stagePcapFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stagePcapDecode(args[0], args[1].Int(), args[2])
+		return nil
+	})
+	readPcapOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readPcapDecodeOut(args[0])
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("pcap_decode", pcapFn)
+	obj.Set("stage_pcap_decode", stagePcapFn)
+	obj.Set("read_pcap_decode_out", readPcapOutFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
+
 	<-done
+	pcapFn.Release()
+	stagePcapFn.Release()
+	readPcapOutFn.Release()
+	disposeFn.Release()
 }
