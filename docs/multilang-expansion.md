@@ -201,7 +201,8 @@ benchmarks/multilang-wasm/<workload>/           # one dir per kernel family
    glue with the `// deno-lint-ignore-file` header);
 2. run every variant against the workload's **existing oracle** (same fixed work,
    same frozen order, same tolerances) — no new oracles;
-3. measure cold instantiate + warm median in-process; every number real;
+3. measure cold instantiate in-process and warm time through the page runner
+   (`scripts/measure-multilang-headless.ts`); every number real;
 4. emit `build-manifest.json` (source graph + artifact hashes) and the workload's
    report rows.
 
