@@ -33,14 +33,8 @@ Uint32List? _counters;
 Float32List? _checkpoints;
 Uint8List? _fixture;
 
-// f32 rounding: dart2wasm stores Float32List elements with an f32 store, so
-// writing a value into a Float32List element and reading it back performs the
-// f32 rounding (the dart2wasm pattern used by the ml-gemm/ml-dense-mlp kernels).
-Float32List _f32roundBuf = Float32List(1);
-double _f32(double v) {
-  _f32roundBuf[0] = v;
-  return _f32roundBuf[0];
-}
+@pragma('wasm:prefer-inline')
+double _f32(double v) => Float32x4.splat(v).x;
 
 double _add(double a, double b) => _f32(a + b);
 double _sub(double a, double b) => _f32(a - b);

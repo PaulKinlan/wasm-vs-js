@@ -108,7 +108,10 @@
       "kind": "dart",
       "file": "fft_dart.wasm",
       "glue": "fft_dart.mjs",
-      "source": "benchmarks/multilang-wasm/fft_kernel.dart"
+      "source": "benchmarks/multilang-wasm/fft_kernel.dart",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "js-opt",
@@ -152,7 +155,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x over the Uint32List the input is staged into; for the FFT, caches exact strict-f32 per-stage twiddle tables and relies on Float32List store demotion for final butterfly rounding, on the Float32Lists the input is staged into. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x over the Uint32List the input is staged into; for the FFT, caches exact strict-f32 per-stage twiddle tables and relies on Float32List store demotion for final butterfly rounding, on the Float32Lists the input is staged into. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b).",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "cpp-simd",

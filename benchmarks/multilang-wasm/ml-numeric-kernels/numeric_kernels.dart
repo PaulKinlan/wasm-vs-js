@@ -11,8 +11,8 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-@JS('Math.fround')
-external double fround(double x);
+@pragma('wasm:prefer-inline')
+double fround(double x) => Float32x4.splat(x).x;
 
 @JSExport()
 class NumericKernels {

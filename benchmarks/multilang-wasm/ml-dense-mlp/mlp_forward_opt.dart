@@ -24,7 +24,9 @@ final Float64List _expCoeffs = Float64List.fromList(const <double>[
 ]);
 
 final ByteData _pow2Bytes = ByteData(8);
-final Float32List _r = Float32List(4);
+
+@pragma('wasm:prefer-inline')
+double _f32(double v) => Float32x4.splat(v).x;
 
 double _pow2Exact(int k) {
   _pow2Bytes.setUint32(0, 0, Endian.little);
@@ -168,7 +170,6 @@ class MlpKernels {
     final layers = hiddenLayers + 1;
     final bw = batch * width;
 
-    final r = _r;
     final w4 = width & ~3;
     Float32List input = x;
 
@@ -197,19 +198,14 @@ class MlpKernels {
           final wRow = layerWBase + i * width;
           int o = 0;
           for (; o < w4; o += 4) {
-            r[0] = xVal * w[wRow + o];
-            r[1] = xVal * w[wRow + o + 1];
-            r[2] = xVal * w[wRow + o + 2];
-            r[3] = xVal * w[wRow + o + 3];
             final ob = rowBase + o;
-            out[ob] = out[ob] + r[0];
-            out[ob + 1] = out[ob + 1] + r[1];
-            out[ob + 2] = out[ob + 2] + r[2];
-            out[ob + 3] = out[ob + 3] + r[3];
+            out[ob] = out[ob] + _f32(xVal * w[wRow + o]);
+            out[ob + 1] = out[ob + 1] + _f32(xVal * w[wRow + o + 1]);
+            out[ob + 2] = out[ob + 2] + _f32(xVal * w[wRow + o + 2]);
+            out[ob + 3] = out[ob + 3] + _f32(xVal * w[wRow + o + 3]);
           }
           for (; o < width; o++) {
-            r[0] = xVal * w[wRow + o];
-            out[rowBase + o] = out[rowBase + o] + r[0];
+            out[rowBase + o] = out[rowBase + o] + _f32(xVal * w[wRow + o]);
           }
         }
         // Normalize -0.0 to +0.0 (exact match to fround(acc + 0.0))

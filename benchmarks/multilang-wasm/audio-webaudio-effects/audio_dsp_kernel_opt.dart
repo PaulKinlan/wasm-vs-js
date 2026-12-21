@@ -37,7 +37,6 @@ const double _ir15 = 0.0033408652525395155;
 
 @JSExport()
 class AudioDspKernels {
-  final Float32List _f32Buf = Float32List(2);
   final Float32List _leftIn = Float32List(_frames);
   final Float32List _rightIn = Float32List(_frames);
   final Float32List _outMem = Float32List(_outputFrames * 2);
@@ -61,13 +60,10 @@ class AudioDspKernels {
   late final double _low = _f32(_threshold - _half);
   late final double _high = _f32(_threshold + _half);
 
-  double _f32(double v) {
-    _f32Buf[0] = v;
-    return _f32Buf[0];
-  }
+  @pragma('wasm:prefer-inline')
+  double _f32(double v) => Float32x4.splat(v).x;
 
   void _processChannel(Float32List input, int chanOffset) {
-    final f = _f32Buf;
     final outMem = _outMem;
     final b0 = _b0, b1 = _b1, b2 = _b2, a1 = _a1, a2 = _a2;
     final threshold = _threshold, knee = _knee, ratioRecip = _ratioReciprocal;
@@ -84,62 +80,35 @@ class AudioDspKernels {
     for (var i = 0; i < _frames; i++) {
       final sample = input[i];
       // Biquad DF2T
-      f[0] = b0 * sample;
-      f[0] = f[0] + z1;
-      final filtered = f[0];
-
-      f[0] = b1 * sample;
-      f[1] = a1 * filtered;
-      f[0] = f[0] - f[1];
-      f[0] = f[0] + z2;
-      z1 = f[0];
-
-      f[0] = b2 * sample;
-      f[1] = a2 * filtered;
-      f[0] = f[0] - f[1];
-      z2 = f[0];
+      final filtered = _f32(_f32(b0 * sample) + z1);
+      z1 = _f32(_f32(_f32(b1 * sample) - _f32(a1 * filtered)) + z2);
+      z2 = _f32(_f32(b2 * sample) - _f32(a2 * filtered));
 
       // Envelope follower
       final magnitude =
           filtered < 0.0 ? -filtered : (filtered == 0.0 ? 0.0 : filtered);
       if (magnitude > env) {
-        f[0] = attack * env;
-        f[1] = oma * magnitude;
+        env = _f32(_f32(attack * env) + _f32(oma * magnitude));
       } else {
-        f[0] = release * env;
-        f[1] = omr * magnitude;
+        env = _f32(_f32(release * env) + _f32(omr * magnitude));
       }
-      f[0] = f[0] + f[1];
-      env = f[0];
 
       // Soft-knee compressor
       double gain;
       if (env <= low) {
         gain = 1.0;
       } else {
-        f[0] = env - threshold;
-        f[0] = f[0] * ratioRecip;
-        f[0] = threshold + f[0];
-        final target = f[0];
+        final target = _f32(threshold + _f32(_f32(env - threshold) * ratioRecip));
         if (env >= high) {
-          f[0] = target / env;
-          gain = f[0];
+          gain = _f32(target / env);
         } else {
-          f[0] = env - low;
-          f[0] = f[0] / knee;
-          final t = f[0];
-          f[0] = t * t;
-          final mix = f[0];
-          f[0] = target - env;
-          f[0] = mix * f[0];
-          f[0] = env + f[0];
-          f[0] = f[0] / env;
-          gain = f[0];
+          final t = _f32(_f32(env - low) / knee);
+          final mix = _f32(t * t);
+          gain = _f32(_f32(env + _f32(mix * _f32(target - env))) / env);
         }
       }
 
-      f[0] = filtered * gain;
-      final compressed = f[0];
+      final compressed = _f32(filtered * gain);
 
       // Shift 16-tap history
       h15 = h14; h14 = h13; h13 = h12; h12 = h11;
@@ -148,23 +117,22 @@ class AudioDspKernels {
       h3 = h2; h2 = h1; h1 = h0; h0 = compressed;
 
       // Unrolled 16-tap FIR in exact tap 0..15 order
-      f[1] = h0 * _ir0; f[0] = 0.0 + f[1];
-      f[1] = h1 * _ir1; f[0] = f[0] + f[1];
-      f[1] = h2 * _ir2; f[0] = f[0] + f[1];
-      f[1] = h3 * _ir3; f[0] = f[0] + f[1];
-      f[1] = h4 * _ir4; f[0] = f[0] + f[1];
-      f[1] = h5 * _ir5; f[0] = f[0] + f[1];
-      f[1] = h6 * _ir6; f[0] = f[0] + f[1];
-      f[1] = h7 * _ir7; f[0] = f[0] + f[1];
-      f[1] = h8 * _ir8; f[0] = f[0] + f[1];
-      f[1] = h9 * _ir9; f[0] = f[0] + f[1];
-      f[1] = h10 * _ir10; f[0] = f[0] + f[1];
-      f[1] = h11 * _ir11; f[0] = f[0] + f[1];
-      f[1] = h12 * _ir12; f[0] = f[0] + f[1];
-      f[1] = h13 * _ir13; f[0] = f[0] + f[1];
-      f[1] = h14 * _ir14; f[0] = f[0] + f[1];
-      f[1] = h15 * _ir15; f[0] = f[0] + f[1];
-      final sum = f[0];
+      var sum = _f32(0.0 + _f32(h0 * _ir0));
+      sum = _f32(sum + _f32(h1 * _ir1));
+      sum = _f32(sum + _f32(h2 * _ir2));
+      sum = _f32(sum + _f32(h3 * _ir3));
+      sum = _f32(sum + _f32(h4 * _ir4));
+      sum = _f32(sum + _f32(h5 * _ir5));
+      sum = _f32(sum + _f32(h6 * _ir6));
+      sum = _f32(sum + _f32(h7 * _ir7));
+      sum = _f32(sum + _f32(h8 * _ir8));
+      sum = _f32(sum + _f32(h9 * _ir9));
+      sum = _f32(sum + _f32(h10 * _ir10));
+      sum = _f32(sum + _f32(h11 * _ir11));
+      sum = _f32(sum + _f32(h12 * _ir12));
+      sum = _f32(sum + _f32(h13 * _ir13));
+      sum = _f32(sum + _f32(h14 * _ir14));
+      sum = _f32(sum + _f32(h15 * _ir15));
       outMem[(i << 1) + chanOffset] = sum == 0.0 ? 0.0 : sum;
     }
 
@@ -175,23 +143,22 @@ class AudioDspKernels {
       h7 = h6; h6 = h5; h5 = h4; h4 = h3;
       h3 = h2; h2 = h1; h1 = h0; h0 = 0.0;
 
-      f[1] = h0 * _ir0; f[0] = 0.0 + f[1];
-      f[1] = h1 * _ir1; f[0] = f[0] + f[1];
-      f[1] = h2 * _ir2; f[0] = f[0] + f[1];
-      f[1] = h3 * _ir3; f[0] = f[0] + f[1];
-      f[1] = h4 * _ir4; f[0] = f[0] + f[1];
-      f[1] = h5 * _ir5; f[0] = f[0] + f[1];
-      f[1] = h6 * _ir6; f[0] = f[0] + f[1];
-      f[1] = h7 * _ir7; f[0] = f[0] + f[1];
-      f[1] = h8 * _ir8; f[0] = f[0] + f[1];
-      f[1] = h9 * _ir9; f[0] = f[0] + f[1];
-      f[1] = h10 * _ir10; f[0] = f[0] + f[1];
-      f[1] = h11 * _ir11; f[0] = f[0] + f[1];
-      f[1] = h12 * _ir12; f[0] = f[0] + f[1];
-      f[1] = h13 * _ir13; f[0] = f[0] + f[1];
-      f[1] = h14 * _ir14; f[0] = f[0] + f[1];
-      f[1] = h15 * _ir15; f[0] = f[0] + f[1];
-      final sum = f[0];
+      var sum = _f32(0.0 + _f32(h0 * _ir0));
+      sum = _f32(sum + _f32(h1 * _ir1));
+      sum = _f32(sum + _f32(h2 * _ir2));
+      sum = _f32(sum + _f32(h3 * _ir3));
+      sum = _f32(sum + _f32(h4 * _ir4));
+      sum = _f32(sum + _f32(h5 * _ir5));
+      sum = _f32(sum + _f32(h6 * _ir6));
+      sum = _f32(sum + _f32(h7 * _ir7));
+      sum = _f32(sum + _f32(h8 * _ir8));
+      sum = _f32(sum + _f32(h9 * _ir9));
+      sum = _f32(sum + _f32(h10 * _ir10));
+      sum = _f32(sum + _f32(h11 * _ir11));
+      sum = _f32(sum + _f32(h12 * _ir12));
+      sum = _f32(sum + _f32(h13 * _ir13));
+      sum = _f32(sum + _f32(h14 * _ir14));
+      sum = _f32(sum + _f32(h15 * _ir15));
       outMem[((_frames + tail) << 1) + chanOffset] = sum == 0.0 ? 0.0 : sum;
     }
   }

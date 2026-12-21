@@ -112,7 +112,10 @@
       "kind": "dart",
       "file": "stft_dart.wasm",
       "glue": "stft_dart.mjs",
-      "source": "benchmarks/multilang-wasm/audio-stft/stft.dart"
+      "source": "benchmarks/multilang-wasm/audio-stft/stft.dart",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "js-opt",
@@ -155,7 +158,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls with reusable native WasmGC Float32Lists, fuses windowing with a cached bit-reversal table into split real/imag buffers, and uses Float32List store demotion for exact f32 butterflies. Bit-identical to strict-f32 oracle (0x419ce79d)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Fuses windowing with a cached bit-reversal table into split real/imag Float32Lists, with inlined Float32x4.splat().x f32 rounding and Float32List store demotion for exact f32 butterflies. Bit-identical to strict-f32 oracle (0x419ce79d).",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "cpp-simd",

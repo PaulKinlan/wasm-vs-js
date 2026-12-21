@@ -24,7 +24,9 @@ class StftKernels {
   static Float32List _im = Float32List(0);
   static Uint16List _bitRev = Uint16List(0);
   static int _cachedFrameSize = 0;
-  static final Float32List _r = Float32List(4);
+
+  @pragma('wasm:prefer-inline')
+  static double _f32(double v) => Float32x4.splat(v).x;
 
   static void _ensureFrameTables(int n) {
     if (_cachedFrameSize == n) return;
@@ -123,7 +125,6 @@ class StftKernels {
     final re = _re;
     final im = _im;
     final bitRev = _bitRev;
-    final r = _r;
 
     for (int frame = 0; frame < numFrames; frame++) {
       final offset = frame * hopSize;
@@ -148,14 +149,8 @@ class StftKernels {
             final evenIm = im[even];
             final oddRe = re[odd];
             final oddIm = im[odd];
-            r[0] = wCos * oddRe;
-            r[1] = wSin * oddIm;
-            r[2] = wCos * oddIm;
-            r[3] = wSin * oddRe;
-            r[0] = r[0] - r[1];
-            r[2] = r[2] + r[3];
-            final tRe = r[0];
-            final tIm = r[2];
+            final tRe = _f32(_f32(wCos * oddRe) - _f32(wSin * oddIm));
+            final tIm = _f32(_f32(wCos * oddIm) + _f32(wSin * oddRe));
             re[even] = evenRe + tRe;
             im[even] = evenIm + tIm;
             re[odd] = evenRe - tRe;

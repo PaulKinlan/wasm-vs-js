@@ -15,12 +15,8 @@ import 'dart:typed_data';
 
 @JSExport()
 class SpectralFilterKernels {
-  static final Float32List _round = Float32List(1);
-
-  static double _f32(double value) {
-    _round[0] = value;
-    return _round[0];
-  }
+  @pragma('wasm:prefer-inline')
+  static double _f32(double value) => Float32x4.splat(value).x;
 
   static void _fftRadix2F32(Float32List data, int n, Float32List twiddles) {
     int j = 0;

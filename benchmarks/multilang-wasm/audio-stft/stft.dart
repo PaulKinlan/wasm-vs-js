@@ -10,8 +10,8 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-@JS('Math.fround')
-external double fround(double x);
+@pragma('wasm:prefer-inline')
+double fround(double x) => Float32x4.splat(x).x;
 
 void _fftRadix2(Float32List data, int n, Float32List twiddle) {
   for (int i = 1, j = 0; i < n; i++) {

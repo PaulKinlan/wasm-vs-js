@@ -12,8 +12,8 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-@JS('Math.fround')
-external double fround(double x);
+@pragma('wasm:prefer-inline')
+double fround(double x) => Float32x4.splat(x).x;
 
 const LN2 = 0.6931471805599453;
 const EXP_COEFFS = [

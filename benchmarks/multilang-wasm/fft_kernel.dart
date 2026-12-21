@@ -12,9 +12,9 @@
 // memory. Same input data, same butterfly schedule, same u32 reduction
 // semantics.
 //
-// Note: Dart has no f32 primitive, so f32 semantics are emulated by rounding
-// through a one-element Float32List after every operation. That is a real
-// cost, and it is the cost of computing what the other engines compute.
+// Note: Dart has no f32 scalar, so f32 semantics are emulated by rounding
+// after every operation (see _f32). That is a real cost, and it is the cost
+// of computing what the other engines compute.
 //
 // The FFT variant previously used dart:math sin/cos in f64 and rounded only
 // where results were stored into the Float32List views. It therefore computed
@@ -57,14 +57,15 @@ class DartKernels {
     return sumU32Staged();
   }
 
-  /// Scratch cell used to round a double to f32, the only way to get f32
-  /// rounding in a language with no f32 scalar.
-  static final Float32List _round = Float32List(1);
-
-  static double _f32(double value) {
-    _round[0] = value;
-    return _round[0];
-  }
+  /// Rounds a double to the nearest f32. A Float32x4 lane is an f32, so
+  /// putting the value into one and reading it back rounds it. The SIMD type
+  /// only rounds one value here; the kernel stays scalar.
+  ///
+  /// The earlier form wrote the value to a one-element Float32List held in a
+  /// static final field and read it back. Reading that field checks on every
+  /// access whether it is initialized, sixteen times per butterfly.
+  @pragma('wasm:prefer-inline')
+  static double _f32(double value) => Float32x4.splat(value).x;
 
   static final double _pi = _f32(3.14159265358979323846);
   static final double _halfPi = _f32(1.57079632679489661923);

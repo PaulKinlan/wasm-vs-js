@@ -15,7 +15,6 @@ import 'dart:typed_data';
 class DartKernels {
   static Float32List _re = Float32List(0);
   static Float32List _im = Float32List(0);
-  static final Float32List _r = Float32List(4);
 
   static int _cachedLen = 0;
   static Float32List _twRe = Float32List(0);
@@ -58,12 +57,8 @@ class DartKernels {
     return total;
   }
 
-  static final Float32List _round = Float32List(1);
-
-  static double _f32(double value) {
-    _round[0] = value;
-    return _round[0];
-  }
+  @pragma('wasm:prefer-inline')
+  static double _f32(double value) => Float32x4.splat(value).x;
 
   static final double _pi = _f32(3.14159265358979323846);
   static final double _halfPi = _f32(1.57079632679489661923);
@@ -149,21 +144,14 @@ class DartKernels {
 
     final twRe = _twRe;
     final twIm = _twIm;
-    final r = _r;
 
     for (int i = 0; i < len; i += 2) {
       final ru = re[i];
       final iu = im[i];
       final rv = re[i + 1];
       final iv = im[i + 1];
-      r[0] = rv * 1.0;
-      r[1] = iv * 0.0;
-      r[2] = rv * 0.0;
-      r[3] = iv * 1.0;
-      r[0] = r[0] - r[1];
-      r[2] = r[2] + r[3];
-      final tr = r[0];
-      final ti = r[2];
+      final tr = _f32(_f32(rv * 1.0) - _f32(iv * 0.0));
+      final ti = _f32(_f32(rv * 0.0) + _f32(iv * 1.0));
       re[i + 1] = ru - tr;
       im[i + 1] = iu - ti;
       re[i] = ru + tr;
@@ -181,14 +169,8 @@ class DartKernels {
           final cwi = twIm[base + j];
           final rv = re[v];
           final iv = im[v];
-          r[0] = rv * cwr;
-          r[1] = iv * cwi;
-          r[2] = rv * cwi;
-          r[3] = iv * cwr;
-          r[0] = r[0] - r[1];
-          r[2] = r[2] + r[3];
-          final tr = r[0];
-          final ti = r[2];
+          final tr = _f32(_f32(rv * cwr) - _f32(iv * cwi));
+          final ti = _f32(_f32(rv * cwi) + _f32(iv * cwr));
           final ru = re[u];
           final iu = im[u];
           re[v] = ru - tr;

@@ -170,8 +170,12 @@
             <strong>WasmGC (browser-managed GC)</strong> in Dart
             (<code>dart compile wasm -O2</code>, allocating native WasmGC structs and arrays
             directly on the browser's GC heap; some Dart modules also declare one fixed 64 KiB
-            linear memory for typed-array interop with JavaScript). Every binary is audited at
-            the Wasm section and opcode level on <a href="/coverage/">Coverage</a>.
+            linear memory for typed-array interop with JavaScript, and strict-<code>f32</code>
+            Dart kernels use scalar <code>Float32x4.splat(v).x</code> (which emits Wasm
+            <code>simd128</code> splat/extract opcodes, declared in those manifests) for
+            single-precision rounding because Dart has no scalar <code>f32</code> type). Every
+            binary is audited at the Wasm section and opcode level on
+            <a href="/coverage/">Coverage</a>.
           </li>
           <li>
             <strong>Group 3 (Track B: Tuned &amp; SIMD128):</strong>

@@ -86,7 +86,10 @@
       "kind": "dart",
       "file": "numeric_kernels_dart.wasm",
       "glue": "numeric_kernels_dart.mjs",
-      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart"
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "c-simd",
@@ -167,7 +170,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls with native Float32List store demotion and a 2-slot rounding scratch, hoists 4-channel accumulators in convF32/convI8, unrolls gemmI8, and caches row deltas in softmaxI8. Bit-identical across all 6 kernels (0x82cbdd1f)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Hoists 4-channel accumulators in convF32/convI8, unrolls gemmI8, and caches row deltas in softmaxI8, using inlined Float32x4.splat().x f32 rounding and Float32List store demotion. Bit-identical across all 6 kernels (0x82cbdd1f).",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "cpp-simd",

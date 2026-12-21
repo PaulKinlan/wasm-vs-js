@@ -86,7 +86,10 @@
       "kind": "dart",
       "file": "rigid_dart.wasm",
       "glue": "rigid_dart.mjs",
-      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart"
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "c-simd",
@@ -168,7 +171,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Promotes all 28 typed arrays to non-nullable top-level finals, eliminates the per-call 8-element axes List allocation in _sat(), precomputes exact f32 Taylor constants and fuses cos/sin + AABB minX/maxX in _updateBasis(), streams precomputed minX/maxX in _buildPairs(), and removes redundant f32 round-trips on sign flips and direct Float32List stores. Bit-identical checkpoints and counters."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Promotes all 28 typed arrays to non-nullable top-level finals, eliminates the per-call 8-element axes List allocation in _sat(), precomputes exact f32 Taylor constants and fuses cos/sin + AABB minX/maxX in _updateBasis(), streams precomputed minX/maxX in _buildPairs(), and removes redundant f32 round-trips on sign flips and direct Float32List stores. Bit-identical checkpoints and counters.",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "cpp-simd",

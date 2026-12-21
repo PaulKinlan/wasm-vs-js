@@ -20,11 +20,8 @@ const int _maxHeight = 512;
 const int _maxSpp = 64;
 const int _maxBounces = 4;
 
-final Float32List _fBuf = Float32List(1);
-double _f(double x) {
-  _fBuf[0] = x;
-  return _fBuf[0];
-}
+@pragma('wasm:prefer-inline')
+double _f(double x) => Float32x4.splat(x).x;
 
 final double _f0001 = _f(0.001);
 final double _f01 = _f(0.1);

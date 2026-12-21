@@ -15,7 +15,9 @@ class FirKernels {
   static Float32List _out = Float32List(0);
   static int _inputLen = 0;
   static int _tapsLen = 0;
-  static final Float32List _r = Float32List(4);
+
+  @pragma('wasm:prefer-inline')
+  static double _f32(double v) => Float32x4.splat(v).x;
 
   /// Copies the input and the taps into Dart lists and allocates the output.
   /// The harness calls this once, before timing, the way it writes the input
@@ -71,25 +73,19 @@ class FirKernels {
 
     out.fillRange(0, outLen, 0.0);
 
-    final r = _r;
     final taps4 = tapsLen & ~3;
     for (int i = 0; i < inputLen; i++) {
       final sample = input[i];
       int j = 0;
       for (; j < taps4; j += 4) {
-        r[0] = sample * taps[j];
-        r[1] = sample * taps[j + 1];
-        r[2] = sample * taps[j + 2];
-        r[3] = sample * taps[j + 3];
         final base = i + j;
-        out[base] = out[base] + r[0];
-        out[base + 1] = out[base + 1] + r[1];
-        out[base + 2] = out[base + 2] + r[2];
-        out[base + 3] = out[base + 3] + r[3];
+        out[base] = out[base] + _f32(sample * taps[j]);
+        out[base + 1] = out[base + 1] + _f32(sample * taps[j + 1]);
+        out[base + 2] = out[base + 2] + _f32(sample * taps[j + 2]);
+        out[base + 3] = out[base + 3] + _f32(sample * taps[j + 3]);
       }
       for (; j < tapsLen; j++) {
-        r[0] = sample * taps[j];
-        out[i + j] = out[i + j] + r[0];
+        out[i + j] = out[i + j] + _f32(sample * taps[j]);
       }
     }
   }

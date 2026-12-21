@@ -9,20 +9,22 @@
 // render(width, height, spp, framebufferOut, countersOut) is the three in
 // sequence.
 import 'dart:js_interop';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
-@JS('Math.fround')
-external double fround(double x);
+@pragma('wasm:prefer-inline')
+double fround(double x) => Float32x4.splat(x).x;
 
-@JS('Math.sqrt')
-external double fsqrt(double x);
+@pragma('wasm:prefer-inline')
+double fsqrt(double x) => math.sqrt(x);
 
 const int MAX_WIDTH = 512;
 const int MAX_HEIGHT = 512;
 const int MAX_SPP = 64;
 const int MAX_BOUNCES = 4;
 
-double F(double x) => fround(x);
+@pragma('wasm:prefer-inline')
+double F(double x) => Float32x4.splat(x).x;
 
 class Vec3 {
   double x, y, z;

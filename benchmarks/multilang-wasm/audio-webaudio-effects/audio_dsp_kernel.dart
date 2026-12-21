@@ -52,7 +52,6 @@ class _ChannelState {
 
 @JSExport()
 class AudioDspKernels {
-  final Float32List _f32Buf = Float32List(1);
   final Float32List _leftIn = Float32List(_frames);
   final Float32List _rightIn = Float32List(_frames);
   final Float32List _leftOut = Float32List(_outputFrames);
@@ -78,10 +77,8 @@ class AudioDspKernels {
   late final double _low = _f32(_threshold - _half);
   late final double _high = _f32(_threshold + _half);
 
-  double _f32(double v) {
-    _f32Buf[0] = v;
-    return _f32Buf[0];
-  }
+  @pragma('wasm:prefer-inline')
+  double _f32(double v) => Float32x4.splat(v).x;
 
   double _compressorGain(double envelope) {
     if (envelope <= _low) return 1.0;

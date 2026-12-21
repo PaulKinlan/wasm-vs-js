@@ -14,8 +14,8 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-@JS('Math.fround')
-external double fround(double x);
+@pragma('wasm:prefer-inline')
+double fround(double x) => Float32x4.splat(x).x;
 
 const int MAXF = 4096;
 const int MAXV = 4096;

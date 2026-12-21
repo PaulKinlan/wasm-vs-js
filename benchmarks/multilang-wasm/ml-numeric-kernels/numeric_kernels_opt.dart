@@ -9,7 +9,6 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-final Float32List _f = Float32List(2);
 final Float32List _aF32 = Float32List(72);
 final Float32List _bF32 = Float32List(63);
 final Float32List _inConvF32 = Float32List(192);
@@ -22,25 +21,20 @@ final Int8List _wConvI8 = Int8List(108);
 final Int32List _softRowD = Int32List(16);
 final Int32List _lutI8 = Int32List.fromList(const <int>[256, 94, 35, 13, 5, 2, 1, 0, 0]);
 
-double _f32(double x) {
-  _f[0] = x;
-  return _f[0];
-}
+@pragma('wasm:prefer-inline')
+double _f32(double x) => Float32x4.splat(x).x;
 
 double _expApproxF32(double value) {
-  final f = _f;
   final x = value < -8.0 ? -8.0 : (value > 0.0 ? 0.0 : value);
-  f[0] = x / 256.0;
-  f[0] = 1.0 + f[0];
-  double y = f[0];
-  f[0] = y * y; y = f[0];
-  f[0] = y * y; y = f[0];
-  f[0] = y * y; y = f[0];
-  f[0] = y * y; y = f[0];
-  f[0] = y * y; y = f[0];
-  f[0] = y * y; y = f[0];
-  f[0] = y * y; y = f[0];
-  f[0] = y * y; y = f[0];
+  double y = _f32(1.0 + _f32(x / 256.0));
+  y = _f32(y * y);
+  y = _f32(y * y);
+  y = _f32(y * y);
+  y = _f32(y * y);
+  y = _f32(y * y);
+  y = _f32(y * y);
+  y = _f32(y * y);
+  y = _f32(y * y);
   return y;
 }
 
@@ -67,7 +61,6 @@ class NumericKernels {
     final a = _aF32;
     final b = _bF32;
     final out = _outGemmF32;
-    final f = _f;
 
     for (int i = 0; i < 8; i++) {
       final aRow = i * 9;
@@ -75,9 +68,7 @@ class NumericKernels {
       for (int j = 0; j < 7; j++) {
         double acc = 0.0;
         for (int k = 0; k < 9; k++) {
-          f[0] = a[aRow + k] * b[k * 7 + j];
-          f[0] = acc + f[0];
-          acc = f[0];
+          acc = _f32(acc + _f32(a[aRow + k] * b[k * 7 + j]));
         }
         out[outRow + j] = acc + 0.0;
       }
@@ -153,7 +144,6 @@ class NumericKernels {
     final input = _inConvF32;
     final weights = _wConvF32;
     final out = _outConvF32;
-    final f = _f;
 
     for (int y = 0; y < 8; y++) {
       final kyStart = y == 0 ? 1 : 0;
@@ -171,10 +161,10 @@ class NumericKernels {
             for (int c = 0; c < 3; c++) {
               final v = input[inOff + c];
               final wc = wOff + (c << 2);
-              f[0] = v * weights[wc]; f[0] = a0 + f[0]; a0 = f[0];
-              f[0] = v * weights[wc + 1]; f[0] = a1 + f[0]; a1 = f[0];
-              f[0] = v * weights[wc + 2]; f[0] = a2 + f[0]; a2 = f[0];
-              f[0] = v * weights[wc + 3]; f[0] = a3 + f[0]; a3 = f[0];
+              a0 = _f32(a0 + _f32(v * weights[wc]));
+              a1 = _f32(a1 + _f32(v * weights[wc + 1]));
+              a2 = _f32(a2 + _f32(v * weights[wc + 2]));
+              a3 = _f32(a3 + _f32(v * weights[wc + 3]));
             }
           }
         }
