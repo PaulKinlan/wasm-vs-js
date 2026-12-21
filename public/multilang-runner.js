@@ -10538,6 +10538,9 @@ async function fetchBytes(base, path) {
   return new Uint8Array(await res.arrayBuffer());
 }
 
+// What the Go runtime itself exports from a GOOS=js module, besides `mem`.
+const GO_RUNTIME_EXPORTS = new Set(["run", "resume", "getsp"]);
+
 export async function loadEngines(manifest) {
   const cacheKey = manifest._path || manifest.workloadId;
   if (cache.has(cacheKey)) return cache.get(cacheKey);
@@ -10615,11 +10618,21 @@ export async function loadEngines(manifest) {
       const runPromise = go.run(inst);
       runPromise.catch(() => {});
       const initMs = performance.now() - t0;
-      const kernels = globalThis.goKernels;
-      if (!kernels) throw new Error(`${engine.label}: goKernels not published`);
+      const published = globalThis.goKernels;
+      if (!published) throw new Error(`${engine.label}: goKernels not published`);
+      // A Go kernel publishes the functions that run once (staging an input,
+      // reading a result) through js.FuncOf, and exports its timed entry point
+      // from the module (//go:wasmexport). The page calls an export directly,
+      // as it calls a C export; a js.FuncOf function is dispatched through
+      // wasm_exec.js and the Go scheduler on every call. Both kinds are
+      // offered to the adapters under one name space.
+      const kernels = { ...published };
+      for (const [name, value] of Object.entries(inst.exports)) {
+        if (typeof value === "function" && !GO_RUNTIME_EXPORTS.has(name)) kernels[name] = value;
+      }
       const binaryAudit = inspectWasmBinary(bytes, engine, mod);
       const dispose = () => {
-        if (typeof kernels.__dispose === "function") kernels.__dispose();
+        if (typeof published.__dispose === "function") published.__dispose();
       };
       out.engines[engine.key] = {
         cfg: engine,
