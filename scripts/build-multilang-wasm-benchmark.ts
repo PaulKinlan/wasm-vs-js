@@ -12,6 +12,15 @@
 // (dart compile wasm / dart2wasm). The Kotlin row measures the prebuilt
 // text-gc-document-edit module; no Kotlin source is built here.
 //
+// Usage:
+//   deno run --no-lock --allow-all scripts/build-multilang-wasm-benchmark.ts
+//   deno run --no-lock --allow-all scripts/build-multilang-wasm-benchmark.ts --measure-only
+//
+// --measure-only compiles nothing and needs none of the compilers. It
+// measures the artifacts that are already in the artifacts directory and
+// writes the report and its Markdown copy. It leaves build-manifest.json
+// alone: that file records a build by this script, and none took place.
+//
 // Every number below is measured when this script runs — no synthesized
 // values. Warm timings are measured by the page's runner (section 3).
 
@@ -20,6 +29,17 @@ import { type KernelMeasurement, measureKernel } from "./measure-multilang-headl
 const artifactsDir = `${rootDir}/public/artifacts/multilang-wasm-benchmark`;
 const dataDir = `${rootDir}/public/data`;
 const benchmarksDir = `${rootDir}/public/benchmarks`;
+
+const unknownArgs = Deno.args.filter((arg) => arg !== "--measure-only");
+if (unknownArgs.length > 0) {
+  console.error(
+    `unexpected argument ${unknownArgs[0]}\n` +
+      "usage: deno run --no-lock --allow-all scripts/build-multilang-wasm-benchmark.ts " +
+      "[--measure-only]",
+  );
+  Deno.exit(2);
+}
+const measureOnly = Deno.args.includes("--measure-only");
 
 // V8's js-string builtins option is not in the TS WebAssembly types; the
 // Module constructor also only takes one argument in the TS lib.
@@ -56,677 +76,685 @@ async function run(cmd: string, args: string[], label: string): Promise<void> {
 //    artifact.
 // ---------------------------------------------------------------------------
 
-console.log("Compiling C variants with clang...");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=65536",
-  "-o",
-  `${artifactsDir}/sum_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/sum_u32.c`,
-], "compile C sum_u32");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=65536",
-  "-o",
-  `${artifactsDir}/fft_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/fft_kernel.c`,
-], "compile C fft_kernel");
+if (!measureOnly) await compileKernels();
 
-console.log("Compiling C++ variants with clang++...");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=65536",
-  "-o",
-  `${artifactsDir}/sum_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/sum_u32.cpp`,
-], "compile C++ sum_u32");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=65536",
-  "-o",
-  `${artifactsDir}/fft_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/fft_kernel.cpp`,
-], "compile C++ fft_kernel");
+async function compileKernels(): Promise<void> {
+  console.log("Compiling C variants with clang...");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=65536",
+    "-o",
+    `${artifactsDir}/sum_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/sum_u32.c`,
+  ], "compile C sum_u32");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=65536",
+    "-o",
+    `${artifactsDir}/fft_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/fft_kernel.c`,
+  ], "compile C fft_kernel");
 
-console.log("Compiling AssemblyScript variants with asc...");
-await run("npx", [
-  "--yes",
-  "-p",
-  "assemblyscript",
-  "asc",
-  `${rootDir}/benchmarks/multilang-wasm/sum_u32.ts`,
-  "-O3",
-  "--bindings",
-  "none",
-  "--noAssert",
-  "--initialMemory",
-  "1",
-  "-o",
-  `${artifactsDir}/sum_asc.wasm`,
-], "compile AS sum_u32");
-await run("npx", [
-  "--yes",
-  "-p",
-  "assemblyscript",
-  "asc",
-  `${rootDir}/benchmarks/multilang-wasm/fft_kernel.ts`,
-  "-O3",
-  "--bindings",
-  "none",
-  "--noAssert",
-  "--initialMemory",
-  "1",
-  "-o",
-  `${artifactsDir}/fft_asc.wasm`,
-], "compile AS fft_kernel");
+  console.log("Compiling C++ variants with clang++...");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=65536",
+    "-o",
+    `${artifactsDir}/sum_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/sum_u32.cpp`,
+  ], "compile C++ sum_u32");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=65536",
+    "-o",
+    `${artifactsDir}/fft_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/fft_kernel.cpp`,
+  ], "compile C++ fft_kernel");
 
-console.log("Compiling Rust variants with rustc (wasm32-unknown-unknown)...");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-o",
-  `${artifactsDir}/sum_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/sum_u32.rs`,
-], "compile Rust sum_u32");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-o",
-  `${artifactsDir}/fft_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/fft_kernel.rs`,
-], "compile Rust fft_kernel");
+  console.log("Compiling AssemblyScript variants with asc...");
+  await run("npx", [
+    "--yes",
+    "-p",
+    "assemblyscript",
+    "asc",
+    `${rootDir}/benchmarks/multilang-wasm/sum_u32.ts`,
+    "-O3",
+    "--bindings",
+    "none",
+    "--noAssert",
+    "--initialMemory",
+    "1",
+    "-o",
+    `${artifactsDir}/sum_asc.wasm`,
+  ], "compile AS sum_u32");
+  await run("npx", [
+    "--yes",
+    "-p",
+    "assemblyscript",
+    "asc",
+    `${rootDir}/benchmarks/multilang-wasm/fft_kernel.ts`,
+    "-O3",
+    "--bindings",
+    "none",
+    "--noAssert",
+    "--initialMemory",
+    "1",
+    "-o",
+    `${artifactsDir}/fft_asc.wasm`,
+  ], "compile AS fft_kernel");
 
-console.log("Compiling Dart WasmGC variant with dart compile wasm...");
-// dart2wasm also emits fft_dart.mjs (instantiation glue). Both the .wasm and
-// the .mjs are retained as artifacts; the .wasm.map / .support.js are dropped.
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/fft_kernel.dart`,
-  "-o",
-  `${artifactsDir}/fft_dart.wasm`,
-], "compile Dart WasmGC kernels");
-// dart2wasm also emits a source map and a support stub; neither is served or
-// referenced by the retained glue (fft_dart.mjs is self-contained), so drop
-// them to keep the artifact set minimal.
-for (const extra of ["fft_dart.wasm.map", "fft_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch {
-    // already absent
+  console.log("Compiling Rust variants with rustc (wasm32-unknown-unknown)...");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-o",
+    `${artifactsDir}/sum_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/sum_u32.rs`,
+  ], "compile Rust sum_u32");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-o",
+    `${artifactsDir}/fft_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/fft_kernel.rs`,
+  ], "compile Rust fft_kernel");
+
+  console.log("Compiling Dart WasmGC variant with dart compile wasm...");
+  // dart2wasm also emits fft_dart.mjs (instantiation glue). Both the .wasm and
+  // the .mjs are retained as artifacts; the .wasm.map / .support.js are dropped.
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/fft_kernel.dart`,
+    "-o",
+    `${artifactsDir}/fft_dart.wasm`,
+  ], "compile Dart WasmGC kernels");
+  // dart2wasm also emits a source map and a support stub; neither is served or
+  // referenced by the retained glue (fft_dart.mjs is self-contained), so drop
+  // them to keep the artifact set minimal.
+  for (const extra of ["fft_dart.wasm.map", "fft_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch {
+      // already absent
+    }
   }
+
+  console.log("Compiling text-diff-patch myers_diff variants (C/C++/Rust/Dart)...");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=16777216",
+    "-o",
+    `${artifactsDir}/myers_diff_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.c`,
+  ], "compile myers_diff C");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=16777216",
+    "-o",
+    `${artifactsDir}/myers_diff_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.cpp`,
+  ], "compile myers_diff C++");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-C",
+    "link-arg=--initial-memory=16777216",
+    "-C",
+    "strip=symbols",
+    "-o",
+    `${artifactsDir}/myers_diff_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.rs`,
+  ], "compile myers_diff Rust");
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart`,
+    "-o",
+    `${artifactsDir}/myers_diff_dart.wasm`,
+  ], "compile myers_diff Dart WasmGC");
+  for (const extra of ["myers_diff_dart.wasm.map", "myers_diff_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch { /* absent */ }
+  }
+  {
+    const gluePath = `${artifactsDir}/myers_diff_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  }
+
+  console.log(
+    "Compiling text-regex-log-scan scan_log variants (C/C++/Rust/Dart)...",
+  );
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=4194304",
+    "-o",
+    `${artifactsDir}/scan_log_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.c`,
+  ], "compile scan_log C");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=4194304",
+    "-o",
+    `${artifactsDir}/scan_log_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.cpp`,
+  ], "compile scan_log C++");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-C",
+    "link-arg=--initial-memory=4194304",
+    "-C",
+    "strip=symbols",
+    "-o",
+    `${artifactsDir}/scan_log_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.rs`,
+  ], "compile scan_log Rust");
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart`,
+    "-o",
+    `${artifactsDir}/scan_log_dart.wasm`,
+  ], "compile scan_log Dart WasmGC");
+  for (const extra of ["scan_log_dart.wasm.map", "scan_log_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch { /* absent */ }
+  }
+  {
+    const gluePath = `${artifactsDir}/scan_log_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  }
+
+  console.log("Compiling numeric-polybench-panel variants (C/C++/Rust/Dart)...");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=4194304",
+    "-o",
+    `${artifactsDir}/polybench_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c`,
+  ], "compile polybench C");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=4194304",
+    "-o",
+    `${artifactsDir}/polybench_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp`,
+  ], "compile polybench C++");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-C",
+    "link-arg=--initial-memory=4194304",
+    "-C",
+    "strip=symbols",
+    "-o",
+    `${artifactsDir}/polybench_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs`,
+  ], "compile polybench Rust");
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart`,
+    "-o",
+    `${artifactsDir}/polybench_dart.wasm`,
+  ], "compile polybench Dart WasmGC");
+  for (const extra of ["polybench_dart.wasm.map", "polybench_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch { /* absent */ }
+  }
+  {
+    const gluePath = `${artifactsDir}/polybench_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  }
+
+  console.log("Compiling audio-fir variants (C/C++/Rust/Dart)...");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=16777216",
+    "-o",
+    `${artifactsDir}/fir_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.c`,
+  ], "compile fir C");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=16777216",
+    "-o",
+    `${artifactsDir}/fir_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.cpp`,
+  ], "compile fir C++");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-C",
+    "link-arg=--initial-memory=16777216",
+    "-C",
+    "strip=symbols",
+    "-o",
+    `${artifactsDir}/fir_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.rs`,
+  ], "compile fir Rust");
+  await run("npx", [
+    "--yes",
+    "-p",
+    "assemblyscript",
+    "asc",
+    `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.ts`,
+    "-O3",
+    "--bindings",
+    "none",
+    "--noAssert",
+    // The report measures the full 131,072-sample signal (workload.ts SAMPLES),
+    // which needs ~17 pages for input + taps + output. 256 matches the C and
+    // Rust builds' --initial-memory=16777216.
+    "--initialMemory",
+    "256",
+    "-o",
+    `${artifactsDir}/fir_asc.wasm`,
+  ], "compile FIR AssemblyScript");
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.dart`,
+    "-o",
+    `${artifactsDir}/fir_dart.wasm`,
+  ], "compile fir Dart WasmGC");
+  for (const extra of ["fir_dart.wasm.map", "fir_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch { /* absent */ }
+  }
+  {
+    const gluePath = `${artifactsDir}/fir_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  }
+
+  console.log("Compiling audio-stft variants (C/C++/Rust/Dart)...");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=16777216",
+    "-o",
+    `${artifactsDir}/stft_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.c`,
+  ], "compile stft C");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=16777216",
+    "-o",
+    `${artifactsDir}/stft_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.cpp`,
+  ], "compile stft C++");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-C",
+    "link-arg=--initial-memory=16777216",
+    "-C",
+    "strip=symbols",
+    "-o",
+    `${artifactsDir}/stft_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.rs`,
+  ], "compile stft Rust");
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.dart`,
+    "-o",
+    `${artifactsDir}/stft_dart.wasm`,
+  ], "compile stft Dart WasmGC");
+  for (const extra of ["stft_dart.wasm.map", "stft_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch { /* absent */ }
+  }
+  {
+    const gluePath = `${artifactsDir}/stft_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  }
+
+  console.log("Compiling ml-dense-mlp mlp_forward variants (C/C++/Rust/Dart)...");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=16777216",
+    "-o",
+    `${artifactsDir}/mlp_forward_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.c`,
+  ], "compile mlp_forward C");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=16777216",
+    "-o",
+    `${artifactsDir}/mlp_forward_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.cpp`,
+  ], "compile mlp_forward C++");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-C",
+    "link-arg=--initial-memory=16777216",
+    "-C",
+    "strip=symbols",
+    "-o",
+    `${artifactsDir}/mlp_forward_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.rs`,
+  ], "compile mlp_forward Rust");
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart`,
+    "-o",
+    `${artifactsDir}/mlp_forward_dart.wasm`,
+  ], "compile mlp_forward Dart WasmGC");
+  for (const extra of ["mlp_forward_dart.wasm.map", "mlp_forward_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch { /* absent */ }
+  }
+  {
+    const gluePath = `${artifactsDir}/mlp_forward_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  }
+
+  console.log("Compiling ml-gemm GEMM variants (C/C++/Rust/Dart)...");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=65536",
+    "-Wl,--initial-memory=1048576",
+    "-o",
+    `${artifactsDir}/gemm_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.c`,
+  ], "compile GEMM C");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=65536",
+    "-Wl,--initial-memory=1048576",
+    "-o",
+    `${artifactsDir}/gemm_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.cpp`,
+  ], "compile GEMM C++");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-o",
+    `${artifactsDir}/gemm_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.rs`,
+  ], "compile GEMM Rust");
+  await run("npx", [
+    "--yes",
+    "-p",
+    "assemblyscript",
+    "asc",
+    `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.ts`,
+    "-O3",
+    "--bindings",
+    "none",
+    "--noAssert",
+    "--initialMemory",
+    "16",
+    "-o",
+    `${artifactsDir}/gemm_asc.wasm`,
+  ], "compile GEMM AssemblyScript");
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.dart`,
+    "-o",
+    `${artifactsDir}/gemm_dart.wasm`,
+  ], "compile GEMM Dart WasmGC");
+  for (const extra of ["gemm_dart.wasm.map", "gemm_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch {
+      // already absent
+    }
+  }
+  {
+    const gluePath = `${artifactsDir}/gemm_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  } // Generated glue carries dart2wasm's own style; the repo convention (see
+  // finalize-text-gc-document-edit-wasmgc.ts) is a generated-file lint header.
+  {
+    const gluePath = `${artifactsDir}/fft_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  }
+
+  console.log("Compiling crypto-file-integrity SHA-256 variants (C/C++/Rust/Dart)...");
+  await run("clang", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=65536",
+    "-Wl,--initial-memory=1048576",
+    "-o",
+    `${artifactsDir}/sha256_c.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.c`,
+  ], "compile SHA-256 C");
+  await run("clang++", [
+    "--target=wasm32",
+    "-O3",
+    "-nostdlib",
+    "-Wl,--no-entry",
+    "-Wl,--export-all",
+    "-Wl,--initial-memory=65536",
+    "-Wl,--initial-memory=1048576",
+    "-o",
+    `${artifactsDir}/sha256_cpp.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp`,
+  ], "compile SHA-256 C++");
+  await run("rustc", [
+    "--target=wasm32-unknown-unknown",
+    "-O",
+    "--crate-type",
+    "cdylib",
+    "-C",
+    "strip=symbols",
+    "-A",
+    "static_mut_refs",
+    "-o",
+    `${artifactsDir}/sha256_rs.wasm`,
+    `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs`,
+  ], "compile SHA-256 Rust");
+  await run("npx", [
+    "--yes",
+    "-p",
+    "assemblyscript",
+    "asc",
+    `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts`,
+    "-O3",
+    "--bindings",
+    "none",
+    "--noAssert",
+    // 1 MiB fixture placed above the module statics, plus headroom.
+    "--initialMemory",
+    "32",
+    "-o",
+    `${artifactsDir}/sha256_asc.wasm`,
+  ], "compile SHA-256 AssemblyScript");
+  await run("dart", [
+    "compile",
+    "wasm",
+    "--no-source-maps",
+    `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart`,
+    "-o",
+    `${artifactsDir}/sha256_dart.wasm`,
+  ], "compile SHA-256 Dart WasmGC");
+  for (const extra of ["sha256_dart.wasm.map", "sha256_dart.support.js"]) {
+    try {
+      await Deno.remove(`${artifactsDir}/${extra}`);
+    } catch {
+      // already absent
+    }
+  }
+  {
+    const gluePath = `${artifactsDir}/sha256_dart.mjs`;
+    const glueText = await Deno.readTextFile(gluePath);
+    if (!glueText.startsWith("// deno-lint-ignore-file")) {
+      await Deno.writeTextFile(
+        gluePath,
+        `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
+      );
+    }
+  }
+
+  // WAT / raw handwritten Wasm (pinned sum-u32 artifact)
+  await Deno.copyFile(
+    `${rootDir}/public/artifacts/sum-u32/sum-u32.wasm`,
+    `${artifactsDir}/sum_wat.wasm`,
+  );
 }
 
-console.log("Compiling text-diff-patch myers_diff variants (C/C++/Rust/Dart)...");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=16777216",
-  "-o",
-  `${artifactsDir}/myers_diff_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.c`,
-], "compile myers_diff C");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=16777216",
-  "-o",
-  `${artifactsDir}/myers_diff_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.cpp`,
-], "compile myers_diff C++");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-C",
-  "link-arg=--initial-memory=16777216",
-  "-C",
-  "strip=symbols",
-  "-o",
-  `${artifactsDir}/myers_diff_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.rs`,
-], "compile myers_diff Rust");
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart`,
-  "-o",
-  `${artifactsDir}/myers_diff_dart.wasm`,
-], "compile myers_diff Dart WasmGC");
-for (const extra of ["myers_diff_dart.wasm.map", "myers_diff_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch { /* absent */ }
-}
-{
-  const gluePath = `${artifactsDir}/myers_diff_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-}
-
-console.log(
-  "Compiling text-regex-log-scan scan_log variants (C/C++/Rust/Dart)...",
-);
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=4194304",
-  "-o",
-  `${artifactsDir}/scan_log_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.c`,
-], "compile scan_log C");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=4194304",
-  "-o",
-  `${artifactsDir}/scan_log_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.cpp`,
-], "compile scan_log C++");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-C",
-  "link-arg=--initial-memory=4194304",
-  "-C",
-  "strip=symbols",
-  "-o",
-  `${artifactsDir}/scan_log_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.rs`,
-], "compile scan_log Rust");
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart`,
-  "-o",
-  `${artifactsDir}/scan_log_dart.wasm`,
-], "compile scan_log Dart WasmGC");
-for (const extra of ["scan_log_dart.wasm.map", "scan_log_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch { /* absent */ }
-}
-{
-  const gluePath = `${artifactsDir}/scan_log_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-}
-
-console.log("Compiling numeric-polybench-panel variants (C/C++/Rust/Dart)...");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=4194304",
-  "-o",
-  `${artifactsDir}/polybench_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.c`,
-], "compile polybench C");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=4194304",
-  "-o",
-  `${artifactsDir}/polybench_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.cpp`,
-], "compile polybench C++");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-C",
-  "link-arg=--initial-memory=4194304",
-  "-C",
-  "strip=symbols",
-  "-o",
-  `${artifactsDir}/polybench_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.rs`,
-], "compile polybench Rust");
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart`,
-  "-o",
-  `${artifactsDir}/polybench_dart.wasm`,
-], "compile polybench Dart WasmGC");
-for (const extra of ["polybench_dart.wasm.map", "polybench_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch { /* absent */ }
-}
-{
-  const gluePath = `${artifactsDir}/polybench_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-}
-
-console.log("Compiling audio-fir variants (C/C++/Rust/Dart)...");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=16777216",
-  "-o",
-  `${artifactsDir}/fir_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.c`,
-], "compile fir C");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=16777216",
-  "-o",
-  `${artifactsDir}/fir_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.cpp`,
-], "compile fir C++");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-C",
-  "link-arg=--initial-memory=16777216",
-  "-C",
-  "strip=symbols",
-  "-o",
-  `${artifactsDir}/fir_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.rs`,
-], "compile fir Rust");
-await run("npx", [
-  "--yes",
-  "-p",
-  "assemblyscript",
-  "asc",
-  `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.ts`,
-  "-O3",
-  "--bindings",
-  "none",
-  "--noAssert",
-  // The report measures the full 131,072-sample signal (workload.ts SAMPLES),
-  // which needs ~17 pages for input + taps + output. 256 matches the C and
-  // Rust builds' --initial-memory=16777216.
-  "--initialMemory",
-  "256",
-  "-o",
-  `${artifactsDir}/fir_asc.wasm`,
-], "compile FIR AssemblyScript");
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.dart`,
-  "-o",
-  `${artifactsDir}/fir_dart.wasm`,
-], "compile fir Dart WasmGC");
-for (const extra of ["fir_dart.wasm.map", "fir_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch { /* absent */ }
-}
-{
-  const gluePath = `${artifactsDir}/fir_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-}
-
-console.log("Compiling audio-stft variants (C/C++/Rust/Dart)...");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=16777216",
-  "-o",
-  `${artifactsDir}/stft_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.c`,
-], "compile stft C");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=16777216",
-  "-o",
-  `${artifactsDir}/stft_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.cpp`,
-], "compile stft C++");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-C",
-  "link-arg=--initial-memory=16777216",
-  "-C",
-  "strip=symbols",
-  "-o",
-  `${artifactsDir}/stft_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.rs`,
-], "compile stft Rust");
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.dart`,
-  "-o",
-  `${artifactsDir}/stft_dart.wasm`,
-], "compile stft Dart WasmGC");
-for (const extra of ["stft_dart.wasm.map", "stft_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch { /* absent */ }
-}
-{
-  const gluePath = `${artifactsDir}/stft_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-}
-
-console.log("Compiling ml-dense-mlp mlp_forward variants (C/C++/Rust/Dart)...");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=16777216",
-  "-o",
-  `${artifactsDir}/mlp_forward_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.c`,
-], "compile mlp_forward C");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=16777216",
-  "-o",
-  `${artifactsDir}/mlp_forward_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.cpp`,
-], "compile mlp_forward C++");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-C",
-  "link-arg=--initial-memory=16777216",
-  "-C",
-  "strip=symbols",
-  "-o",
-  `${artifactsDir}/mlp_forward_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.rs`,
-], "compile mlp_forward Rust");
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart`,
-  "-o",
-  `${artifactsDir}/mlp_forward_dart.wasm`,
-], "compile mlp_forward Dart WasmGC");
-for (const extra of ["mlp_forward_dart.wasm.map", "mlp_forward_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch { /* absent */ }
-}
-{
-  const gluePath = `${artifactsDir}/mlp_forward_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-}
-
-console.log("Compiling ml-gemm GEMM variants (C/C++/Rust/Dart)...");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=65536",
-  "-Wl,--initial-memory=1048576",
-  "-o",
-  `${artifactsDir}/gemm_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.c`,
-], "compile GEMM C");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=65536",
-  "-Wl,--initial-memory=1048576",
-  "-o",
-  `${artifactsDir}/gemm_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.cpp`,
-], "compile GEMM C++");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-o",
-  `${artifactsDir}/gemm_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.rs`,
-], "compile GEMM Rust");
-await run("npx", [
-  "--yes",
-  "-p",
-  "assemblyscript",
-  "asc",
-  `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.ts`,
-  "-O3",
-  "--bindings",
-  "none",
-  "--noAssert",
-  "--initialMemory",
-  "16",
-  "-o",
-  `${artifactsDir}/gemm_asc.wasm`,
-], "compile GEMM AssemblyScript");
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.dart`,
-  "-o",
-  `${artifactsDir}/gemm_dart.wasm`,
-], "compile GEMM Dart WasmGC");
-for (const extra of ["gemm_dart.wasm.map", "gemm_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch {
-    // already absent
-  }
-}
-{
-  const gluePath = `${artifactsDir}/gemm_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-} // Generated glue carries dart2wasm's own style; the repo convention (see
-// finalize-text-gc-document-edit-wasmgc.ts) is a generated-file lint header.
-{
-  const gluePath = `${artifactsDir}/fft_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-}
-
-console.log("Compiling crypto-file-integrity SHA-256 variants (C/C++/Rust/Dart)...");
-await run("clang", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=65536",
-  "-Wl,--initial-memory=1048576",
-  "-o",
-  `${artifactsDir}/sha256_c.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.c`,
-], "compile SHA-256 C");
-await run("clang++", [
-  "--target=wasm32",
-  "-O3",
-  "-nostdlib",
-  "-Wl,--no-entry",
-  "-Wl,--export-all",
-  "-Wl,--initial-memory=65536",
-  "-Wl,--initial-memory=1048576",
-  "-o",
-  `${artifactsDir}/sha256_cpp.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.cpp`,
-], "compile SHA-256 C++");
-await run("rustc", [
-  "--target=wasm32-unknown-unknown",
-  "-O",
-  "--crate-type",
-  "cdylib",
-  "-C",
-  "strip=symbols",
-  "-A",
-  "static_mut_refs",
-  "-o",
-  `${artifactsDir}/sha256_rs.wasm`,
-  `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.rs`,
-], "compile SHA-256 Rust");
-await run("npx", [
-  "--yes",
-  "-p",
-  "assemblyscript",
-  "asc",
-  `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.ts`,
-  "-O3",
-  "--bindings",
-  "none",
-  "--noAssert",
-  // 1 MiB fixture placed above the module statics, plus headroom.
-  "--initialMemory",
-  "32",
-  "-o",
-  `${artifactsDir}/sha256_asc.wasm`,
-], "compile SHA-256 AssemblyScript");
-await run("dart", [
-  "compile",
-  "wasm",
-  "--no-source-maps",
-  `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart`,
-  "-o",
-  `${artifactsDir}/sha256_dart.wasm`,
-], "compile SHA-256 Dart WasmGC");
-for (const extra of ["sha256_dart.wasm.map", "sha256_dart.support.js"]) {
-  try {
-    await Deno.remove(`${artifactsDir}/${extra}`);
-  } catch {
-    // already absent
-  }
-}
-{
-  const gluePath = `${artifactsDir}/sha256_dart.mjs`;
-  const glueText = await Deno.readTextFile(gluePath);
-  if (!glueText.startsWith("// deno-lint-ignore-file")) {
-    await Deno.writeTextFile(
-      gluePath,
-      `// deno-lint-ignore-file -- generated by dart2wasm (dart compile wasm)\n${glueText}`,
-    );
-  }
-}
-
-// WAT / raw handwritten Wasm (pinned sum-u32 artifact)
-const watSumBytes = await Deno.readFile(`${rootDir}/public/artifacts/sum-u32/sum-u32.wasm`);
-await Deno.writeFile(`${artifactsDir}/sum_wat.wasm`, watSumBytes);
+const watSumBytes = await Deno.readFile(`${artifactsDir}/sum_wat.wasm`);
 
 // ---------------------------------------------------------------------------
 // 2. Load artifacts
@@ -1786,7 +1814,7 @@ const mdContent = `# Multi-Language WebAssembly Benchmark Report
 Generated: ${report.generatedAt}
 
 ## Overview
-This report quantifies the overhead, binary footprint, cold instantiation latency, and warm execution speed across the same two kernels written in JavaScript, raw WAT, AssemblyScript, C, C++, Rust, and Dart (WasmGC). The Kotlin/Wasm row reports measured footprint only (its workload differs). All numbers are measured in this build — no synthesized values. Warm execution is the median time of one warm call over ${REPORT_SAMPLES} samples, measured by the page runner (public/multilang-runner.js) after its warm-up; a call too short to time alone is timed in a batch.
+This report quantifies the overhead, binary footprint, cold instantiation latency, and warm execution speed across the same two kernels written in JavaScript, raw WAT, AssemblyScript, C, C++, Rust, and Dart (WasmGC). The Kotlin/Wasm row reports measured footprint only (its workload differs). All numbers are measured in this run — no synthesized values. Warm execution is the median time of one warm call over ${REPORT_SAMPLES} samples, measured by the page runner (public/multilang-runner.js) after its warm-up; a call too short to time alone is timed in a batch.
 
 ## Benchmark Results
 
@@ -1937,6 +1965,11 @@ All variants are bit-identical to the oracle digest (test-verified, incl. paddin
 `;
 
 await Deno.writeTextFile(`${benchmarksDir}/multilang-wasm-benchmark.md`, mdContent);
+
+if (measureOnly) {
+  console.log("Measured the existing artifacts and wrote the report; compiled nothing.");
+  Deno.exit(0);
+}
 
 // ---------------------------------------------------------------------------
 // 8. Build manifest (provenance: source graph + artifact hashes)
