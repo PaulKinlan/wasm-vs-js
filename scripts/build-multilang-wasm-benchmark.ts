@@ -1094,8 +1094,7 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(dartWasmBytes),
           exportsCount: 9,
-          notes: "WasmGC module; cold instantiation and warm execution measured " +
-            "with the dart2wasm-generated glue.",
+          notes: "WasmGC module; warm execution runs through the dart2wasm-generated glue.",
         },
       ],
     },
@@ -1552,7 +1551,7 @@ const report = {
     {
       name: "numeric-polybench-panel",
       description:
-        "PolyBench Panel (GEMM, Cholesky, Stencil-5, Jacobi-2D) over double-precision (f64) matrices and grids. C/C++/WAT/Rust/Dart all use double precision. All variants are bit-identical to the JS oracle. " +
+        "PolyBench Panel (GEMM, Cholesky, Jacobi-2D) over double-precision (f64) matrices and grids. C/C++/WAT/Rust/Dart all use double precision. All variants are bit-identical to the JS oracle. " +
         WARM_NOTE,
       variants: [
         {
@@ -1776,7 +1775,7 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(dartWasmBytes),
           exportsCount: 9,
-          notes: "Kernels module; instantiated with the generated dart2wasm glue.",
+          notes: "Kernels module; the cold figure compiles it, without the generated glue.",
         },
         {
           language: "Kotlin / Wasm",
@@ -1786,8 +1785,8 @@ const report = {
           memoryPageCount: 2,
           importsCount: countImports(kotlinWasmBytes),
           exportsCount: 4,
-          notes: "Prebuilt document-edit engine. Cold instantiation measured with the " +
-            "Kotlin import object; warm execution not comparable to the kernel workloads.",
+          notes: "Prebuilt document-edit engine. The cold figure compiles the module only; " +
+            "warm execution not comparable to the kernel workloads.",
         },
       ],
     },
@@ -1797,7 +1796,11 @@ const report = {
     keyInsights: [
       "Raw WAT and AssemblyScript yield tiny linear-memory binaries (94-2,479 bytes) with near-instant cold instantiation.",
       "Rust no_std cdylibs are only slightly larger than equivalent C (-nostdlib) binaries (498 vs 757 bytes for sum_u32) with the same two exports.",
-      "Dart/WasmGC carries a real runtime cost: ~39.7 KB binary, 380 imports, and an instantiation glue module — the price of GC, strings, and host interop.",
+      `Dart/WasmGC carries a real runtime cost: a ${
+        (dartWasmBytes.byteLength / 1024).toFixed(1)
+      } KB binary, ${
+        countImports(dartWasmBytes)
+      } imports, and an instantiation glue module — the price of GC, strings, and host interop.`,
       `Warm execution: JavaScript takes ${jsOverCRange} the time of C / Wasm across these ${jsOverC.length} workloads; every language's time is in the rows above.`,
     ],
   },
@@ -1814,7 +1817,7 @@ const mdContent = `# Multi-Language WebAssembly Benchmark Report
 Generated: ${report.generatedAt}
 
 ## Overview
-This report quantifies the overhead, binary footprint, cold instantiation latency, and warm execution speed across the same two kernels written in JavaScript, raw WAT, AssemblyScript, C, C++, Rust, and Dart (WasmGC). The Kotlin/Wasm row reports measured footprint only (its workload differs). All numbers are measured in this run — no synthesized values. Warm execution is the median time of one warm call over ${REPORT_SAMPLES} samples, measured by the page runner (public/multilang-runner.js) after its warm-up; a call too short to time alone is timed in a batch.
+This report quantifies the overhead, binary footprint, cold instantiation latency, and warm execution speed across the same kernels written in JavaScript, raw WAT, AssemblyScript, C, C++, Rust, and Dart (WasmGC). The Kotlin/Wasm row reports measured footprint only (its workload differs). All numbers are measured in this run — no synthesized values. Warm execution is the median time of one warm call over ${REPORT_SAMPLES} samples, measured by the page runner (public/multilang-runner.js) after its warm-up; a call too short to time alone is timed in a batch.
 
 ## Benchmark Results
 
@@ -1955,12 +1958,16 @@ All variants are bit-identical to the oracle digest (test-verified, incl. paddin
 | **Dart / WasmGC** (dart2wasm)    | ${dartWasmBytes.byteLength} B    | ${dartCold} ms | ${
   countImports(dartWasmBytes)
 } |
-| **Kotlin / Wasm** (prebuilt)     | ${kotlinWasmBytes.byteLength} B (~37 KB) | ${kotlinCold} ms | ${
-  countImports(kotlinWasmBytes)
-} |
+| **Kotlin / Wasm** (prebuilt)     | ${kotlinWasmBytes.byteLength} B (${
+  (kotlinWasmBytes.byteLength / 1024).toFixed(1)
+} KB) | ${kotlinCold} ms | ${countImports(kotlinWasmBytes)} |
 
 ## Key Insights & Toolchain Overhead Analysis
-1. **Binary Size & Cold Startup**: raw WAT and AssemblyScript produce ultra-compact binaries with instantaneous instantiation; C/C++ via \`-nostdlib\` and Rust no_std cdylibs add minimal metadata (~500-1,150 bytes); managed WasmGC runtimes (Dart, Kotlin) carry runtime code (~37-40 KB) and import descriptors for GC/host interop.
+1. **Binary Size & Cold Startup**: raw WAT and AssemblyScript produce ultra-compact binaries with instantaneous instantiation; C/C++ via \`-nostdlib\` and Rust no_std cdylibs add minimal metadata (~500-1,150 bytes); managed WasmGC runtimes carry runtime code (Dart ${
+  (dartWasmBytes.byteLength / 1024).toFixed(1)
+} KB, Kotlin ${
+  (kotlinWasmBytes.byteLength / 1024).toFixed(1)
+} KB here) and import descriptors for GC/host interop.
 2. **Warm Execution Speed**: JavaScript takes ${jsOverCRange} the time of C / Wasm across the ${jsOverC.length} workloads of the JSON report (public/data/multilang-wasm-benchmark-report.v1.json); the tables above show five of them. Every language's time is workload-specific.
 `;
 
