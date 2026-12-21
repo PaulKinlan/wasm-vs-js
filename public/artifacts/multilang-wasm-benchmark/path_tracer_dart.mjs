@@ -43,7 +43,9 @@ class CompiledApp {
   //   callback that should be invoked for each loaded module with 2 arguments:
   //   (1) the module name, (2) the loaded module in a format supported by
   //   `WebAssembly.compile` or `WebAssembly.compileStreaming`. The callback
-  //   returns a Promise that resolves when the module is instantiated.
+  //   returns a Promise that resolves to `{module, instance}` (the compiled
+  //   `WebAssembly.Module` and instantiated `WebAssembly.Instance`) when the
+  //   module is instantiated.
   //   loadDeferredModules should return a Promise that resolves when all the
   //   modules have been loaded and the callback promises have resolved.
   // `loadDeferredId` is a JS function that takes load ID produced by the
@@ -52,8 +54,9 @@ class CompiledApp {
   //   takes a callback that should be invoked for each loaded module with 2
   //   arguments: (1) the module name, (2) the loaded module in a format
   //   supported by `WebAssembly.compile` or `WebAssembly.compileStreaming`.
-  //   The callback returns a Promise that resolves when the module is
-  //   instantiated.
+  //   The callback returns a Promise that resolves to `{module, instance}`
+  //   (the compiled `WebAssembly.Module` and instantiated
+  //   `WebAssembly.Instance`) when the module is instantiated.
   //   loadDeferredId should return a Promise that resolves when all the
   //   modules have been loaded and the callback promises have resolved.
   async instantiate(additionalImports, {loadDeferredModules, loadDeferredId} = {}) {
@@ -100,20 +103,20 @@ class CompiledApp {
         }
         return frames.slice(drop).join('\n');
       },
-      F: () => new Error().stack,
-      G: s => JSON.stringify(s),
-      H: Function.prototype.call.bind(Number.prototype.toString),
-      I: Function.prototype.call.bind(String.prototype.indexOf),
-      J: (s, p, i) => s.lastIndexOf(p, i),
-      K: (exn) => {
+      F: o => String(o),
+      G: () => new Error().stack,
+      H: s => JSON.stringify(s),
+      I: Function.prototype.call.bind(Number.prototype.toString),
+      J: Function.prototype.call.bind(String.prototype.indexOf),
+      K: (s, p, i) => s.lastIndexOf(p, i),
+      L: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      L: o => o === undefined,
-      M: o => String(o),
+      M: o => o === undefined,
       N: x0 => { globalThis.dartKernels = x0 },
       O: (l, r) => l === r,
       P: x0 => x0.random(),
@@ -125,19 +128,19 @@ class CompiledApp {
       },
       S: () => globalThis.Math,
       T: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3,x4) { return wasmFunction(f,arguments.length,x0,x1,x2,x3,x4) }),
-      U: (o, p, v) => o[p] = v,
-      V: Function.prototype.call.bind(DataView.prototype.setInt32),
-      W: Function.prototype.call.bind(DataView.prototype.getInt32),
-      X: Function.prototype.call.bind(DataView.prototype.setUint8),
-      Y: x0 => globalThis.Math.sqrt(x0),
-      Z: x0 => globalThis.Math.fround(x0),
-      a: (o) => new DataView(o.buffer, o.byteOffset, o.byteLength),
-      b: Function.prototype.call.bind(Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength').get),
-      c: o => {
+      U: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      V: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1) { return wasmFunction(f,arguments.length,x0,x1) }),
+      W: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3,x4) { return wasmFunction(f,arguments.length,x0,x1,x2,x3,x4) }),
+      X: (o) => new DataView(o.buffer, o.byteOffset, o.byteLength),
+      Y: Function.prototype.call.bind(Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength').get),
+      Z: Function.prototype.call.bind(DataView.prototype.getInt32),
+      a: o => {
         if (o === null || o === undefined) return 0;
         if (o instanceof Int32Array) return 1;
         return 2;
       },
+      b: Function.prototype.call.bind(DataView.prototype.setInt32),
+      c: Function.prototype.call.bind(DataView.prototype.setUint8),
       d: Function.prototype.call.bind(DataView.prototype.getUint8),
       e: o => {
         if (o === null || o === undefined) return 0;
@@ -145,15 +148,16 @@ class CompiledApp {
         return 2;
       },
       f: o => o,
-      g: (o, m, a) => o[m].apply(o, a),
-      h: x0 => new Array(x0),
-      i: o => [o],
-      j: (o0, o1) => [o0, o1],
-      k: (o0, o1, o2) => [o0, o1, o2],
-      l: (o0, o1, o2, o3) => [o0, o1, o2, o3],
-      m: (x0,x1,x2) => { x0[x1] = x2 },
-      n: (o, p) => o[p],
-      o: () => globalThis,
+      g: (o, p, v) => o[p] = v,
+      h: (o, m, a) => o[m].apply(o, a),
+      i: x0 => new Array(x0),
+      j: o => [o],
+      k: (o0, o1) => [o0, o1],
+      l: (o0, o1, o2) => [o0, o1, o2],
+      m: (o0, o1, o2, o3) => [o0, o1, o2, o3],
+      n: (x0,x1,x2) => { x0[x1] = x2 },
+      o: (o, p) => o[p],
+      p: () => globalThis,
 
     };
 

@@ -223,12 +223,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/fft_kernel_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0.",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x over the Uint32List the input is staged into; for the FFT, caches exact strict-f32 per-stage twiddle tables and relies on Float32List store demotion for final butterfly rounding, on the Float32Lists the input is staged into. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -423,12 +425,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/audio-fir/fir_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/audio-fir/fir.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-fir/fir.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-iteration @JS('Math.fround') interop calls and JS typed-array proxy accesses with reusable native WasmGC Float32Lists copied via tight loops, a 4-slot Float32List rounding scratch, and 4x unrolled inner convolution. Bit-identical to strict-f32 oracle (0x8a9a963f). Measured 47.37x over Dart Track A in Node v25.3.0 (1004.07 ms -> 21.20 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Uses 4x unrolled inner convolution with inlined Float32x4.splat().x f32 rounding and Float32List store demotion. Bit-identical to strict-f32 oracle (0x8a9a963f).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -587,12 +591,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/audio-stft/stft_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/audio-stft/stft.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-stft/stft.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls and JS proxy accesses with reusable native WasmGC Float32Lists, fuses windowing with a cached bit-reversal table into split real/imag buffers, and uses Float32List store demotion for exact f32 butterflies. Bit-identical to strict-f32 oracle (0x419ce79d). Measured 43.68x over Dart Track A in Node v25.3.0 (257.82 ms -> 5.90 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Fuses windowing with a cached bit-reversal table into split real/imag Float32Lists, with inlined Float32x4.splat().x f32 rounding and Float32List store demotion for exact f32 butterflies. Bit-identical to strict-f32 oracle (0x419ce79d).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -769,12 +775,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Scalarizes the 16-tap FIR ring buffer and IR taps into local variables (unrolled 16-tap MAC without cursor wrap), hoists biquad/compressor state into locals, writes directly into the interleaved stereo Float32List, and computes FNV-1a 4 bytes per Uint32 word. Bit-identical to strict-f32 oracle (0xc4a95b57). Measured 2.14x over Dart Track A in Node v25.3.0 (6.26 ms -> 2.92 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Scalarizes the 16-tap FIR ring buffer and IR taps into local variables (unrolled 16-tap MAC without cursor wrap), hoists biquad/compressor state into locals, writes directly into the interleaved stereo Float32List, and computes FNV-1a 4 bytes per Uint32 word. Bit-identical to strict-f32 oracle (0xc4a95b57).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -1190,7 +1198,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Eliminates O(N^2) Uint8List.sublist copies in Poly1305 and all per-block/per-call allocations, scalarizes the 16-word ChaCha20 state and 10 double-rounds into local registers, and uses offset-based Poly1305 accumulation. Bit-identical RFC 8439 AEAD (0x4c255808). Measured 3.15x over Dart Track A in Node v25.3.0 (0.2403 ms -> 0.0763 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Eliminates O(N^2) Uint8List.sublist copies in Poly1305 and all per-block/per-call allocations, scalarizes the 16-word ChaCha20 state and 10 double-rounds into local registers, and uses offset-based Poly1305 accumulation. Bit-identical RFC 8439 AEAD (0x4c255808).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -1368,7 +1376,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> state/block/schedule arrays with reusable native Uint32List/Uint8List buffers (zero per-block allocations), compresses full 64-byte input blocks directly without staging copies, and unrolls the 64-round compression 8x. Bit-identical FIPS-180-4 digest. Measured 1.64x over Dart Track A in Node v25.3.0 (11.72 ms -> 7.16 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> state/block/schedule arrays with reusable native Uint32List/Uint8List buffers (zero per-block allocations), compresses full 64-byte input blocks directly without staging copies, and unrolls the 64-round compression 8x. Bit-identical FIPS-180-4 digest.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -1550,7 +1558,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/database-olap-chart/olap.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/database-olap-chart/olap.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-call boxed List<int> allocations with reusable Uint32List/Int64List buffers, packs (sortKey, rowIndex) into 64-bit Int64List entries during filtering, and runs a ping-pong bottom-up merge sort with single integer compares and zero indirect column gathers. Bit-identical output (0x56304683) and comparison counts. Measured 6.73x over Dart Track A in Node v25.3.0 (6.22 ms -> 0.92 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-call boxed List<int> allocations with reusable Uint32List/Int64List buffers, packs (sortKey, rowIndex) into 64-bit Int64List entries during filtering, and runs a ping-pong bottom-up merge sort with single integer compares and zero indirect column gathers. Bit-identical output (0x56304683) and comparison counts.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -2715,7 +2723,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> arrays with unboxed Int32Lists, eliminates per-entity List allocations in canonicalState, removes % 257 modulo via strided control index tracking, skips empty cells/neighbors before pair tests, and hoists/inlines collision checks with local counters. Bit-identical state, checkpoints, and counters. Measured 7.69x over Dart Track A in Node v25.3.0 (49.77 ms -> 6.47 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> arrays with unboxed Int32Lists, eliminates per-entity List allocations in canonicalState, removes % 257 modulo via strided control index tracking, skips empty cells/neighbors before pair tests, and hoists/inlines collision checks with local counters. Bit-identical state, checkpoints, and counters.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -2892,12 +2900,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') and @JS('Math.sqrt') calls with a native Float32List(1) rounding slot and dart:math sqrt, eliminates all per-ray/per-node allocations (Vec3, Hit, BVH stack, 4 lists per hitBox), flattens scene/BVH tables, precomputes per-ray inverse directions, and tracks counters locally. Bit-identical framebuffer (0x509d4baf) and counters. Measured 10.56x over Dart Track A in Node v25.3.0 (14.22 ms -> 1.35 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Eliminates all per-ray/per-node allocations (Vec3, Hit, BVH stack, 4 lists per hitBox), flattens scene/BVH tables, precomputes per-ray inverse directions, and tracks counters locally. Bit-identical framebuffer (0x509d4baf) and counters.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3079,7 +3089,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange calls with manual copy loops, merges visibility/pick and rasterization into one triangle pass, uses incremental edge stepping in the 96x96 rasterizer, writes packed RGBA Uint32 words directly into output (eliminating 22 MB of per-frame copies), and uses bit-exact shift division for _rotScale. Bit-identical output block (0xa594d4dd). Measured 1.69x over Dart Track A in Node v25.3.0 (20.38 ms -> 12.05 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Merges visibility/pick and rasterization into one triangle pass, uses incremental edge stepping in the 96x96 rasterizer, writes packed RGBA Uint32 words directly into output (eliminating 22 MB of per-frame copies), and uses bit-exact shift division for _rotScale. Bit-identical output block (0xa594d4dd).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3261,7 +3271,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/image-editing/image_kernels.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/image-editing/image_kernels.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Reuses preallocated WasmGC stack/mask/luma/horiz buffers, packs (y, x) coordinates on the flood-fill stack to eliminate % and ~/ per pixel, and runs 2D branchless interior spans for the separable Gaussian blur. Bit-identical outputs (0x6cc3bbf1, 0x39c67cac) and counters. Measured 1.74x (flood_fill) and 2.03x (luma_gaussian_pipeline) over Dart Track A in Node v25.3.0.",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Reuses preallocated WasmGC stack/mask/luma/horiz buffers, packs (y, x) coordinates on the flood-fill stack to eliminate % and ~/ per pixel, and runs 2D branchless interior spans for the separable Gaussian blur. Bit-identical outputs (0x6cc3bbf1, 0x39c67cac) and counters.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3501,7 +3511,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Fuses JS input reading directly into EXIF orientation (removing cross-interop setRange), unrolls 4-channel RGBA loops with branchless interior spans in Lanczos-3 and unsharp mask, replaces .toSigned(8) calls with shifts in QOI encoding, and unrolls FNV-1a 4 bytes per word. Bit-identical QOI hash (0xcf0952d1). Measured 1.20x over Dart Track A in Node v25.3.0 (5.18 ms -> 4.30 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls 4-channel RGBA loops with branchless interior spans in Lanczos-3 and unsharp mask, replaces .toSigned(8) calls with shifts in QOI encoding, and unrolls FNV-1a 4 bytes per word. Bit-identical QOI hash (0xcf0952d1).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -3714,12 +3724,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') and JS proxy accesses with reusable native WasmGC Float32Lists, interchanges loops (bi/o/i -> bi/i/o) with 4x unrolling along contiguous weight rows while keeping strict ascending-i f32 accumulation, and reuses a single ByteData(8) for GELU pow2Exact. Bit-identical to strict-f32 oracle (0x02f12fdb). Measured 19.20x over Dart Track A in Node v25.3.0 (35.47 ms -> 1.85 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Interchanges loops (bi/o/i -> bi/i/o) with 4x unrolling along contiguous weight rows while keeping strict ascending-i f32 accumulation, and reuses a single ByteData(8) for GELU pow2Exact. Bit-identical to strict-f32 oracle (0x02f12fdb).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -4008,7 +4020,9 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
@@ -4024,7 +4038,9 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
@@ -4040,7 +4056,9 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
           "baselineSource": "/benchmarks/multilang-wasm/ml-gemm/gemm.dart",
@@ -4243,7 +4261,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange with manual copy, caches 9-bit FFT bit-reversal table, transposes conv0 and depthwise weights to accumulate all 8 channels in scalar registers (removing 8x redundant modulo and bounds checks), uses bit-shift Q24 requantization, unrolls 8-channel pointwise conv, and computes global average pooling once per hop instead of 12x. Bit-identical counters and FNV-1a digests (0x5d815c70). Measured 4.49x over Dart Track A in Node v25.3.0 (82.32 ms -> 18.32 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Caches 9-bit FFT bit-reversal table, transposes conv0 and depthwise weights to accumulate all 8 channels in scalar registers (removing 8x redundant modulo and bounds checks), uses bit-shift Q24 requantization, unrolls 8-channel pointwise conv, and computes global average pooling once per hop instead of 12x. Bit-identical counters and FNV-1a digests (0x5d815c70).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -4420,12 +4438,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') calls with native Float32List store demotion and a 2-slot rounding scratch, stages small tensors into reusable native typed arrays, hoists 4-channel accumulators in convF32/convI8, unrolls gemmI8, and caches row deltas in softmaxI8. Bit-identical across all 6 kernels (0x82cbdd1f). Measured 5.37x over Dart Track A in Node v25.3.0 (0.2826 ms -> 0.0526 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Hoists 4-channel accumulators in convF32/convI8, unrolls gemmI8, and caches row deltas in softmaxI8, using inlined Float32x4.splat().x f32 rounding and Float32List store demotion. Bit-identical across all 6 kernels (0x82cbdd1f).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -4589,7 +4609,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange with manual copy loops, scalarizes all 8 output channel accumulators into local registers across conv1/conv2a/conv2b, skips zero ReLU activations before 8-wide MACs, hoists biases and kernel bounds, and unrolls 8-channel GAP and dense dot products. Bit-identical logits and digest (0x41786798). Measured 2.01x over Dart Track A in Node v25.3.0 (11.29 ms -> 5.61 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Scalarizes all 8 output channel accumulators into local registers across conv1/conv2a/conv2b, skips zero ReLU activations before 8-wide MACs, hoists biases and kernel bounds, and unrolls 8-channel GAP and dense dot products. Bit-identical logits and digest (0x41786798).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -4784,12 +4804,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/fft_kernel_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0.",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x over the Uint32List the input is staged into; for the FFT, caches exact strict-f32 per-stage twiddle tables and relies on Float32List store demotion for final butterfly rounding, on the Float32Lists the input is staged into. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -4966,12 +4988,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/fft_kernel_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0.",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x over the Uint32List the input is staged into; for the FFT, caches exact strict-f32 per-stage twiddle tables and relies on Float32List store demotion for final butterfly rounding, on the Float32Lists the input is staged into. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -5166,12 +5190,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/fft_kernel_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/fft_kernel.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/fft_kernel.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x directly over the zero-copy Uint32List view; stages FFT arrays into reusable native Float32Lists via manual copy loops, caches exact strict-f32 per-stage twiddle tables, and relies on Float32List store demotion for final butterfly rounding. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b). Measured 1.25x (sum-u32) and 3.76x-6.70x (FFT) over Dart Track A in Node v25.3.0.",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls sum_u32 4x over the Uint32List the input is staged into; for the FFT, caches exact strict-f32 per-stage twiddle tables and relies on Float32List store demotion for final butterfly rounding, on the Float32Lists the input is staged into. Bit-identical to Track A and JS oracles (sum 0x1fb74f20, fft 0x9244318b).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -5579,7 +5605,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Stages Float64Arrays into reusable native WasmGC Float64Lists via manual loops, hoists alpha * a[i,k] and row offsets, keeps Cholesky inner reductions in scalar registers, and unrolls GEMM and Jacobi2D inner loops 4x in exact IEEE-754 f64 order. Bit-identical across all 4 kernels (0x2676e855). Measured 2.28x over Dart Track A in Node v25.3.0 (0.2176 ms -> 0.0952 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Hoists alpha * a[i,k] and row offsets, keeps Cholesky inner reductions in scalar registers, and unrolls GEMM and Jacobi2D inner loops 4x in exact IEEE-754 f64 order. Bit-identical across all 4 kernels (0x2676e855).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -6147,7 +6173,7 @@
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Stages all body arrays into reusable native WasmGC Float64Lists via manual copy loops, precomputes gravity * mass[j] once in exact left-to-right f64 order, and splits j < i and j > i loops to remove the inner self-interaction branch. Bit-identical final state (0xcc38c1bc). Measured 2.12x over Dart Track A in Node v25.3.0 (1.65 ms -> 0.78 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Precomputes gravity * mass[j] once in exact left-to-right f64 order, and splits j < i and j > i loops to remove the inner self-interaction branch. Bit-identical final state (0xcc38c1bc).",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
@@ -6324,12 +6350,14 @@
           "baseline": "dart",
           "baselineLabel": "Dart / WasmGC",
           "equivalence": "bit-identical",
-          "targetFeatures": [],
+          "targetFeatures": [
+            "simd128"
+          ],
           "source": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.dart",
           "githubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.dart",
           "baselineSource": "/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
           "baselineGithubUrl": "https://github.com/PaulKinlan/wasm-vs-js/blob/main/benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
-          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Promotes all 28 typed arrays to non-nullable top-level finals, eliminates the per-call 8-element axes List allocation in _sat(), precomputes exact f32 Taylor constants and fuses cos/sin + AABB minX/maxX in _updateBasis(), streams precomputed minX/maxX in _buildPairs(), and removes redundant f32 round-trips on sign flips and direct Float32List stores. Bit-identical checkpoints and counters. Measured 7.02x over Dart Track A in Node v25.3.0 (2411.76 ms -> 343.67 ms).",
+          "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Promotes all 28 typed arrays to non-nullable top-level finals, eliminates the per-call 8-element axes List allocation in _sat(), precomputes exact f32 Taylor constants and fuses cos/sin + AABB minX/maxX in _updateBasis(), streams precomputed minX/maxX in _buildPairs(), and removes redundant f32 round-trips on sign flips and direct Float32List stores. Bit-identical checkpoints and counters.",
           "maxUlpDeviation": null,
           "maxRelativeDeviation": null,
           "declaredTolerance": null
