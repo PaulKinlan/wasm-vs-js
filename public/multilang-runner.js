@@ -5640,7 +5640,11 @@ export const KERNEL_ADAPTERS = {
             e.y = ny;
           }
         }
-        return entities.reduce((acc, e) => acc + e.x + e.y * 64, 0);
+        const sum = entities.reduce((acc, e) => acc + e.x + e.y * 64, 0);
+        if (sum !== 33583) {
+          throw new Error(`grid_trace JS finalPosSum drifted from the frozen oracle`);
+        }
+        return sum;
       };
       const callables = { js: { grid_trace: jsCallable } };
       for (
@@ -5657,6 +5661,7 @@ export const KERNEL_ADAPTERS = {
             if (sum !== 33583) {
               throw new Error(`grid_trace ${key} finalPosSum drifted from the frozen oracle`);
             }
+            return sum;
           },
         };
       }
@@ -5719,6 +5724,7 @@ export const KERNEL_ADAPTERS = {
             if (sum !== 33583) {
               throw new Error(`grid_trace ${key} finalPosSum drifted from the frozen oracle`);
             }
+            return sum;
           },
         };
       }
@@ -5858,7 +5864,11 @@ export const KERNEL_ADAPTERS = {
             }
           }
         }
-        return items.reduce((acc, it) => acc + it.key, 0);
+        const sum = items.reduce((acc, it) => acc + it.key, 0);
+        if (sum !== 520890) {
+          throw new Error(`keyed_list_trace JS finalKeySum drifted from the frozen oracle`);
+        }
+        return sum;
       };
       const callables = { js: { keyed_list_trace: jsCallable } };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
@@ -5900,6 +5910,7 @@ export const KERNEL_ADAPTERS = {
                 `keyed_list_trace ${key} finalKeySum drifted from the frozen oracle`,
               );
             }
+            return sum;
           },
         };
       }
@@ -5918,6 +5929,7 @@ export const KERNEL_ADAPTERS = {
             if (sum !== 520890) {
               throw new Error(`keyed_list_trace ${key} finalKeySum drifted from the frozen oracle`);
             }
+            return sum;
           },
         };
       }
@@ -5981,6 +5993,9 @@ export const KERNEL_ADAPTERS = {
         }
         let idSum = 0;
         for (const [, n] of nodesMap) idSum += n.id;
+        if (idSum !== 272047) {
+          throw new Error(`nested_tree_trace JS finalNodeIdSum drifted from the frozen oracle`);
+        }
         return idSum;
       };
       const callables = { js: { nested_tree_trace: jsCallable } };
@@ -6023,6 +6038,7 @@ export const KERNEL_ADAPTERS = {
                 `nested_tree_trace ${key} finalNodeIdSum drifted from the frozen oracle`,
               );
             }
+            return sum;
           },
         };
       }
@@ -6041,6 +6057,7 @@ export const KERNEL_ADAPTERS = {
             if (sum !== 272047) {
               throw new Error(`nested_tree_trace ${key} finalNodeIdSum drifted from the frozen oracle`);
             }
+            return sum;
           },
         };
       }
@@ -6068,6 +6085,7 @@ export const KERNEL_ADAPTERS = {
         ) {
           throw new Error(`table_sort_trace JS counters drifted from the frozen oracle`);
         }
+        return r.pageScoreSum;
       };
       const callables = { js: { table_sort_trace: jsCallable } };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
@@ -6107,6 +6125,7 @@ export const KERNEL_ADAPTERS = {
                 `table_sort_trace ${key} pageScoreSum drifted from the frozen oracle`,
               );
             }
+            return sum;
           },
         };
       }
@@ -6126,6 +6145,7 @@ export const KERNEL_ADAPTERS = {
             if (sum !== 24888) {
               throw new Error(`table_sort_trace ${key} pageScoreSum drifted from the frozen oracle`);
             }
+            return sum;
           },
         };
       }
@@ -6152,6 +6172,7 @@ export const KERNEL_ADAPTERS = {
         ) {
           throw new Error(`form_validate_trace JS counters drifted from the frozen oracle`);
         }
+        return r.totalErrors;
       };
       const callables = { js: { form_validate_trace: jsCallable } };
       if (mods.manifest.engines.some((e) => e.key === "js-opt")) {
@@ -6189,6 +6210,7 @@ export const KERNEL_ADAPTERS = {
                 `form_validate_trace ${key} totalErrors drifted from the frozen oracle`,
               );
             }
+            return total;
           },
         };
       }
@@ -6204,6 +6226,7 @@ export const KERNEL_ADAPTERS = {
             if (total !== 449) {
               throw new Error(`form_validate_trace ${key} totalErrors drifted from the frozen oracle`);
             }
+            return total;
           },
         };
       }
@@ -6392,6 +6415,7 @@ export const KERNEL_ADAPTERS = {
                 `vdom_diff_trace ${key} return value drifted from the frozen oracle`,
               );
             }
+            return mem[base + 5];
           },
         };
       }
@@ -6418,6 +6442,7 @@ export const KERNEL_ADAPTERS = {
             if (ret !== patchesExpected) {
               throw new Error(`vdom_diff_trace ${key} return value drifted from the frozen oracle`);
             }
+            return results[5] >>> 0;
           },
         };
       }
@@ -10796,12 +10821,6 @@ const COMPILER_SOURCE_FALLBACKS = {
 
 const VERIFIED_INLINE_ORACLE_DIGESTS = {
   "ml.keyword-spotting.v1": "0x5d815c70",
-  "dom.grid-movement.v1": "sum=33583",
-  "dom.keyed-list-mutation.v1": "sum=520890",
-  "dom.nested-tree-mutation.v1": "sum=272047",
-  "dom.table-sort-filter-pagination.v1": "sum=24888",
-  "dom.dependent-form-validation.v1": "valid=1/err=449",
-  "dom.vdom-diff-patch.v1": "oracle-verified",
   "text.gc-document-edit.v1": "0x6acfb345",
   "game.canvas-arcade.v1": "0x585a29e5",
   "game.canvas-entity-pathfinding.v1": "0xfe0377bf",
