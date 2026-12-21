@@ -826,6 +826,9 @@ function warmMedians(measured: KernelMeasurement): Record<string, number> {
   );
 }
 
+// memoryPageCount of a linear-memory row: the pages its instance has once the
+// runner has timed it, that is, what the module declares plus what the
+// workload's adapter grew it by for the input.
 function memoryPagesAfterRun(measured: KernelMeasurement, key: string): number {
   const pages = measured.engines[key].memoryPages;
   if (pages === null) throw new Error(`${measured.manifest} ${key} exports no memory`);
@@ -833,14 +836,16 @@ function memoryPagesAfterRun(measured: KernelMeasurement, key: string): number {
 }
 
 // sum-u32: modulo-2^32 sum over 1,000,000 u32 values.
-const sumVariants = warmMedians(
-  await measureWarm("sum-u32", "sum", { ...sumBytes, dart: dartWasmBytes }),
-);
+const sumMeasured = await measureWarm("sum-u32", "sum", { ...sumBytes, dart: dartWasmBytes });
+const sumVariants = warmMedians(sumMeasured);
 
 // fft-kernel: radix-2 butterfly over 512 complex f32 values.
-const fftVariants = warmMedians(
-  await measureWarm("fft-kernel", "fft", { js: null, ...fftBytes, dart: dartWasmBytes }),
-);
+const fftMeasured = await measureWarm("fft-kernel", "fft", {
+  js: null,
+  ...fftBytes,
+  dart: dartWasmBytes,
+});
+const fftVariants = warmMedians(fftMeasured);
 
 // text-diff-patch: Myers diff, 512-line base with 30 interleaved edits.
 const myersBytes = {
@@ -849,9 +854,11 @@ const myersBytes = {
   rs: await Deno.readFile(`${artifactsDir}/myers_diff_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/myers_diff_dart.wasm`),
 };
-const myersVariants = warmMedians(
-  await measureWarm("text-diff-patch", "myers_diff", { js: null, ...myersBytes }),
-);
+const myersMeasured = await measureWarm("text-diff-patch", "myers_diff", {
+  js: null,
+  ...myersBytes,
+});
+const myersVariants = warmMedians(myersMeasured);
 
 // text-regex-log-scan: 20 fixed patterns over the log corpus.
 const scanBytes = {
@@ -877,9 +884,11 @@ const polybenchBytes = {
   rs: await Deno.readFile(`${artifactsDir}/polybench_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/polybench_dart.wasm`),
 };
-const polybenchVariants = warmMedians(
-  await measureWarm("numeric-polybench-panel", "polybench", { js: null, ...polybenchBytes }),
-);
+const polybenchMeasured = await measureWarm("numeric-polybench-panel", "polybench", {
+  js: null,
+  ...polybenchBytes,
+});
+const polybenchVariants = warmMedians(polybenchMeasured);
 
 // audio-fir: direct-form FIR convolution.
 const firBytes = {
@@ -889,9 +898,8 @@ const firBytes = {
   asc: await Deno.readFile(`${artifactsDir}/fir_asc.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/fir_dart.wasm`),
 };
-const firVariants = warmMedians(
-  await measureWarm("audio-fir", "fir", { js: null, ...firBytes }),
-);
+const firMeasured = await measureWarm("audio-fir", "fir", { js: null, ...firBytes });
+const firVariants = warmMedians(firMeasured);
 
 // audio-stft: short-time Fourier transform.
 const stftBytes = {
@@ -900,9 +908,8 @@ const stftBytes = {
   rs: await Deno.readFile(`${artifactsDir}/stft_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/stft_dart.wasm`),
 };
-const stftVariants = warmMedians(
-  await measureWarm("audio-stft", "stft", { js: null, ...stftBytes }),
-);
+const stftMeasured = await measureWarm("audio-stft", "stft", { js: null, ...stftBytes });
+const stftVariants = warmMedians(stftMeasured);
 
 // ml-dense-mlp: strict-f32 MLP forward pass.
 const mlpBytes = {
@@ -911,9 +918,8 @@ const mlpBytes = {
   rs: await Deno.readFile(`${artifactsDir}/mlp_forward_rs.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/mlp_forward_dart.wasm`),
 };
-const mlpVariants = warmMedians(
-  await measureWarm("ml-dense-mlp", "mlp_forward", { js: null, ...mlpBytes }),
-);
+const mlpMeasured = await measureWarm("ml-dense-mlp", "mlp_forward", { js: null, ...mlpBytes });
+const mlpVariants = warmMedians(mlpMeasured);
 
 // ml-gemm: strict-f32 matrix product.
 const gemmBytes = {
@@ -923,9 +929,8 @@ const gemmBytes = {
   asc: await Deno.readFile(`${artifactsDir}/gemm_asc.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/gemm_dart.wasm`),
 };
-const gemmVariants = warmMedians(
-  await measureWarm("ml-gemm", "gemm", { js: null, ...gemmBytes }),
-);
+const gemmMeasured = await measureWarm("ml-gemm", "gemm", { js: null, ...gemmBytes });
+const gemmVariants = warmMedians(gemmMeasured);
 
 // crypto-file-integrity: SHA-256 over the seeded fixture.
 const shaBytes = {
@@ -935,9 +940,8 @@ const shaBytes = {
   asc: await Deno.readFile(`${artifactsDir}/sha256_asc.wasm`),
   dart: await Deno.readFile(`${artifactsDir}/sha256_dart.wasm`),
 };
-const shaVariants = warmMedians(
-  await measureWarm("crypto-file-integrity", "sha256", { js: null, ...shaBytes }),
-);
+const shaMeasured = await measureWarm("crypto-file-integrity", "sha256", { js: null, ...shaBytes });
+const shaVariants = warmMedians(shaMeasured);
 
 const WARM_NOTE = `warmExecutionMs is the median time of one warm call over ${REPORT_SAMPLES} ` +
   "samples, measured by the page runner after its warm-up; a call too short to time alone " +
@@ -1004,7 +1008,7 @@ const report = {
           binarySizeBytes: watSumBytes.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(watSumBytes),
           warmExecutionMs: sumVariants.wat,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(sumMeasured, "wat"),
           importsCount: 0,
           exportsCount: 2,
           notes: "Direct opcode stream; zero runtime glue or memory manager.",
@@ -1015,7 +1019,7 @@ const report = {
           binarySizeBytes: sumBytes.asc.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(sumBytes.asc),
           warmExecutionMs: sumVariants.asc,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(sumMeasured, "asc"),
           importsCount: 0,
           exportsCount: 2,
           notes: "TypeScript-like syntax compiled to linear-memory Wasm.",
@@ -1026,7 +1030,7 @@ const report = {
           binarySizeBytes: sumBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(sumBytes.c),
           warmExecutionMs: sumVariants.c,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(sumMeasured, "c"),
           importsCount: 0,
           exportsCount: 14,
           notes: "Standalone Clang compilation; exposes low-level memory export symbols.",
@@ -1037,7 +1041,7 @@ const report = {
           binarySizeBytes: sumBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(sumBytes.cpp),
           warmExecutionMs: sumVariants.cpp,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(sumMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 14,
           notes: "Standalone Clang++ compilation with extern 'C' export wrappers.",
@@ -1048,7 +1052,7 @@ const report = {
           binarySizeBytes: sumBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(sumBytes.rs),
           warmExecutionMs: sumVariants.rs,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(sumMeasured, "rs"),
           importsCount: 0,
           exportsCount: 2,
           notes: "no_std cdylib; identical u32 reduction semantics to C.",
@@ -1091,7 +1095,7 @@ const report = {
           binarySizeBytes: fftBytes.asc.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(fftBytes.asc),
           warmExecutionMs: fftVariants.asc,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(fftMeasured, "asc"),
           importsCount: 0,
           exportsCount: 2,
           notes: "Four-term f32 Taylor sine, as in the C kernel.",
@@ -1102,7 +1106,7 @@ const report = {
           binarySizeBytes: fftBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(fftBytes.c),
           warmExecutionMs: fftVariants.c,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(fftMeasured, "c"),
           importsCount: 0,
           exportsCount: 14,
           notes: "f32 polynomial sin/cos (wasm32 has no hardware trig).",
@@ -1113,7 +1117,7 @@ const report = {
           binarySizeBytes: fftBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(fftBytes.cpp),
           warmExecutionMs: fftVariants.cpp,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(fftMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 14,
           notes: "f32 polynomial sin/cos via extern 'C' wrappers.",
@@ -1124,7 +1128,7 @@ const report = {
           binarySizeBytes: fftBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(fftBytes.rs),
           warmExecutionMs: fftVariants.rs,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(fftMeasured, "rs"),
           importsCount: 0,
           exportsCount: 2,
           notes: "no_std cdylib; mirrors the C f32 polynomial butterfly exactly.",
@@ -1168,7 +1172,7 @@ const report = {
           binarySizeBytes: myersBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(myersBytes.c),
           warmExecutionMs: myersVariants.c,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(myersMeasured, "c"),
           importsCount: 0,
           exportsCount: 2,
           notes: "Linear memory; scratch v/trace buffer passed by the caller.",
@@ -1179,7 +1183,7 @@ const report = {
           binarySizeBytes: myersBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(myersBytes.cpp),
           warmExecutionMs: myersVariants.cpp,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(myersMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 2,
           notes: 'Identical body to C in an extern "C" translation unit.',
@@ -1190,7 +1194,7 @@ const report = {
           binarySizeBytes: myersBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(myersBytes.rs),
           warmExecutionMs: myersVariants.rs,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(myersMeasured, "rs"),
           importsCount: 0,
           exportsCount: 2,
           notes: "no_std; unsafe slice views over the caller scratch buffer.",
@@ -1323,7 +1327,7 @@ const report = {
           binarySizeBytes: mlpBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(mlpBytes.c),
           warmExecutionMs: mlpVariants.c,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(mlpMeasured, "c"),
           importsCount: 0,
           exportsCount: 2,
           notes: "Hardware f32 linear layers; IEEE f64 frozen GELU — bit-identical.",
@@ -1334,7 +1338,7 @@ const report = {
           binarySizeBytes: mlpBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(mlpBytes.cpp),
           warmExecutionMs: mlpVariants.cpp,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(mlpMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 2,
           notes: 'Identical body to C in an extern "C" translation unit.',
@@ -1345,7 +1349,7 @@ const report = {
           binarySizeBytes: mlpBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(mlpBytes.rs),
           warmExecutionMs: mlpVariants.rs,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(mlpMeasured, "rs"),
           importsCount: 0,
           exportsCount: 2,
           notes: "no_std; raw-pointer linear layers + IEEE f64 frozen GELU.",
@@ -1389,7 +1393,7 @@ const report = {
           binarySizeBytes: gemmBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(gemmBytes.c),
           warmExecutionMs: gemmVariants.c,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(gemmMeasured, "c"),
           importsCount: 0,
           exportsCount: 13,
           notes: "Hardware f32 mul/add — bit-identical to the fround oracle.",
@@ -1400,7 +1404,7 @@ const report = {
           binarySizeBytes: gemmBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(gemmBytes.cpp),
           warmExecutionMs: gemmVariants.cpp,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(gemmMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 13,
           notes: "Hardware f32 mul/add — bit-identical to the fround oracle.",
@@ -1411,7 +1415,7 @@ const report = {
           binarySizeBytes: gemmBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(gemmBytes.rs),
           warmExecutionMs: gemmVariants.rs,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(gemmMeasured, "rs"),
           importsCount: 0,
           exportsCount: 2,
           notes: "f32 arithmetic — bit-identical to the fround oracle.",
@@ -1422,7 +1426,7 @@ const report = {
           binarySizeBytes: gemmBytes.asc.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(gemmBytes.asc),
           warmExecutionMs: gemmVariants.asc,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(gemmMeasured, "asc"),
           importsCount: countImports(gemmBytes.asc),
           exportsCount: 2,
           notes: "f32 arithmetic — bit-identical to the fround oracle.",
@@ -1466,7 +1470,7 @@ const report = {
           binarySizeBytes: shaBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(shaBytes.c),
           warmExecutionMs: shaVariants.c,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(shaMeasured, "c"),
           importsCount: 0,
           exportsCount: 17,
           notes: "Mirrors the frozen wasm-linear-controlled target byte-for-byte.",
@@ -1477,7 +1481,7 @@ const report = {
           binarySizeBytes: shaBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(shaBytes.cpp),
           warmExecutionMs: shaVariants.cpp,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(shaMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 17,
           notes: 'Identical body to C in an extern "C" translation unit.',
@@ -1488,7 +1492,7 @@ const report = {
           binarySizeBytes: shaBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(shaBytes.rs),
           warmExecutionMs: shaVariants.rs,
-          memoryPageCount: 17,
+          memoryPageCount: memoryPagesAfterRun(shaMeasured, "rs"),
           importsCount: 0,
           exportsCount: 4,
           notes: "no_std cdylib; wrapping u32 arithmetic, explicit u64 bit length.",
@@ -1499,7 +1503,7 @@ const report = {
           binarySizeBytes: shaBytes.asc.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(shaBytes.asc),
           warmExecutionMs: shaVariants.asc,
-          memoryPageCount: 32,
+          memoryPageCount: memoryPagesAfterRun(shaMeasured, "asc"),
           importsCount: countImports(shaBytes.asc),
           exportsCount: 4,
           notes: "u32 wrapping arithmetic over raw linear memory.",
@@ -1540,7 +1544,7 @@ const report = {
           binarySizeBytes: polybenchBytes.wat.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(polybenchBytes.wat),
           warmExecutionMs: polybenchVariants.wat,
-          memoryPageCount: 64,
+          memoryPageCount: memoryPagesAfterRun(polybenchMeasured, "wat"),
           importsCount: 0,
           exportsCount: 5,
           notes: "Hand-written WebAssembly text.",
@@ -1551,7 +1555,7 @@ const report = {
           binarySizeBytes: polybenchBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(polybenchBytes.c),
           warmExecutionMs: polybenchVariants.c,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(polybenchMeasured, "c"),
           importsCount: 0,
           exportsCount: 5,
           notes: "Hardware f64 arithmetic.",
@@ -1562,7 +1566,7 @@ const report = {
           binarySizeBytes: polybenchBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(polybenchBytes.cpp),
           warmExecutionMs: polybenchVariants.cpp,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(polybenchMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 5,
           notes: "Hardware f64 arithmetic.",
@@ -1573,7 +1577,7 @@ const report = {
           binarySizeBytes: polybenchBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(polybenchBytes.rs),
           warmExecutionMs: polybenchVariants.rs,
-          memoryPageCount: 1,
+          memoryPageCount: memoryPagesAfterRun(polybenchMeasured, "rs"),
           importsCount: 0,
           exportsCount: 5,
           notes: "no_std cdylib.",
@@ -1614,7 +1618,7 @@ const report = {
           binarySizeBytes: firBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(firBytes.c),
           warmExecutionMs: firVariants.c,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(firMeasured, "c"),
           importsCount: 0,
           exportsCount: 2,
           notes: "Direct f32 convolution in linear memory.",
@@ -1625,7 +1629,7 @@ const report = {
           binarySizeBytes: firBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(firBytes.cpp),
           warmExecutionMs: firVariants.cpp,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(firMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 2,
           notes: "Direct f32 convolution in linear memory.",
@@ -1636,7 +1640,7 @@ const report = {
           binarySizeBytes: firBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(firBytes.rs),
           warmExecutionMs: firVariants.rs,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(firMeasured, "rs"),
           importsCount: 0,
           exportsCount: 2,
           notes: "no_std cdylib direct convolution.",
@@ -1647,7 +1651,7 @@ const report = {
           binarySizeBytes: firBytes.asc.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(firBytes.asc),
           warmExecutionMs: firVariants.asc,
-          memoryPageCount: 256,
+          memoryPageCount: memoryPagesAfterRun(firMeasured, "asc"),
           importsCount: countImports(firBytes.asc),
           exportsCount: 2,
           notes: "Direct f32 convolution in linear memory.",
@@ -1688,7 +1692,7 @@ const report = {
           binarySizeBytes: stftBytes.c.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(stftBytes.c),
           warmExecutionMs: stftVariants.c,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(stftMeasured, "c"),
           importsCount: 0,
           exportsCount: 2,
           notes: "Windowed Radix-2 FFT in linear memory.",
@@ -1699,7 +1703,7 @@ const report = {
           binarySizeBytes: stftBytes.cpp.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(stftBytes.cpp),
           warmExecutionMs: stftVariants.cpp,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(stftMeasured, "cpp"),
           importsCount: 0,
           exportsCount: 2,
           notes: "Windowed Radix-2 FFT in linear memory.",
@@ -1710,7 +1714,7 @@ const report = {
           binarySizeBytes: stftBytes.rs.byteLength,
           coldInstantiateMs: benchmarkColdInstantiate(stftBytes.rs),
           warmExecutionMs: stftVariants.rs,
-          memoryPageCount: 16,
+          memoryPageCount: memoryPagesAfterRun(stftMeasured, "rs"),
           importsCount: 0,
           exportsCount: 2,
           notes: "no_std cdylib windowed Radix-2 FFT.",
