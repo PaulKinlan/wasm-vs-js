@@ -26,8 +26,12 @@ func asUint8Array(v js.Value) js.Value {
 }
 
 type arcadeKernel struct {
-	fixture [arcadeFixtureBytes]byte
+	fixture    [arcadeFixtureBytes]byte
+	fixtureLen int
+	results    [8]uint32
 }
+
+var globalKernel = &arcadeKernel{}
 
 func (k *arcadeKernel) read32(at int) uint32 {
 	b := k.fixture[at : at+4]
@@ -38,15 +42,19 @@ func arcadeMix(h, v uint32) uint32 {
 	return (h ^ v) * 16777619
 }
 
-func (k *arcadeKernel) arcadeTrace(this js.Value, args []js.Value) any {
+func (k *arcadeKernel) stageArcadeTrace(this js.Value, args []js.Value) any {
 	fixtureJs := args[0]
-	resultsJs := args[1]
-	fixtureLen := args[2].Int()
+	k.fixtureLen = args[2].Int()
+	if k.fixtureLen == arcadeFixtureBytes {
+		js.CopyBytesToGo(k.fixture[:], fixtureJs)
+	}
+	return nil
+}
 
-	if fixtureLen != arcadeFixtureBytes {
+func (k *arcadeKernel) runArcadeTrace() int32 {
+	if k.fixtureLen != arcadeFixtureBytes {
 		return 1
 	}
-	js.CopyBytesToGo(k.fixture[:], fixtureJs)
 	if k.read32(0) != arcadeFrames {
 		return 2
 	}
@@ -120,18 +128,35 @@ func (k *arcadeKernel) arcadeTrace(this js.Value, args []js.Value) any {
 	}
 
 	semantic := arcadeMix(arcadeMix(state, draw), audio)
-	var results [8]uint32
-	results[0] = semantic
-	results[1] = state
-	results[2] = draw
-	results[3] = audio
-	results[4] = entityUpdates
-	results[5] = collisionTests
-	results[6] = drawCommands
-	results[7] = audioEvents
+	k.results[0] = semantic
+	k.results[1] = state
+	k.results[2] = draw
+	k.results[3] = audio
+	k.results[4] = entityUpdates
+	k.results[5] = collisionTests
+	k.results[6] = drawCommands
+	k.results[7] = audioEvents
+	return 0
+}
 
-	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&results[0])), len(results)*4)
-	js.CopyBytesToJS(asUint8Array(resultsJs), resBytes)
+//go:wasmexport arcade_trace_staged
+func arcadeTraceStaged() int32 {
+	return globalKernel.runArcadeTrace()
+}
+
+//go:wasmexport arcade_trace_out
+func arcadeTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func (k *arcadeKernel) arcadeTrace(this js.Value, args []js.Value) any {
+	k.stageArcadeTrace(this, args)
+	status := k.runArcadeTrace()
+	if status != 0 {
+		return int(status)
+	}
+	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&k.results[0])), len(k.results)*4)
+	js.CopyBytesToJS(asUint8Array(args[1]), resBytes)
 	return 0
 }
 
@@ -140,16 +165,23 @@ func main() {
 	done := make(chan struct{})
 	disposed := false
 
-	kernel := &arcadeKernel{}
-	obj := js.Global().Get("Object").New()
-	obj.Set("arcade_trace", js.FuncOf(kernel.arcadeTrace))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(globalKernel.stageArcadeTrace)
+	legacyFn := js.FuncOf(globalKernel.arcadeTrace)
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_arcade_trace", stageFn)
+	obj.Set("arcade_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

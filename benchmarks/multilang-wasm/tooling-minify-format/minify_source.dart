@@ -43,6 +43,9 @@ bool _isCssPunct(int b) =>
 @JSExport()
 class MinifySourceKernels {
   final Uint8List _out = Uint8List(_maxOutput);
+  final Uint32List _results = Uint32List(5);
+  Uint8List _inBuf = Uint8List(0);
+  int _inputLen = 0;
 
   int _outPos = 0;
   int _commentsStripped = 0;
@@ -372,14 +375,22 @@ class MinifySourceKernels {
     }
   }
 
-  @JSExport('minify_source')
-  int minifySource(
+  @JSExport('stage_minify_source')
+  void stageMinifySource(
     JSUint8Array inputJs,
     JSUint32Array resultsJs,
     int inputLen,
   ) {
-    final inputBuf = inputJs.toDart;
-    final results = resultsJs.toDart;
+    final src = inputJs.toDart;
+    final n = src.length;
+    _inBuf = Uint8List(n)..setRange(0, n, src);
+    _inputLen = inputLen;
+  }
+
+  @JSExport('minify_source_staged')
+  int minifySourceStaged() {
+    final inputBuf = _inBuf;
+    final inputLen = _inputLen;
 
     _outPos = 0;
     _commentsStripped = 0;
@@ -387,7 +398,7 @@ class MinifySourceKernels {
 
     if (inputLen < 4 || inputLen > _maxInput) {
       for (var k = 0; k < 5; k++) {
-        results[k] = 0;
+        _results[k] = 0;
       }
       return 0;
     }
@@ -395,7 +406,7 @@ class MinifySourceKernels {
     final numFiles = _readLe32(inputBuf, 0);
     if (numFiles > (inputLen - 4) ~/ 12) {
       for (var k = 0; k < 5; k++) {
-        results[k] = 0;
+        _results[k] = 0;
       }
       return 0;
     }
@@ -422,12 +433,27 @@ class MinifySourceKernels {
       hash = ((hash ^ _out[i]) * 0x01000193) & _u32;
     }
 
-    results[0] = inputLen;
-    results[1] = _outPos;
-    results[2] = _commentsStripped;
-    results[3] = _tokenCount;
-    results[4] = hash;
+    _results[0] = inputLen;
+    _results[1] = _outPos;
+    _results[2] = _commentsStripped;
+    _results[3] = _tokenCount;
+    _results[4] = hash;
     return _outPos;
+  }
+
+  @JSExport('minify_source_out')
+  int minifySourceOut(int i) => _results[i];
+
+  @JSExport('minify_source')
+  int minifySource(
+    JSUint8Array inputJs,
+    JSUint32Array resultsJs,
+    int inputLen,
+  ) {
+    stageMinifySource(inputJs, resultsJs, inputLen);
+    final outPos = minifySourceStaged();
+    resultsJs.toDart.setRange(0, 5, _results);
+    return outPos;
   }
 }
 

@@ -221,7 +221,9 @@ func (k *tableSortKernels) stableMergeSort(n, col, asc int) {
 	}
 }
 
-func (k *tableSortKernels) tableSortTrace(_ js.Value, args []js.Value) any {
+var globalKernel = &tableSortKernels{}
+
+func (k *tableSortKernels) runTableSortTrace() uint32 {
 	for i := int32(0); i < tableRows; i++ {
 		k.scores[i] = (i * 37) % 1000
 		k.filt[i] = i
@@ -292,21 +294,47 @@ func (k *tableSortKernels) tableSortTrace(_ js.Value, args []js.Value) any {
 	k.results[2] = totalFilters
 	k.results[3] = uint32(sliceLen)
 	k.results[4] = pageScoreSum
+	return pageScoreSum
+}
+
+//go:wasmexport table_sort_trace_staged
+func tableSortTraceStaged() uint32 {
+	return globalKernel.runTableSortTrace()
+}
+
+//go:wasmexport table_sort_trace_out
+func tableSortTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func stageTableSortTrace(_ js.Value, _ []js.Value) any {
+	return nil
+}
+
+func (k *tableSortKernels) tableSortTrace(_ js.Value, args []js.Value) any {
+	pageScoreSum := k.runTableSortTrace()
 	copyU32ToJS(args[0], k.results[:])
 	return pageScoreSum
 }
 
 func main() {
-	k := &tableSortKernels{}
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("table_sort_trace", js.FuncOf(k.tableSortTrace))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageFn := js.FuncOf(stageTableSortTrace)
+	legacyFn := js.FuncOf(globalKernel.tableSortTrace)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		closeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_table_sort_trace", stageFn)
+	obj.Set("table_sort_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

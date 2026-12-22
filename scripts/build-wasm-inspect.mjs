@@ -5,8 +5,10 @@
 // the WebAssembly binary section & opcode level, proving:
 //   - Linear Memory (No GC): WAT, C, C++, Rust, AssemblyScript --runtime stub
 //   - Linear Memory + Bundled GC: Go (GOOS=js GOARCH=wasm) & AssemblyScript --runtime incremental
-//   - Pure WasmGC (Host GC, 0 linear memory): Dart (dart2wasm)
-//   - WasmGC + Interop Linear Memory: Kotlin/WasmGC
+//   - Pure WasmGC (Host GC, 0 linear memory): Dart (dart2wasm) modules that
+//     declare no memory
+//   - WasmGC + Interop Linear Memory: Kotlin/WasmGC, and Dart modules that
+//     declare a one-page memory for typed-array interop
 //
 // Writes public/data/wasm-binary-audit.v1.json consumed by /coverage/.
 //

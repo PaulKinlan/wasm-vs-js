@@ -31,6 +31,8 @@ class PathfindingKernels {
   final Uint16List _entityY = Uint16List(_entities);
   final Int8List _entityVx = Int8List(_entities);
   final Int8List _entityVy = Int8List(_entities);
+  final Uint32List _results = Uint32List(12);
+  int _fixtureLen = 0;
 
   int _heapLength = 0;
   int _frontierOperations = 0;
@@ -96,14 +98,21 @@ class PathfindingKernels {
     return firstNode;
   }
 
-  @JSExport('pathfinding_trace')
-  int pathfinding_trace(
+  @JSExport('stage_pathfinding_trace')
+  void stagePathfindingTrace(
     JSUint8Array fixtureJs,
     JSUint32Array resultsJs,
     int fixtureLen,
   ) {
-    if (fixtureLen != _fixtureBytes) return 1;
-    _fixture.setRange(0, _fixtureBytes, fixtureJs.toDart);
+    _fixtureLen = fixtureLen;
+    if (fixtureLen == _fixtureBytes) {
+      _fixture.setRange(0, _fixtureBytes, fixtureJs.toDart);
+    }
+  }
+
+  @JSExport('pathfinding_trace_staged')
+  int pathfindingTraceStaged() {
+    if (_fixtureLen != _fixtureBytes) return 1;
     if (_read32(0) != 256 || _read32(8) != 4096) return 2;
 
     _astarSeen.fillRange(0, _gridCells, 0);
@@ -245,20 +254,36 @@ class PathfindingKernels {
     semantic = _mix(semantic, draw);
     semantic = _mix(semantic, audio);
 
-    final results = resultsJs.toDart;
-    results[0] = semantic;
-    results[1] = pathDigest;
-    results[2] = tieDigest;
-    results[3] = ecs;
-    results[4] = animation;
-    results[5] = draw;
-    results[6] = audio;
-    results[7] = systemUpdates;
-    results[8] = expanded;
-    results[9] = _frontierOperations;
-    results[10] = drawCommands;
-    results[11] = audioEvents;
+    _results[0] = semantic;
+    _results[1] = pathDigest;
+    _results[2] = tieDigest;
+    _results[3] = ecs;
+    _results[4] = animation;
+    _results[5] = draw;
+    _results[6] = audio;
+    _results[7] = systemUpdates;
+    _results[8] = expanded;
+    _results[9] = _frontierOperations;
+    _results[10] = drawCommands;
+    _results[11] = audioEvents;
     return 0;
+  }
+
+  @JSExport('pathfinding_trace_out')
+  int pathfindingTraceOut(int i) => _results[i];
+
+  @JSExport('pathfinding_trace')
+  int pathfinding_trace(
+    JSUint8Array fixtureJs,
+    JSUint32Array resultsJs,
+    int fixtureLen,
+  ) {
+    stagePathfindingTrace(fixtureJs, resultsJs, fixtureLen);
+    final status = pathfindingTraceStaged();
+    if (status == 0) {
+      resultsJs.toDart.setRange(0, 12, _results);
+    }
+    return status;
   }
 }
 

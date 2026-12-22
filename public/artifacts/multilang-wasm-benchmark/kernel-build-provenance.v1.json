@@ -5,7 +5,8 @@
   "toolchain": {
     "clang": "clang version 22.1.8",
     "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
-    "dart": "Dart SDK version: 3.12.2",
+    "dart": "Dart SDK version: 3.15.0-253.0.dev",
+    "go": "go version go1.27.4",
     "source": "toolchain-pin.json"
   },
   "toolchains": {
@@ -130,10 +131,55 @@
         "dart.path": "/Users/paulkinlan/.local/toolchains/dart-sdk/bin/dart",
         "wasm-ld.path": "/opt/homebrew/bin/wasm-ld"
       }
+    },
+    "tc-c7361fd51e4c": {
+      "id": "tc-c7361fd51e4c",
+      "os": "linux",
+      "arch": "x86_64",
+      "tools": {
+        "clang": {
+          "version": "unavailable",
+          "unavailableReason": "clang is not on PATH"
+        },
+        "clang++": {
+          "version": "unavailable",
+          "unavailableReason": "clang++ is not on PATH"
+        },
+        "wasm-ld": {
+          "version": "unavailable",
+          "unavailableReason": "wasm-ld is not on PATH; Homebrew ships lld as a separate formula"
+        },
+        "rustc": {
+          "version": "unavailable",
+          "unavailableReason": "rustc is not on PATH"
+        },
+        "dart": {
+          "version": "Dart SDK version: 3.15.0-253.0.dev (dev) (Sat Dec 12 16:08:35 2026 -0800) on \"linux_x64\""
+        },
+        "go": {
+          "version": "go version go1.27.4 linux/amd64"
+        },
+        "node": {
+          "version": "v24.22.3"
+        },
+        "asc": {
+          "version": "unavailable",
+          "unavailableReason": "not probed: asc is resolved per build through npx"
+        }
+      },
+      "host": {
+        "denoVersion": "2.3.7",
+        "osRelease": "7.1.6",
+        "clang.path": "unavailable",
+        "rustc.path": "unavailable",
+        "dart.path": "on-path",
+        "go.path": "on-path",
+        "wasm-ld.path": "unavailable"
+      }
     }
   },
-  "kernelCount": 210,
-  "reproducesCommittedBytes": 94,
+  "kernelCount": 320,
+  "reproducesCommittedBytes": 204,
   "doesNotReproduceCommittedBytes": 116,
   "reproductionsByToolchain": {
     "tc-unrecorded": {
@@ -141,21 +187,28 @@
       "differs": 128,
       "notCommitted": 0,
       "buildFailed": 0,
-      "notObserved": 56
+      "notObserved": 166
     },
     "tc-9890abef9b5a": {
-      "identical": 86,
+      "identical": 59,
       "differs": 110,
       "notCommitted": 0,
       "buildFailed": 0,
-      "notObserved": 14
+      "notObserved": 151
     },
     "tc-4d072f3781dd": {
-      "identical": 3,
+      "identical": 0,
       "differs": 14,
       "notCommitted": 0,
       "buildFailed": 0,
-      "notObserved": 193
+      "notObserved": 306
+    },
+    "tc-c7361fd51e4c": {
+      "identical": 139,
+      "differs": 0,
+      "notCommitted": 0,
+      "buildFailed": 0,
+      "notObserved": 181
     }
   },
   "kernels": [
@@ -246,6 +299,50 @@
           "recipeSha256": "ad9942579502710264635d7b56e1f0fbeed2f0803f97be58feda60164515f033",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "game-canvas-arcade",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.dart",
+      "sourceSha256": "010f4f8634f9f343ac7d25df92cca3575b7217501d5c09b360619909cfcc9573",
+      "artifact": "arcade_kernel_dart.wasm",
+      "artifactSha256": "f161e5ebfb35c4d7fdde90b9a0036b1906e454392fa048a1367730bac11c37ba",
+      "artifactBytes": 40540,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel.dart -o <out>/arcade_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "f161e5ebfb35c4d7fdde90b9a0036b1906e454392fa048a1367730bac11c37ba",
+          "recipeSha256": "6e1882fc81c3e92b1e2ca6ba6a1e8382055c7927343bb701542f349bae58704b",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "game-canvas-arcade",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/game-canvas-arcade/arcade_kernel_go.go",
+      "sourceSha256": "d09e7f303f1eed8d5e372898c448d11d4f8b77077d7926d529010ecc62b3cedc",
+      "artifact": "arcade_kernel_go.wasm",
+      "artifactSha256": "d6c859e6428d434445891416d159dadd715277a557ac8e1486bcc96381f28621",
+      "artifactBytes": 2002391,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/game-canvas-arcade -trimpath \"-ldflags=-s -w\" -o <out>/arcade_kernel_go.wasm ./arcade_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "d6c859e6428d434445891416d159dadd715277a557ac8e1486bcc96381f28621",
+          "recipeSha256": "e3b1de13817b06e77d4826b8ab747cc7a73af8a406773928c7330f6f0dc1cec6",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -371,6 +468,72 @@
     },
     {
       "workload": "audio-webaudio-effects-v1",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.dart",
+      "sourceSha256": "dbf5e0e59b81e0f45d790205fdd2e8b66652b01f41e2e92eefcefb23f2b0b2ce",
+      "artifact": "audio_dsp_kernel_dart_o4.wasm",
+      "artifactSha256": "56b33fb4a31c2763f655d2d86e221f5c5aa65955f6771f75737fc663b6ce6582",
+      "artifactBytes": 52014,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_opt.dart -o <out>/audio_dsp_kernel_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "56b33fb4a31c2763f655d2d86e221f5c5aa65955f6771f75737fc663b6ce6582",
+          "recipeSha256": "07483453796e49b05c859faedd800c0c3fe1ceaa87a28bf5aaf1ac82612cb384",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-webaudio-effects-v1",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart",
+      "sourceSha256": "2dd8f435e692fa98b3df3a36db5303425120f8f332e204a0ff08c630e458d109",
+      "artifact": "audio_dsp_kernel_dart.wasm",
+      "artifactSha256": "88c105fa6c5eacebc3158957311f1a63b29c96063f6aafd0a455b68ca63c5267",
+      "artifactBytes": 54635,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.dart -o <out>/audio_dsp_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "88c105fa6c5eacebc3158957311f1a63b29c96063f6aafd0a455b68ca63c5267",
+          "recipeSha256": "6c60efd521f032bccdb1eff66e089cca5f0d43ce6fbbaca7c014863dcc2a563f",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-webaudio-effects-v1",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel_go.go",
+      "sourceSha256": "d8564dfb2323ed34614bf85cfbe2da42a7481ebdcc230aee641931a72f23eed9",
+      "artifact": "audio_dsp_kernel_go.wasm",
+      "artifactSha256": "3e173368424eb681cd5d2462e5bf3308e5f1558508c337bdf43f9952618607dc",
+      "artifactBytes": 2001786,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/audio-webaudio-effects -trimpath \"-ldflags=-s -w\" -o <out>/audio_dsp_kernel_go.wasm ./audio_dsp_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "3e173368424eb681cd5d2462e5bf3308e5f1558508c337bdf43f9952618607dc",
+          "recipeSha256": "8abbe614b2950a2b333821287f84c5b0a8f74cb0dcdda24338d97fc3e53f0f4f",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-webaudio-effects-v1",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/audio-webaudio-effects/audio_dsp_kernel.rs",
@@ -464,20 +627,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart",
-      "sourceSha256": "6f19d81f7232ee90e159cd662c9c2ae3172b5eb43e13c3b160074f7e66a56044",
+      "sourceSha256": "11e7a638387ed3ebddb6cea8a82613f516977ba3b1cd11c7ab8b5a2014075e7d",
       "artifact": "bracket_dart.wasm",
-      "artifactSha256": "d4d294fcc1d47662c223a51518c3770f8f9dc2bc2eb20d4bb4b31dffdf1e38ee",
-      "artifactBytes": 55943,
+      "artifactSha256": "aaa5f5b827c8489e51f3e00eebdd5c1edf49293b7d18bee90d86e018857d09a2",
+      "artifactBytes": 52742,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart -o <out>/bracket_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/cad-parametric-bracket/bracket.dart -o <out>/bracket_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "d4d294fcc1d47662c223a51518c3770f8f9dc2bc2eb20d4bb4b31dffdf1e38ee",
-          "recipeSha256": "3ffccae591ec0799d90dbb465e1dcfd54f33b8df24f1e442da6970b48432889c",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "aaa5f5b827c8489e51f3e00eebdd5c1edf49293b7d18bee90d86e018857d09a2",
+          "recipeSha256": "da59ce47078dd890223efe5bac69abf2a1e6c5ece84bac3053b6d05873f22a25",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "cad-parametric-bracket",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/cad-parametric-bracket/bracket_go.go",
+      "sourceSha256": "3ba466e9a2048e19cbfda41d7eb45a1a92633594348528f08ef016642c320ea1",
+      "artifact": "bracket_go.wasm",
+      "artifactSha256": "b798e008a08222a130870c4eaf2b75a1b87b8b04f230073a2d34b13744f56d85",
+      "artifactBytes": 2067032,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/cad-parametric-bracket -trimpath \"-ldflags=-s -w\" -o <out>/bracket_go.wasm ./bracket_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "b798e008a08222a130870c4eaf2b75a1b87b8b04f230073a2d34b13744f56d85",
+          "recipeSha256": "38c5966ba24e910a022fc82cb1c2aea938cd1b0cb3edfc10a81be539685dca6c",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -508,6 +693,50 @@
           "recipeSha256": "9a3d81f5356daca71588196adcec0ac132d596ee7043236b57aa25d2ca39c5c8",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "tooling-c-to-wasm-compile",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.dart",
+      "sourceSha256": "c2bcf3012d5a8ff6fb6d3bcac7f15b9ab14e8e0862a9459e854505768a2a1dd2",
+      "artifact": "c_to_wasm_kernel_dart.wasm",
+      "artifactSha256": "6130d0ca0b3fb7e7ddbf83346309b3640b7ccf9b5deb9ba84a57013b790b9e97",
+      "artifactBytes": 54882,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel.dart -o <out>/c_to_wasm_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "6130d0ca0b3fb7e7ddbf83346309b3640b7ccf9b5deb9ba84a57013b790b9e97",
+          "recipeSha256": "d917b04240d53275d835b93c6a0162303c25dafcc47477997d8da94bfac49208",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "tooling-c-to-wasm-compile",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/tooling-c-to-wasm-compile/c_to_wasm_kernel_go.go",
+      "sourceSha256": "4212d1480ed49c315714af1bbd885a72d5162aed368369e5921d204fac838441",
+      "artifact": "c_to_wasm_kernel_go.wasm",
+      "artifactSha256": "0102461670e35cef55df91bf373d24d4602cb00d050caa7841ffc17ba381d9e2",
+      "artifactBytes": 2023294,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/tooling-c-to-wasm-compile -trimpath \"-ldflags=-s -w\" -o <out>/c_to_wasm_kernel_go.wasm ./c_to_wasm_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "0102461670e35cef55df91bf373d24d4602cb00d050caa7841ffc17ba381d9e2",
+          "recipeSha256": "c426a8574a09183108b57f3397beb0dd13cc5c20bd430c8517f4acc4d7aaa5c2",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -603,23 +832,67 @@
     },
     {
       "workload": "crypto-authenticated-stream",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.dart",
+      "sourceSha256": "c7086dac538aaaf3ffd4aaf271b2d64cfd2ccc424e5cb1484bbc8fe415d9f410",
+      "artifact": "crypto_dart_o4.wasm",
+      "artifactSha256": "de824f7609cfbfb2baa7a0471c886b5edf6cbbe3eaefcce80471b929e4646d19",
+      "artifactBytes": 41621,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_opt.dart -o <out>/crypto_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "de824f7609cfbfb2baa7a0471c886b5edf6cbbe3eaefcce80471b929e4646d19",
+          "recipeSha256": "02e8d5a1422832c404bc00b56308e9832fe5801d8914814a8c0b84a2a8d633a5",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "crypto-authenticated-stream",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart",
-      "sourceSha256": "0cc733b5af95c99bfdef816728d5f0257c340a2b81c14c09645863dfcc217202",
+      "sourceSha256": "6fb70eb612154bb2e87bdd439ed930c873a46216aae5bd8978241649b25c10e1",
       "artifact": "crypto_dart.wasm",
-      "artifactSha256": "95cff9595cb40c0bccd7835fa9e4c553877f6eeccc886ce024734c2afe2a2ed8",
-      "artifactBytes": 46671,
+      "artifactSha256": "e8ef88ff5b4921be3979e01dbdacdaf29ef62fce63ce18fceec7d8fe1035073d",
+      "artifactBytes": 43957,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart -o <out>/crypto_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/crypto-authenticated-stream/crypto.dart -o <out>/crypto_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "95cff9595cb40c0bccd7835fa9e4c553877f6eeccc886ce024734c2afe2a2ed8",
-          "recipeSha256": "000e7cc1b6899548e31464d972d7b4d83ae2c586ce9524f62db9c2d8c0ca2e5e",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "e8ef88ff5b4921be3979e01dbdacdaf29ef62fce63ce18fceec7d8fe1035073d",
+          "recipeSha256": "9ddf4dea86aa9a89b5f22d590a9a8ec56880cc08a88b517fbdcf793f4a660519",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "crypto-authenticated-stream",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/crypto-authenticated-stream/crypto_go.go",
+      "sourceSha256": "908d3cdde187d0f319b65f20b8e4eeafba4b553bb5a70e96bce6eba64fa4740f",
+      "artifact": "crypto_go.wasm",
+      "artifactSha256": "dd4e9df2b14ab9ef10185cfbf7194f51e21e986d00327c524254da60bc1e1f59",
+      "artifactBytes": 2048627,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/crypto-authenticated-stream -trimpath \"-ldflags=-s -w\" -o <out>/crypto_go.wasm ./crypto_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "dd4e9df2b14ab9ef10185cfbf7194f51e21e986d00327c524254da60bc1e1f59",
+          "recipeSha256": "7d70451abaab816864b925dbacd2dd552c70304da12c9eecbab4b120e405be90",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -715,23 +988,67 @@
     },
     {
       "workload": "game-ecs-frame-update",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.dart",
+      "sourceSha256": "835f301e9d1ed207502e21abca1bd1bf3e54f0e4f618f89d597bf7eabd66b21b",
+      "artifact": "ecs_frame_update_dart_o4.wasm",
+      "artifactSha256": "b20b08a175e802650759eac8bf40814f5d6781ece19609b3715c535efec9a864",
+      "artifactBytes": 33474,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_opt.dart -o <out>/ecs_frame_update_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "b20b08a175e802650759eac8bf40814f5d6781ece19609b3715c535efec9a864",
+          "recipeSha256": "de5dc07fbbd58e6ad2854e58c9219bee348519595f242d855ddf891f6b228790",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "game-ecs-frame-update",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart",
-      "sourceSha256": "7475c7f635eeed668b0a0e0cfcc08fc1d80f7330938b6aeeb867bfa6c4b590f2",
+      "sourceSha256": "008857fd955a63b2f30a9ae3f067dd396e5c4e8d645de607b4778dc064ccf07c",
       "artifact": "ecs_frame_update_dart.wasm",
-      "artifactSha256": "dbff64e5ead73a65ea1d5ee56c301dc7c478912d5afc5b139847141213058224",
-      "artifactBytes": 58121,
+      "artifactSha256": "67f5197427610f81ca3c60758d0492b9d70ed1d31c77595ace22feb4d6ee6e11",
+      "artifactBytes": 52354,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart -o <out>/ecs_frame_update_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update.dart -o <out>/ecs_frame_update_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "dbff64e5ead73a65ea1d5ee56c301dc7c478912d5afc5b139847141213058224",
-          "recipeSha256": "8414873dcc2247784d817ed7eff39d608cafee86591d3189a0851c7ef9afd16e",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "67f5197427610f81ca3c60758d0492b9d70ed1d31c77595ace22feb4d6ee6e11",
+          "recipeSha256": "15a55696d1bfba6ef71e733ce3b6b4b9c9b130d855387d546f6ae090017cfc93",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "game-ecs-frame-update",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/game-ecs-frame-update/ecs_frame_update_go.go",
+      "sourceSha256": "b6bac90022338f05f3d7e893f3d8005fd09a5db2ee91b96103cb9e8f37cb5d8c",
+      "artifact": "ecs_frame_update_go.wasm",
+      "artifactSha256": "a4d9490bb7d87280e80abbd51569ca45a176e06c1a3c797f042186f8ad72aeb1",
+      "artifactBytes": 2009276,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/game-ecs-frame-update -trimpath \"-ldflags=-s -w\" -o <out>/ecs_frame_update_go.wasm ./ecs_frame_update_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "a4d9490bb7d87280e80abbd51569ca45a176e06c1a3c797f042186f8ad72aeb1",
+          "recipeSha256": "36c58e273817e5b2b1e00719cb73273f00b84e07f5ec679029365cdc59c19d03",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -947,23 +1264,111 @@
     },
     {
       "workload": "audio-fft",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/fft_kernel_opt.dart",
+      "sourceSha256": "9f71deb387646cec133dfbde254b3852ce1b560ab9f88991d88bb9072a8e1237",
+      "artifact": "fft_dart_o4.wasm",
+      "artifactSha256": "75e26eadd199ea8dea89387ab0cf02ba7b552e1fed471d80a6473e6100edebe8",
+      "artifactBytes": 38231,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/fft_kernel_opt.dart -o <out>/fft_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "75e26eadd199ea8dea89387ab0cf02ba7b552e1fed471d80a6473e6100edebe8",
+          "recipeSha256": "4dda42c696671e7b2c9d2222de81c19985b2915669f3001baec85a86696ffe4a",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "fft-kernel",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/fft_kernel_opt.dart",
+      "sourceSha256": "9f71deb387646cec133dfbde254b3852ce1b560ab9f88991d88bb9072a8e1237",
+      "artifact": "fft_dart_o4.wasm",
+      "artifactSha256": "75e26eadd199ea8dea89387ab0cf02ba7b552e1fed471d80a6473e6100edebe8",
+      "artifactBytes": 38231,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/fft_kernel_opt.dart -o <out>/fft_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "75e26eadd199ea8dea89387ab0cf02ba7b552e1fed471d80a6473e6100edebe8",
+          "recipeSha256": "4dda42c696671e7b2c9d2222de81c19985b2915669f3001baec85a86696ffe4a",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "multilang-wasm",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/fft_kernel_opt.dart",
+      "sourceSha256": "9f71deb387646cec133dfbde254b3852ce1b560ab9f88991d88bb9072a8e1237",
+      "artifact": "fft_dart_o4.wasm",
+      "artifactSha256": "75e26eadd199ea8dea89387ab0cf02ba7b552e1fed471d80a6473e6100edebe8",
+      "artifactBytes": 38231,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/fft_kernel_opt.dart -o <out>/fft_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "75e26eadd199ea8dea89387ab0cf02ba7b552e1fed471d80a6473e6100edebe8",
+          "recipeSha256": "4dda42c696671e7b2c9d2222de81c19985b2915669f3001baec85a86696ffe4a",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "sum-u32",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/fft_kernel_opt.dart",
+      "sourceSha256": "9f71deb387646cec133dfbde254b3852ce1b560ab9f88991d88bb9072a8e1237",
+      "artifact": "fft_dart_o4.wasm",
+      "artifactSha256": "75e26eadd199ea8dea89387ab0cf02ba7b552e1fed471d80a6473e6100edebe8",
+      "artifactBytes": 38231,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/fft_kernel_opt.dart -o <out>/fft_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "75e26eadd199ea8dea89387ab0cf02ba7b552e1fed471d80a6473e6100edebe8",
+          "recipeSha256": "4dda42c696671e7b2c9d2222de81c19985b2915669f3001baec85a86696ffe4a",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-fft",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/fft_kernel.dart",
-      "sourceSha256": "4845c0a63b000b158dc2f57419f577641bcd091ce4b1a288b73bf673b6def4ad",
+      "sourceSha256": "a26943c8d31b5c551e31fb630d5068656c89eb9c222f1521150e685eddcff9a2",
       "artifact": "fft_dart.wasm",
-      "artifactSha256": "92c5ea90874ae222669cf3db58c6fcf013734fa9f71ab3e2c8ea202d52596040",
-      "artifactBytes": 41222,
+      "artifactSha256": "63996bc55bb40e22127c37318af5ea33f9f38b4c5c36d1201969c8fe878e572c",
+      "artifactBytes": 39008,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/fft_kernel.dart -o <out>/fft_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/fft_kernel.dart -o <out>/fft_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "92c5ea90874ae222669cf3db58c6fcf013734fa9f71ab3e2c8ea202d52596040",
-          "recipeSha256": "68e2118f27af4950a71bebec57c8f0e57bb44d8662ddd1fa041f6bb3eb907bed",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "63996bc55bb40e22127c37318af5ea33f9f38b4c5c36d1201969c8fe878e572c",
+          "recipeSha256": "1a2c82b3eaec750a87850a8c25aff54a712514cbddbcbbcc50b4ab49e40d4a24",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -972,20 +1377,20 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/fft_kernel.dart",
-      "sourceSha256": "4845c0a63b000b158dc2f57419f577641bcd091ce4b1a288b73bf673b6def4ad",
+      "sourceSha256": "a26943c8d31b5c551e31fb630d5068656c89eb9c222f1521150e685eddcff9a2",
       "artifact": "fft_dart.wasm",
-      "artifactSha256": "92c5ea90874ae222669cf3db58c6fcf013734fa9f71ab3e2c8ea202d52596040",
-      "artifactBytes": 41222,
+      "artifactSha256": "63996bc55bb40e22127c37318af5ea33f9f38b4c5c36d1201969c8fe878e572c",
+      "artifactBytes": 39008,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/fft_kernel.dart -o <out>/fft_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/fft_kernel.dart -o <out>/fft_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "92c5ea90874ae222669cf3db58c6fcf013734fa9f71ab3e2c8ea202d52596040",
-          "recipeSha256": "68e2118f27af4950a71bebec57c8f0e57bb44d8662ddd1fa041f6bb3eb907bed",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "63996bc55bb40e22127c37318af5ea33f9f38b4c5c36d1201969c8fe878e572c",
+          "recipeSha256": "1a2c82b3eaec750a87850a8c25aff54a712514cbddbcbbcc50b4ab49e40d4a24",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -994,20 +1399,130 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/fft_kernel.dart",
-      "sourceSha256": "4845c0a63b000b158dc2f57419f577641bcd091ce4b1a288b73bf673b6def4ad",
+      "sourceSha256": "a26943c8d31b5c551e31fb630d5068656c89eb9c222f1521150e685eddcff9a2",
       "artifact": "fft_dart.wasm",
-      "artifactSha256": "92c5ea90874ae222669cf3db58c6fcf013734fa9f71ab3e2c8ea202d52596040",
-      "artifactBytes": 41222,
+      "artifactSha256": "63996bc55bb40e22127c37318af5ea33f9f38b4c5c36d1201969c8fe878e572c",
+      "artifactBytes": 39008,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/fft_kernel.dart -o <out>/fft_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/fft_kernel.dart -o <out>/fft_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "92c5ea90874ae222669cf3db58c6fcf013734fa9f71ab3e2c8ea202d52596040",
-          "recipeSha256": "68e2118f27af4950a71bebec57c8f0e57bb44d8662ddd1fa041f6bb3eb907bed",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "63996bc55bb40e22127c37318af5ea33f9f38b4c5c36d1201969c8fe878e572c",
+          "recipeSha256": "1a2c82b3eaec750a87850a8c25aff54a712514cbddbcbbcc50b4ab49e40d4a24",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "multilang-wasm",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/fft_kernel.dart",
+      "sourceSha256": "a26943c8d31b5c551e31fb630d5068656c89eb9c222f1521150e685eddcff9a2",
+      "artifact": "fft_dart.wasm",
+      "artifactSha256": "63996bc55bb40e22127c37318af5ea33f9f38b4c5c36d1201969c8fe878e572c",
+      "artifactBytes": 39008,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/fft_kernel.dart -o <out>/fft_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "63996bc55bb40e22127c37318af5ea33f9f38b4c5c36d1201969c8fe878e572c",
+          "recipeSha256": "1a2c82b3eaec750a87850a8c25aff54a712514cbddbcbbcc50b4ab49e40d4a24",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-fft",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/fft_kernel_go.go",
+      "sourceSha256": "a83414c19c31dab70360dd0a49af5c3b029e5f79fb017c1e0f89fe6ce30ca04e",
+      "artifact": "fft_go.wasm",
+      "artifactSha256": "df70d7e505a05475aeb59517598b5dbe75a9690ac49df5b302caf86898a35ce7",
+      "artifactBytes": 2007294,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm -trimpath \"-ldflags=-s -w\" -o <out>/fft_go.wasm ./fft_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "df70d7e505a05475aeb59517598b5dbe75a9690ac49df5b302caf86898a35ce7",
+          "recipeSha256": "3918e531b2ba4d7f1644e1adb0ccd66d80107788753b5e03db2c963471e925ae",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "fft-kernel",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/fft_kernel_go.go",
+      "sourceSha256": "a83414c19c31dab70360dd0a49af5c3b029e5f79fb017c1e0f89fe6ce30ca04e",
+      "artifact": "fft_go.wasm",
+      "artifactSha256": "df70d7e505a05475aeb59517598b5dbe75a9690ac49df5b302caf86898a35ce7",
+      "artifactBytes": 2007294,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm -trimpath \"-ldflags=-s -w\" -o <out>/fft_go.wasm ./fft_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "df70d7e505a05475aeb59517598b5dbe75a9690ac49df5b302caf86898a35ce7",
+          "recipeSha256": "3918e531b2ba4d7f1644e1adb0ccd66d80107788753b5e03db2c963471e925ae",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "multilang-wasm",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/fft_kernel_go.go",
+      "sourceSha256": "a83414c19c31dab70360dd0a49af5c3b029e5f79fb017c1e0f89fe6ce30ca04e",
+      "artifact": "fft_go.wasm",
+      "artifactSha256": "df70d7e505a05475aeb59517598b5dbe75a9690ac49df5b302caf86898a35ce7",
+      "artifactBytes": 2007294,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm -trimpath \"-ldflags=-s -w\" -o <out>/fft_go.wasm ./fft_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "df70d7e505a05475aeb59517598b5dbe75a9690ac49df5b302caf86898a35ce7",
+          "recipeSha256": "3918e531b2ba4d7f1644e1adb0ccd66d80107788753b5e03db2c963471e925ae",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "sum-u32",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/fft_kernel_go.go",
+      "sourceSha256": "a83414c19c31dab70360dd0a49af5c3b029e5f79fb017c1e0f89fe6ce30ca04e",
+      "artifact": "fft_go.wasm",
+      "artifactSha256": "df70d7e505a05475aeb59517598b5dbe75a9690ac49df5b302caf86898a35ce7",
+      "artifactBytes": 2007294,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm -trimpath \"-ldflags=-s -w\" -o <out>/fft_go.wasm ./fft_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "df70d7e505a05475aeb59517598b5dbe75a9690ac49df5b302caf86898a35ce7",
+          "recipeSha256": "3918e531b2ba4d7f1644e1adb0ccd66d80107788753b5e03db2c963471e925ae",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -1163,23 +1678,67 @@
     },
     {
       "workload": "audio-fir",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/audio-fir/fir_opt.dart",
+      "sourceSha256": "1e8d08f00d0e39410e0e9c411c3e43ff4c6e56584da822e112c5029c3768c0c6",
+      "artifact": "fir_dart_o4.wasm",
+      "artifactSha256": "0db263a972ff5a0e0d5ac5aa9d98f4583e84bf5d5430aecd5a95d031045eb3af",
+      "artifactBytes": 34205,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/audio-fir/fir_opt.dart -o <out>/fir_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "0db263a972ff5a0e0d5ac5aa9d98f4583e84bf5d5430aecd5a95d031045eb3af",
+          "recipeSha256": "bc118995560f40e48f9bc62b9a9552e4e237f44e3d02b80249c3cd03201734ba",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-fir",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/audio-fir/fir.dart",
-      "sourceSha256": "74185498e21a693478619fa50bf95615458d56582dc54a82eb6bbddb4094e3c2",
+      "sourceSha256": "31635962111cedaefc5d76b1f15d63b85de04da38c4a40a71e3a3e4dc63a5fdd",
       "artifact": "fir_dart.wasm",
-      "artifactSha256": "c2079b05422b8709116b247510bf25a4d925243c60dea0d6c0e3ab735c5b0c13",
-      "artifactBytes": 38981,
+      "artifactSha256": "f146fc040ad30546d87bcbfccbdd692d66011e08ea122b25e3dd294a7b74a64d",
+      "artifactBytes": 35017,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/audio-fir/fir.dart -o <out>/fir_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/audio-fir/fir.dart -o <out>/fir_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "c2079b05422b8709116b247510bf25a4d925243c60dea0d6c0e3ab735c5b0c13",
-          "recipeSha256": "29290c3b0d59edd6ec4bf06f49d56f2211e018c77487b153bf065afd6ab2cc7c",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "f146fc040ad30546d87bcbfccbdd692d66011e08ea122b25e3dd294a7b74a64d",
+          "recipeSha256": "c06849375a538abd94dc1ebe1f85f80d98946f2ada40a273a09e79f23476f9a6",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-fir",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/audio-fir/fir_go.go",
+      "sourceSha256": "c2ab3e3ed892e4822c86a32b966f17175e8adf6ccf5d6ff051bfabe55a9eb5aa",
+      "artifact": "fir_go.wasm",
+      "artifactSha256": "a2c9c153cfb0a08f2a682017a847b8a4c62f60bb2d346024b0113fa57d914543",
+      "artifactBytes": 2000616,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/audio-fir -trimpath \"-ldflags=-s -w\" -o <out>/fir_go.wasm ./fir_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "a2c9c153cfb0a08f2a682017a847b8a4c62f60bb2d346024b0113fa57d914543",
+          "recipeSha256": "18c42feda88d10116d0b437916cd22d33a6de9a0e706986db3bb2ded6b02d996",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -1300,6 +1859,50 @@
           "recipeSha256": "970f389a9b966ffe9ee51f83a948c0d8d25e70043234d582d9556a7ae0cd93b2",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "dom-dependent-form-validation",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.dart",
+      "sourceSha256": "21f1434136b3a4ae716c0626a09ed74035e10a161ead730a7f5624ea50f713fc",
+      "artifact": "form_validate_kernel_dart.wasm",
+      "artifactSha256": "d345bfff8caae0c82dfa0953ee2e3d0021628a28e6e9757f9435b66fb06dd2ef",
+      "artifactBytes": 43078,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel.dart -o <out>/form_validate_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "d345bfff8caae0c82dfa0953ee2e3d0021628a28e6e9757f9435b66fb06dd2ef",
+          "recipeSha256": "9619ec1da82f9e23a6fd1f6af618bf86eebf4c21a017c8a07e0c3b6a8c42524e",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-dependent-form-validation",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/dom-dependent-form-validation/form_validate_kernel_go.go",
+      "sourceSha256": "b8e067e455c938068b02d89b6e75230d037f07e87e2242ef22404a9ef13d947d",
+      "artifact": "form_validate_kernel_go.wasm",
+      "artifactSha256": "432886d92d405b888cec2a691be3359731186b8b40f8bc09a1986b99482e90c7",
+      "artifactBytes": 2013578,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/dom-dependent-form-validation -trimpath \"-ldflags=-s -w\" -o <out>/form_validate_kernel_go.wasm ./form_validate_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "432886d92d405b888cec2a691be3359731186b8b40f8bc09a1986b99482e90c7",
+          "recipeSha256": "72e41ed408f26bc06b63e0b0b3ef1cb9e610ce948a6b1fca9e172f04bd804733",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -1428,20 +2031,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.dart",
-      "sourceSha256": "5595280a432ee292a489bb354e57730d102059da1f6e2af362e7478c8b689c08",
+      "sourceSha256": "7febf81c9a590741aed4ef144613d43210e6fdd4ee493f5cc74f7e2c41d73805",
       "artifact": "gc_document_kernel_dart.wasm",
-      "artifactSha256": "90c7c29bfd1975f3973b2e9b5c0a316dfceb3f996e896e8c3eb3a24bedf88e89",
-      "artifactBytes": 56751,
+      "artifactSha256": "59794bdee0cf48977d7f6c044f73534976fd090a008670960e41f85643b9a2c9",
+      "artifactBytes": 52888,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.dart -o <out>/gc_document_kernel_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel.dart -o <out>/gc_document_kernel_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "90c7c29bfd1975f3973b2e9b5c0a316dfceb3f996e896e8c3eb3a24bedf88e89",
-          "recipeSha256": "15b7e2cd2175e4ec251f9712ff41142da06b7af1d1fcaff08c2284c35786aa27",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "59794bdee0cf48977d7f6c044f73534976fd090a008670960e41f85643b9a2c9",
+          "recipeSha256": "d77cea7bbd2ff61a5bef581289b222ca4ba92e007f2b96c10593f6034a9f1bfa",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "text-gc-document-edit",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/text-gc-document-edit/gc_document_kernel_go.go",
+      "sourceSha256": "869fb7f89a4691b3203535d0bdc6edf11d29868fd3231a113b37f0f4658b7748",
+      "artifact": "gc_document_kernel_go.wasm",
+      "artifactSha256": "6cc82b995a6b9300e0fdd19f0c631b9a50b7224e9a6300ea499777de3c954ebf",
+      "artifactBytes": 2020434,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/text-gc-document-edit -trimpath \"-ldflags=-s -w\" -o <out>/gc_document_kernel_go.wasm ./gc_document_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "6cc82b995a6b9300e0fdd19f0c631b9a50b7224e9a6300ea499777de3c954ebf",
+          "recipeSha256": "32094fdf4fa0bdcd3f4a1fa9de26575d9d046704ffc936d55c76b228e4095bae",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -1784,20 +2409,20 @@
       "engine": "dart-o2",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
-      "sourceSha256": "fa8415725946e14931158a63c73b7a7e01eba970f449942dffa3d55e228d2e22",
+      "sourceSha256": "007f16b58a323a60663e1773364819de124b0a428fa7405ceea7654d908ce0e8",
       "artifact": "gemm_dart_o2.wasm",
-      "artifactSha256": "abab41dbbe2bc9fd7c8476f98ad90bc71abd5f957bff6b877d8b124a30a27813",
-      "artifactBytes": 31585,
+      "artifactSha256": "2c97da11c46fb58c57c0962572e2e095be385c15a984a89292df024cf2e33115",
+      "artifactBytes": 35188,
       "reproducesCommittedBytes": true,
       "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/ml-gemm/gemm.dart -o <out>/gemm_dart_o2.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "abab41dbbe2bc9fd7c8476f98ad90bc71abd5f957bff6b877d8b124a30a27813",
+          "artifactSha256": "2c97da11c46fb58c57c0962572e2e095be385c15a984a89292df024cf2e33115",
           "recipeSha256": "8742a59d8f44958493442f7dad75599746b512482b46b6859861bc8bd7487807",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -1806,20 +2431,20 @@
       "engine": "dart-o3",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
-      "sourceSha256": "fa8415725946e14931158a63c73b7a7e01eba970f449942dffa3d55e228d2e22",
+      "sourceSha256": "007f16b58a323a60663e1773364819de124b0a428fa7405ceea7654d908ce0e8",
       "artifact": "gemm_dart_o3.wasm",
-      "artifactSha256": "ac49b88020f830652d4ae61e1d23f04b28d929deaf27174f56f63aacf5653274",
-      "artifactBytes": 30750,
+      "artifactSha256": "ac0c91cee283d8b8ea3519c806731ff83107d62b63a45d93fc6d1425eea92c40",
+      "artifactBytes": 34483,
       "reproducesCommittedBytes": true,
       "command": "dart compile wasm -O3 --no-source-maps benchmarks/multilang-wasm/ml-gemm/gemm.dart -o <out>/gemm_dart_o3.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "ac49b88020f830652d4ae61e1d23f04b28d929deaf27174f56f63aacf5653274",
+          "artifactSha256": "ac0c91cee283d8b8ea3519c806731ff83107d62b63a45d93fc6d1425eea92c40",
           "recipeSha256": "07f2ebff98c2d0e407c24d506b88aa5793bf4561b07e432efd168ebd251a7169",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -1828,20 +2453,20 @@
       "engine": "dart-o4",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
-      "sourceSha256": "fa8415725946e14931158a63c73b7a7e01eba970f449942dffa3d55e228d2e22",
+      "sourceSha256": "007f16b58a323a60663e1773364819de124b0a428fa7405ceea7654d908ce0e8",
       "artifact": "gemm_dart_o4.wasm",
-      "artifactSha256": "2d61367a4aad3e47275abd3eb6777bad3491008f5e6c0274f93c567d8b4a802e",
-      "artifactBytes": 30487,
+      "artifactSha256": "ba290bbf8fe6fe8df586c69fdb16ad9ae513599234cde90b46d6007e0aa887cf",
+      "artifactBytes": 34123,
       "reproducesCommittedBytes": true,
       "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/ml-gemm/gemm.dart -o <out>/gemm_dart_o4.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "2d61367a4aad3e47275abd3eb6777bad3491008f5e6c0274f93c567d8b4a802e",
+          "artifactSha256": "ba290bbf8fe6fe8df586c69fdb16ad9ae513599234cde90b46d6007e0aa887cf",
           "recipeSha256": "8c9b759a9f09a92107864dc283f83f8cada24daf67aa26fadb8efe3c0703116f",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -1850,20 +2475,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
-      "sourceSha256": "fa8415725946e14931158a63c73b7a7e01eba970f449942dffa3d55e228d2e22",
+      "sourceSha256": "007f16b58a323a60663e1773364819de124b0a428fa7405ceea7654d908ce0e8",
       "artifact": "gemm_dart.wasm",
-      "artifactSha256": "4ba6b363e4a8c7f271e8834b14bcd698f6456b1bba83d0c85cc4d238f9a3168a",
-      "artifactBytes": 39079,
+      "artifactSha256": "2c97da11c46fb58c57c0962572e2e095be385c15a984a89292df024cf2e33115",
+      "artifactBytes": 35188,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/ml-gemm/gemm.dart -o <out>/gemm_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/ml-gemm/gemm.dart -o <out>/gemm_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "4ba6b363e4a8c7f271e8834b14bcd698f6456b1bba83d0c85cc4d238f9a3168a",
-          "recipeSha256": "f0c3d4f2b7c8abecfaf9d58dec367f1f53737037205f0f69c659c893fca362a5",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "2c97da11c46fb58c57c0962572e2e095be385c15a984a89292df024cf2e33115",
+          "recipeSha256": "da4cd4bf51fffac4be042493a42ed222ce21c88a685b04687c6d1d5d3f443f2c",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-gemm",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/ml-gemm/gemm_go.go",
+      "sourceSha256": "a75290db3af1c8545a34cfe4de03500c40c8dddc6a1750171be3a6c6b7215445",
+      "artifact": "gemm_go.wasm",
+      "artifactSha256": "fad9ece85b805d7bb3ca7b9e0462396ad6981326e57ec9e6ec9b73fd632fe73e",
+      "artifactBytes": 2009720,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/ml-gemm -trimpath \"-ldflags=-s -w\" -o <out>/gemm_go.wasm ./gemm_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "fad9ece85b805d7bb3ca7b9e0462396ad6981326e57ec9e6ec9b73fd632fe73e",
+          "recipeSha256": "9406204c4b50d00e9f9aac41d1c5a01d22adf0e381031d9269ac5b5b868dfb7f",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2055,6 +2702,50 @@
     },
     {
       "workload": "dom-grid-movement",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.dart",
+      "sourceSha256": "6bc0627b9db8be58760818b129ca39c981c8b38e6972440c1c9ca3df71ef7a1a",
+      "artifact": "grid_kernel_dart.wasm",
+      "artifactSha256": "c5033a36dd455222d8d5a11d8aa7799f2924bcf789f56737b0c467c8de894029",
+      "artifactBytes": 38415,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.dart -o <out>/grid_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "c5033a36dd455222d8d5a11d8aa7799f2924bcf789f56737b0c467c8de894029",
+          "recipeSha256": "396ac8ea04654851103600a8d675f98fcc2c7e1ae7092e05ccc8c2a739a4d07f",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-grid-movement",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/dom-grid-movement/grid_kernel_go.go",
+      "sourceSha256": "7c36bb656cea5f39df943b67691f09854278b3c41d2ed02e31c1e3cfdc9f80f6",
+      "artifact": "grid_kernel_go.wasm",
+      "artifactSha256": "53a220cbb05f035a2ca69ee19b494df9bf5cd71f0d5e9b98a3e1c183b659cb15",
+      "artifactBytes": 2008759,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/dom-grid-movement -trimpath \"-ldflags=-s -w\" -o <out>/grid_kernel_go.wasm ./grid_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "53a220cbb05f035a2ca69ee19b494df9bf5cd71f0d5e9b98a3e1c183b659cb15",
+          "recipeSha256": "bbd8c3656032b1f7ca27edb455fa86fa8063c8d91c683b891533e4309e6a4ffd",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-grid-movement",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/dom-grid-movement/grid_kernel.rs",
@@ -2175,6 +2866,50 @@
     },
     {
       "workload": "dom-virtualized-grid-v1",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.dart",
+      "sourceSha256": "00b31ee4431348ac66863994d050fb2e3e948bea373821983a322bd9205d9274",
+      "artifact": "grid_trace_kernel_dart.wasm",
+      "artifactSha256": "d39840bcc339b70d6a33bd60e261b479503e79262827adb9ca9b9c59c9b9645c",
+      "artifactBytes": 57948,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.dart -o <out>/grid_trace_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "d39840bcc339b70d6a33bd60e261b479503e79262827adb9ca9b9c59c9b9645c",
+          "recipeSha256": "b3d31ce09a99298589bd820c343e2f2d68c293b7829899ef6c910fbf6f3dfc67",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-virtualized-grid-v1",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel_go.go",
+      "sourceSha256": "76ace02dfbf3ba35e4e4196ae76f29a181a6877def9ec5a6ab239a82b505d04d",
+      "artifact": "grid_trace_kernel_go.wasm",
+      "artifactSha256": "e58b961b2cf97aac115795ad674e9ebbccbe309a9fa5b60de1d905b6616fc505",
+      "artifactBytes": 2018390,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/dom-virtualized-grid -trimpath \"-ldflags=-s -w\" -o <out>/grid_trace_kernel_go.wasm ./grid_trace_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "e58b961b2cf97aac115795ad674e9ebbccbe309a9fa5b60de1d905b6616fc505",
+          "recipeSha256": "d1e2ea8d07d35c8e5b6bdf5666a2b22b84da06bd640e95861d16313924b5ad45",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-virtualized-grid-v1",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/dom-virtualized-grid/grid_trace_kernel.rs",
@@ -2200,6 +2935,94 @@
           "recipeSha256": "05c579102015d17bea12bc3eaa55742deff454974f5c0e2cb721a29b02667b02",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "network-http2-quic-state",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.dart",
+      "sourceSha256": "947d0adee77935d2046379dd5fc441ba61126a5411f03ba845c717b0a5d87755",
+      "artifact": "http2_quic_kernel_dart.wasm",
+      "artifactSha256": "4bbe7f30f0d73bc0b8e16a3afcacc2de67e9105554bb0024bfee25448499f304",
+      "artifactBytes": 41612,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel.dart -o <out>/http2_quic_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "4bbe7f30f0d73bc0b8e16a3afcacc2de67e9105554bb0024bfee25448499f304",
+          "recipeSha256": "d76d5d67f38a1a97b95c1639937aac9ae4af8b8cc4bfbdf6cc3715bcfa7ac232",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "network-http2-quic-state",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/network-http2-quic-state/http2_quic_kernel_go.go",
+      "sourceSha256": "60b5984383b96cf4a57f9e34ebf1cf7d6f46694c64a135d643a8472cb0b5b5a6",
+      "artifact": "http2_quic_kernel_go.wasm",
+      "artifactSha256": "42885aaf8a8cf1f9663f6f638e3488152a4f37caa261d1e134174a7dc6903dee",
+      "artifactBytes": 2028653,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/network-http2-quic-state -trimpath \"-ldflags=-s -w\" -o <out>/http2_quic_kernel_go.wasm ./http2_quic_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "42885aaf8a8cf1f9663f6f638e3488152a4f37caa261d1e134174a7dc6903dee",
+          "recipeSha256": "4f5e9b100daed9e2c67f5d0afba3ff8a18f41e83fc815aca03ff1d554329ddb1",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "media-image-decode-batch",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.dart",
+      "sourceSha256": "e6f916c723b4f42a96ea9f198e86c2ec86e21cad1d3e646354f36dea8e9d9956",
+      "artifact": "image_decode_batch_dart.wasm",
+      "artifactSha256": "175b7d7fb4d26234c629bdf1580b1612820edcf159921249d0c867ecffe4ca91",
+      "artifactBytes": 62636,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch.dart -o <out>/image_decode_batch_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "175b7d7fb4d26234c629bdf1580b1612820edcf159921249d0c867ecffe4ca91",
+          "recipeSha256": "e87d42fa3d027105bd8d63638c045c9b4ad763a2326f075ac869c31fcddbebc0",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "media-image-decode-batch",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/media-image-decode-batch/image_decode_batch_go.go",
+      "sourceSha256": "fc4e8a9204c1a9d11f9f2e982fa4a6aa25f2b62c0020e6720632e6f3b799542f",
+      "artifact": "image_decode_batch_go.wasm",
+      "artifactSha256": "3b748b65bd33198f0665fc291afe5ba49d550cd9099b1b322ff02a8f6c87cacf",
+      "artifactBytes": 2033937,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/media-image-decode-batch -trimpath \"-ldflags=-s -w\" -o <out>/image_decode_batch_go.wasm ./image_decode_batch_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "3b748b65bd33198f0665fc291afe5ba49d550cd9099b1b322ff02a8f6c87cacf",
+          "recipeSha256": "c0eb8e5c0bb77636567ada3259ccfcacfc095339f95f4b33c0402f02ebd8baed",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2271,23 +3094,67 @@
     },
     {
       "workload": "image-editing",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_opt.dart",
+      "sourceSha256": "f5eb15878c6041f231b134bc493708b83717142dd74e3b91723a500d70fbc5ed",
+      "artifact": "image_kernels_dart_o4.wasm",
+      "artifactSha256": "2c300fe910f13576a8790816d1edd6cbbcf6e77cdd29f6aa4cfb0ca320b7be9c",
+      "artifactBytes": 40861,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/image-editing/image_kernels_opt.dart -o <out>/image_kernels_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "2c300fe910f13576a8790816d1edd6cbbcf6e77cdd29f6aa4cfb0ca320b7be9c",
+          "recipeSha256": "c215e37c5d5accd7aa47ba1e28ed07044326f67ad2dc5ede864f897c3ca84827",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "image-editing",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/image-editing/image_kernels.dart",
-      "sourceSha256": "1b47baca89f2c8bf6a2acd43ba3d3e6530b0c19ac8f1c700375b719b444d6bfb",
+      "sourceSha256": "be7ba5750354b99b67b415bef933829eb4fb71e497f2e3d47b03db48f48aa405",
       "artifact": "image_kernels_dart.wasm",
-      "artifactSha256": "d66ff2182e836f4976f403c28ef3aae2edffd3c5ed0d5a5038fe6a798ba8ce61",
-      "artifactBytes": 43780,
+      "artifactSha256": "fa198bb524d0f71fa7be8a4de666b9f7003ab2bbc11f5840c95a094226099f42",
+      "artifactBytes": 42614,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/image-editing/image_kernels.dart -o <out>/image_kernels_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/image-editing/image_kernels.dart -o <out>/image_kernels_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-4d072f3781dd",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "d66ff2182e836f4976f403c28ef3aae2edffd3c5ed0d5a5038fe6a798ba8ce61",
-          "recipeSha256": "de87af23b8ab9204c621c4d669317c6a1e544f44da88099fe5efa69cb0652c52",
-          "firstObserved": "2026-11-04",
-          "lastObserved": "2026-11-04"
+          "artifactSha256": "fa198bb524d0f71fa7be8a4de666b9f7003ab2bbc11f5840c95a094226099f42",
+          "recipeSha256": "d742d1fb1a0a16703ec63c89d2095e69b33b63b6af3c4c7e3cc0032b3b9c4db9",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "image-editing",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/image-editing/image_kernels_go.go",
+      "sourceSha256": "e3f819ae19af300d6e0ae957b39a356cfaf58895dc437e051bf582360e75e124",
+      "artifact": "image_kernels_go.wasm",
+      "artifactSha256": "86c4eba94bce3b74b0b9f1f655976b521cbd5cfafde68d8cc8cb82f3e3070737",
+      "artifactBytes": 2019746,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/image-editing -trimpath \"-ldflags=-s -w\" -o <out>/image_kernels_go.wasm ./image_kernels_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "86c4eba94bce3b74b0b9f1f655976b521cbd5cfafde68d8cc8cb82f3e3070737",
+          "recipeSha256": "6d35b678b3e9720bea860585ca0ccf4dd201c86408cd3eb18c9b35d90ac08098",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2310,6 +3177,72 @@
           "recipeSha256": "98698de6799953ab68df6f90f37b02eee210fcb72b4e0ff8a62ea642486b337b",
           "firstObserved": "2026-11-04",
           "lastObserved": "2026-11-04"
+        }
+      ]
+    },
+    {
+      "workload": "ml-quantized-image-inference",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart",
+      "sourceSha256": "8092052bb2f057922cc1fb988913d639830f5e99ebd9e8698ff450d96dd242b6",
+      "artifact": "int8_resnet_infer_dart_o4.wasm",
+      "artifactSha256": "fe8a835e15f2f4bf42091a26b4d80a5ab7014dcca8ff8fe0f6fb2620159ae046",
+      "artifactBytes": 36708,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_opt.dart -o <out>/int8_resnet_infer_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "fe8a835e15f2f4bf42091a26b4d80a5ab7014dcca8ff8fe0f6fb2620159ae046",
+          "recipeSha256": "5a1360a5ea3836fb648520cc86625d05da171fb1a829dd2a6e5b52a0f0cd6cf5",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-quantized-image-inference",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart",
+      "sourceSha256": "1acfec6557784c757ee32b591a876671f926cc62ec14394c1699aef39b58c6fb",
+      "artifact": "int8_resnet_infer_dart.wasm",
+      "artifactSha256": "fad29c70d3e9f569a91118b718d69f9a338cea338bac9f9b145c0ee04713fbce",
+      "artifactBytes": 37004,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer.dart -o <out>/int8_resnet_infer_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "fad29c70d3e9f569a91118b718d69f9a338cea338bac9f9b145c0ee04713fbce",
+          "recipeSha256": "24bb686ba5c3124e350892c1ccdf9237fc7dbbf4961f2189d3a18a0b0ab76787",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-quantized-image-inference",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/ml-quantized-image-inference/int8_resnet_infer_go.go",
+      "sourceSha256": "a1de5f19c06185d4e32eb1458e25e7d953450b79112a97a63f4dfccd798ea932",
+      "artifact": "int8_resnet_infer_go.wasm",
+      "artifactSha256": "c031bfc1a168fc63707765a2c235edf4d1681783a61dd93148033f16866e5849",
+      "artifactBytes": 2010065,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/ml-quantized-image-inference -trimpath \"-ldflags=-s -w\" -o <out>/int8_resnet_infer_go.wasm ./int8_resnet_infer_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "c031bfc1a168fc63707765a2c235edf4d1681783a61dd93148033f16866e5849",
+          "recipeSha256": "98718a1cad78989d761501dd8128c4281760ffac0f00ff34814cd72e315c3bb4",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2400,6 +3333,50 @@
           "recipeSha256": "0ce91156e8d8386a4dc45982d0b1100874b49d08f21d41ba88dd66c5304c24b8",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "dom-keyed-list-mutation",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.dart",
+      "sourceSha256": "c4101688513b2440ef204c71edbc804e54c01ce10a1b773e28c01435d46cdad7",
+      "artifact": "keyed_list_kernel_dart.wasm",
+      "artifactSha256": "27116064c4b1080db7eb65a791f4e6633c65f0d85c694f12c2368941fdac72b6",
+      "artifactBytes": 38376,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel.dart -o <out>/keyed_list_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "27116064c4b1080db7eb65a791f4e6633c65f0d85c694f12c2368941fdac72b6",
+          "recipeSha256": "d19b9eb1fdf72428dabf6d4f8ddeaa44703f74bcdd2963108c4fc49c5768eae6",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-keyed-list-mutation",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/dom-keyed-list-mutation/keyed_list_kernel_go.go",
+      "sourceSha256": "d36dfb469ed7af3fca75d7432e11b42a4cdf234cf587b2221e49d46112bdc429",
+      "artifact": "keyed_list_kernel_go.wasm",
+      "artifactSha256": "5eac3356a1106f6360c4f869d80f29f371419a6116dd90ca006d3a8a2b4158d0",
+      "artifactBytes": 2009606,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/dom-keyed-list-mutation -trimpath \"-ldflags=-s -w\" -o <out>/keyed_list_kernel_go.wasm ./keyed_list_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "5eac3356a1106f6360c4f869d80f29f371419a6116dd90ca006d3a8a2b4158d0",
+          "recipeSha256": "609c7cc6a52512127a5f743f46be12f4d2790faad7ce366cba7700991c524c88",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2496,6 +3473,72 @@
           "recipeSha256": "3eab121276376f79b5e8781897e75766de2e6bb3415cd757d7164f3af60d75fb",
           "firstObserved": "2026-11-04",
           "lastObserved": "2026-11-04"
+        }
+      ]
+    },
+    {
+      "workload": "ml-keyword-spotting-v1",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.dart",
+      "sourceSha256": "e76f7f8a9a4d5969a1f73484a29ab5006f1af303b9762f32057066f31f8bf7a7",
+      "artifact": "kws_kernel_dart_o4.wasm",
+      "artifactSha256": "172b20640e0e43b778f7934569258208a5789b94a9ae87c467d867bf7a45244b",
+      "artifactBytes": 94150,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_opt.dart -o <out>/kws_kernel_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "172b20640e0e43b778f7934569258208a5789b94a9ae87c467d867bf7a45244b",
+          "recipeSha256": "8c7a843a9dbb884664318c4bf664fe1465e597ba4e1d680e0f106c5785d6209b",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-keyword-spotting-v1",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart",
+      "sourceSha256": "5905009f17c76daedbe609e6e98d626c2919851507e55a5f172d34fc1d462969",
+      "artifact": "kws_kernel_dart.wasm",
+      "artifactSha256": "4dc7a1f501dcb2ba154dfa6b4bd3a71e4cf26e1f2054c9d266175c3e69aef3e8",
+      "artifactBytes": 92434,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel.dart -o <out>/kws_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "4dc7a1f501dcb2ba154dfa6b4bd3a71e4cf26e1f2054c9d266175c3e69aef3e8",
+          "recipeSha256": "78b8190cfdf1c12ffa1025b489fdc15c69261fb6438abc1bb8f0248f89f30457",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-keyword-spotting-v1",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/ml-keyword-spotting/kws_kernel_go.go",
+      "sourceSha256": "17fe713d63b2a8d16955e303eba83018c85a5fd8c97c857217570289867fb8cb",
+      "artifact": "kws_kernel_go.wasm",
+      "artifactSha256": "e303e910ad553cfa8b91621441ead0ca171b83fafe83ef597c76798519e9ae01",
+      "artifactBytes": 2025202,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/ml-keyword-spotting -trimpath \"-ldflags=-s -w\" -o <out>/kws_kernel_go.wasm ./kws_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "e303e910ad553cfa8b91621441ead0ca171b83fafe83ef597c76798519e9ae01",
+          "recipeSha256": "33d4ee7b778923b6c1f8e92f58dbb8b76259e13bf153f720fe816dd306dce591",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2613,6 +3656,50 @@
     },
     {
       "workload": "text-markdown-cms",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.dart",
+      "sourceSha256": "7b5d0239182b5b63de101f96ea91d1b3bffa946e971d60a09dc6fde4cf4b30ed",
+      "artifact": "markdown_cms_kernel_dart.wasm",
+      "artifactSha256": "33c483b2021f8dbb19a6d29c6c945459d8f5ffadb93b8a1d3721aa22e3f17196",
+      "artifactBytes": 55214,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.dart -o <out>/markdown_cms_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "33c483b2021f8dbb19a6d29c6c945459d8f5ffadb93b8a1d3721aa22e3f17196",
+          "recipeSha256": "f83f60240a211ec1bb02683b263f005c564d049aab6723d506fd60606d4155f7",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "text-markdown-cms",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel_go.go",
+      "sourceSha256": "efb5231d9375b718da77d83fecf651c79dc582b3f08858eef7eee92464652afc",
+      "artifact": "markdown_cms_kernel_go.wasm",
+      "artifactSha256": "1bd3f0088a2f5d021a37afbc2f0165542fdbe3f87e7cf3f2ce19625bc4a2de2c",
+      "artifactBytes": 2023040,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/text-markdown-cms -trimpath \"-ldflags=-s -w\" -o <out>/markdown_cms_kernel_go.wasm ./markdown_cms_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "1bd3f0088a2f5d021a37afbc2f0165542fdbe3f87e7cf3f2ce19625bc4a2de2c",
+          "recipeSha256": "548260c0d661cf1043387b05f6d323160a32cfcb59d724247ed32ee37593eef5",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "text-markdown-cms",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/text-markdown-cms/markdown_cms_kernel.rs",
@@ -2706,20 +3793,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.dart",
-      "sourceSha256": "e09dcbbd37d762c5f2e3762162943de922a3e9986d8425e5fa2c1c480381dde0",
+      "sourceSha256": "15123d6b604e09de9b83e1c0ad8700b27ea7d4f6ccd4c5829404a2cadc2881ac",
       "artifact": "mesh_repair_dart.wasm",
-      "artifactSha256": "adc1ad7fdbaceb9d7a290734e5be8d1987fa95edb5a038287dab268f4478ea62",
-      "artifactBytes": 46072,
+      "artifactSha256": "633236e23f27385b2892630cdd72837afbbef75ab5d943f4b93d23233df1697d",
+      "artifactBytes": 34787,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.dart -o <out>/mesh_repair_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair.dart -o <out>/mesh_repair_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "adc1ad7fdbaceb9d7a290734e5be8d1987fa95edb5a038287dab268f4478ea62",
-          "recipeSha256": "00d27702c3e730abb6c7a68fb675cb9895adfa34766f48e75928c55c5ca45ee9",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "633236e23f27385b2892630cdd72837afbbef75ab5d943f4b93d23233df1697d",
+          "recipeSha256": "072f7370e0e9678a56665c8c2776f107b572c40224b429814299404aad405086",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "cad-mesh-repair",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/cad-mesh-repair/mesh_repair_go.go",
+      "sourceSha256": "0f3c04f5630ffdccfb91354130c420b97cc6080481bc78725384acfb8afc03a7",
+      "artifact": "mesh_repair_go.wasm",
+      "artifactSha256": "7100884205c7b473ad6079f84c09d0e28b2137e4f05fb6fa74d88cc24c99e048",
+      "artifactBytes": 2029622,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/cad-mesh-repair -trimpath \"-ldflags=-s -w\" -o <out>/mesh_repair_go.wasm ./mesh_repair_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "7100884205c7b473ad6079f84c09d0e28b2137e4f05fb6fa74d88cc24c99e048",
+          "recipeSha256": "e1f51ed6f55d993fe3817d6d8b9f44753b675131b8a52ef7d7609b1fc691127e",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2750,6 +3859,50 @@
           "recipeSha256": "3bbde2b5d30f603c126105d5855da378754bb1d17fdcc32e4c823eb640218c02",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "tooling-minify-format",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source.dart",
+      "sourceSha256": "89a81de77c69c1f19b1db801f257fe0ce3592666071059bd3f6598d6f02c3e77",
+      "artifact": "minify_source_dart.wasm",
+      "artifactSha256": "89846b37dadf6e6fad4915eed4f32dfc064efa0188075e9ea6a92908820c7a18",
+      "artifactBytes": 47212,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/tooling-minify-format/minify_source.dart -o <out>/minify_source_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "89846b37dadf6e6fad4915eed4f32dfc064efa0188075e9ea6a92908820c7a18",
+          "recipeSha256": "b3489d04b1b85e7b5439518b810b98aa5ef7786d93a7339ad3af6ec4102b96c7",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "tooling-minify-format",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/tooling-minify-format/minify_source_go.go",
+      "sourceSha256": "11abf138a3c800707b93d07f24d4be8a9da8aeb6ae9c7e0fb7d21dec7eda86cd",
+      "artifact": "minify_source_go.wasm",
+      "artifactSha256": "9425ba4fded1463306b46c1db38764699b18ff72f7e3261b083ba43749149502",
+      "artifactBytes": 2027543,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/tooling-minify-format -trimpath \"-ldflags=-s -w\" -o <out>/minify_source_go.wasm ./minify_source_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "9425ba4fded1463306b46c1db38764699b18ff72f7e3261b083ba43749149502",
+          "recipeSha256": "7cd1c032e10eec2588d107a213feae4eccc0b070394cd03d42ced3177c2855c6",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2845,23 +3998,67 @@
     },
     {
       "workload": "ml-dense-mlp",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart",
+      "sourceSha256": "c617f8c703a3c014ff972ac3f4e640bfdb13b10574b4edac681d37700bfa12c0",
+      "artifact": "mlp_forward_dart_o4.wasm",
+      "artifactSha256": "749cf6d8d8cfe2ad53f07cf2a94c4bb55832d81bc2f73648c109da2209591f9e",
+      "artifactBytes": 37396,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_opt.dart -o <out>/mlp_forward_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "749cf6d8d8cfe2ad53f07cf2a94c4bb55832d81bc2f73648c109da2209591f9e",
+          "recipeSha256": "a95f803d7f4fefea96ffe3bd988853fbd21c9316159d7462fe543210c525a70e",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-dense-mlp",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart",
-      "sourceSha256": "b37bbaf2af14be1c3056edbe53266123abcadd6ba3706d5adf16d128a65d503a",
+      "sourceSha256": "943561ef86abb664ebffcf9d50bb7ae19d49ca172eeb37266f004c8d9551ffb6",
       "artifact": "mlp_forward_dart.wasm",
-      "artifactSha256": "660bef812f808a8683220e37ce5b4c779b47cfbe698a41d74de308c0faf929d1",
-      "artifactBytes": 40779,
+      "artifactSha256": "ffd6053045bf641c5b208c5072878ec3dd4154a94ff5994ae780c5673d977c66",
+      "artifactBytes": 37026,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart -o <out>/mlp_forward_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart -o <out>/mlp_forward_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "660bef812f808a8683220e37ce5b4c779b47cfbe698a41d74de308c0faf929d1",
-          "recipeSha256": "5c73c8b51eea8ae36804a2f45d3ea1104f301c073d1e0ebabc73039e319360a0",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "ffd6053045bf641c5b208c5072878ec3dd4154a94ff5994ae780c5673d977c66",
+          "recipeSha256": "8766e7d740c7a5d78162550784136b7fc226ec7abebcf6987c31254bb749b726",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-dense-mlp",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward_go.go",
+      "sourceSha256": "0f79eb962628926be9f615823e74e8a73371b3cb418d6f5f266f53ef74823a16",
+      "artifact": "mlp_forward_go.wasm",
+      "artifactSha256": "2fdfa19afa066033e0b063fb6ab9823aa2e5b2b89f1e83c069843f3d1e883419",
+      "artifactBytes": 2014332,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/ml-dense-mlp -trimpath \"-ldflags=-s -w\" -o <out>/mlp_forward_go.wasm ./mlp_forward_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "2fdfa19afa066033e0b063fb6ab9823aa2e5b2b89f1e83c069843f3d1e883419",
+          "recipeSha256": "096fb71bad0f542af308f11b980951d28d3bfe0ca00eb6c6076a1da1cd9b99c8",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -2990,20 +4187,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart",
-      "sourceSha256": "dabde3a5ff56d26c6356f948a175323bf8324a9ea28282702803d4eb743c23ad",
+      "sourceSha256": "69cff47f667cfdfe8edea545c28ae206f68faa5acace347e33d57bf5dae7884a",
       "artifact": "myers_diff_dart.wasm",
-      "artifactSha256": "e7e68090a86398409c4119f6ce1920736b0f8854cce4aca452c2f39eecb04e86",
-      "artifactBytes": 44023,
+      "artifactSha256": "0678bc6abd33b4b6d2ba07901b8f9c7d59342374e98f3ddc4064b9e85d096c33",
+      "artifactBytes": 40549,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart -o <out>/myers_diff_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart -o <out>/myers_diff_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "e7e68090a86398409c4119f6ce1920736b0f8854cce4aca452c2f39eecb04e86",
-          "recipeSha256": "20fd6cc13f5ac02e9c9e1b6d2e8c5d93eb0403cc51808f5ba31fd5026a9633af",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "0678bc6abd33b4b6d2ba07901b8f9c7d59342374e98f3ddc4064b9e85d096c33",
+          "recipeSha256": "5c03d05818fe4c70c164e3e36982e0c0a6cd5a910061fb306aa925f274bd1a8f",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "text-diff-patch",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/text-diff-patch/myers_diff_go.go",
+      "sourceSha256": "18cde669aa0aa7c13dbddc11b5026e72c8ab11a4162338decac83460befe8de9",
+      "artifact": "myers_diff_go.wasm",
+      "artifactSha256": "e6770768c1209b9372152537fb6f154e70e0b4e39b7ec1c8b1cfeb3f01da39c2",
+      "artifactBytes": 2015581,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/text-diff-patch -trimpath \"-ldflags=-s -w\" -o <out>/myers_diff_go.wasm ./myers_diff_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "e6770768c1209b9372152537fb6f154e70e0b4e39b7ec1c8b1cfeb3f01da39c2",
+          "recipeSha256": "fa00fe1ca08426bf836b5a6be504d131c92acea6d4a87c0faee8737d7883b19a",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -3129,23 +4348,67 @@
     },
     {
       "workload": "simulation-nbody-cloth",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.dart",
+      "sourceSha256": "58e63b7a0993e690077fdc87c87e6ae4e7e348f4c6438de333a5fc18f3b92d00",
+      "artifact": "nbody_step_dart_o4.wasm",
+      "artifactSha256": "41952cf7e3660c230d5fe62842b7e5bcf9aefe752d5b570c0efdd3f4cacade22",
+      "artifactBytes": 36976,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_opt.dart -o <out>/nbody_step_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "41952cf7e3660c230d5fe62842b7e5bcf9aefe752d5b570c0efdd3f4cacade22",
+          "recipeSha256": "b11b2f256a7734919b7968a8b20d42a9b4bbd80f7c1e0ae7e273dbfdded7cb66",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "simulation-nbody-cloth",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart",
-      "sourceSha256": "6ec68adeae87493da007aed948a372d527718ecbac10fdf7cbea46665bbf720b",
+      "sourceSha256": "1b586546f9be044da3f64c233e5426d225e4581b0c3539366ddcde7f0c0efe07",
       "artifact": "nbody_step_dart.wasm",
-      "artifactSha256": "69c2fc8d2a7ce4509a636b8991c85ae7d5fdfc03e7f247cd480a3735fa24cad1",
-      "artifactBytes": 40849,
+      "artifactSha256": "5317cd99eb6a5eb541db4651a0a407a3b036a50dd1f28b472977bd8cadaf2d90",
+      "artifactBytes": 47346,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart -o <out>/nbody_step_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/simulation-nbody-cloth/nbody.dart -o <out>/nbody_step_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "69c2fc8d2a7ce4509a636b8991c85ae7d5fdfc03e7f247cd480a3735fa24cad1",
-          "recipeSha256": "f96488be1a915c3ee4c4a166cd14b65aecb8ecef471f19a28659ae66b26141cc",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "5317cd99eb6a5eb541db4651a0a407a3b036a50dd1f28b472977bd8cadaf2d90",
+          "recipeSha256": "87eb5722ea23c481f03c5c0e279af191d9bdc3a82d63b5ae720e6c3429e2cf49",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "simulation-nbody-cloth",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/simulation-nbody-cloth/nbody_step_go.go",
+      "sourceSha256": "390447a7fb5675b79960ba3aacc041d03ac856a98d85b9e1ad1ab9f65cf2e43d",
+      "artifact": "nbody_step_go.wasm",
+      "artifactSha256": "c42c92747000048d2bc62712454e932009c45f389c9aad13b9d60e4414073851",
+      "artifactBytes": 2013056,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/simulation-nbody-cloth -trimpath \"-ldflags=-s -w\" -o <out>/nbody_step_go.wasm ./nbody_step_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "c42c92747000048d2bc62712454e932009c45f389c9aad13b9d60e4414073851",
+          "recipeSha256": "8f3513bddf386ecdbe8bb4879c8c2b1a1d6e7cf3d0a500dfaaeff77a5f922d9e",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -3271,6 +4534,50 @@
     },
     {
       "workload": "dom-nested-tree-mutation",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.dart",
+      "sourceSha256": "9ca4568857a0773b1906a16bc246686179d7bf71506ab36e80199a85dba99a58",
+      "artifact": "nested_tree_kernel_dart.wasm",
+      "artifactSha256": "0f0ab1a10fb5bfb9a291618fe6198f22d136e77d0a3ca96f8ee61cb5cf1949b1",
+      "artifactBytes": 38092,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.dart -o <out>/nested_tree_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "0f0ab1a10fb5bfb9a291618fe6198f22d136e77d0a3ca96f8ee61cb5cf1949b1",
+          "recipeSha256": "69206986c51d98d81a7c84888b1feb2ad760d202af40980937114ea47848a6a3",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-nested-tree-mutation",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel_go.go",
+      "sourceSha256": "dead9278734ba4799675795f44b715a1fdf5869dcafcf717b766e935bb30c86c",
+      "artifact": "nested_tree_kernel_go.wasm",
+      "artifactSha256": "302dd127e0aae7fbf53cd3df07fe30e49b966029d388e696afb97058a3751b4c",
+      "artifactBytes": 2008705,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/dom-nested-tree-mutation -trimpath \"-ldflags=-s -w\" -o <out>/nested_tree_kernel_go.wasm ./nested_tree_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "302dd127e0aae7fbf53cd3df07fe30e49b966029d388e696afb97058a3751b4c",
+          "recipeSha256": "47125d9c9b5baaf6cb64e0917adf9f1c2377393e54dab783040ecbe3816ea5e1",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-nested-tree-mutation",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/dom-nested-tree-mutation/nested_tree_kernel.rs",
@@ -3353,23 +4660,67 @@
     },
     {
       "workload": "ml-numeric-kernels",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.dart",
+      "sourceSha256": "f4ce08d0a4d22abb82a466e4042043f97a66efcc47f91c09cddf326459f1dac1",
+      "artifact": "numeric_kernels_dart_o4.wasm",
+      "artifactSha256": "12478d1f2f711f060c51c47369180c5988469c599ec5efdcd140f6a7c0d6a578",
+      "artifactBytes": 39048,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_opt.dart -o <out>/numeric_kernels_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "12478d1f2f711f060c51c47369180c5988469c599ec5efdcd140f6a7c0d6a578",
+          "recipeSha256": "7c360457dbdae9693cfd90fe9846f7c59b0a370d9aa5dfccc1ca24e5322827cb",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-numeric-kernels",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart",
-      "sourceSha256": "b56bf6eea48cc00e1a0e0c1827ed5ea281053d175376cb5222c1548835a561a1",
+      "sourceSha256": "b6c78ab3bddd1891a53c6fa32853e34a00593bf5bb60144fc817da50b331040f",
       "artifact": "numeric_kernels_dart.wasm",
-      "artifactSha256": "a9b08837a4ed8846500826803c8eed3db5ed40d8f4f04bf020676ac1cf580d98",
-      "artifactBytes": 42343,
+      "artifactSha256": "fdef0d1b0b40392119b74abc76e18ff114e41a152c1018f507b4c4ca3db606b4",
+      "artifactBytes": 43815,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart -o <out>/numeric_kernels_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels.dart -o <out>/numeric_kernels_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "a9b08837a4ed8846500826803c8eed3db5ed40d8f4f04bf020676ac1cf580d98",
-          "recipeSha256": "f4191eacdc967682e61d99856f89cd0049ee2b04edfccce91051c7408b04a138",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "fdef0d1b0b40392119b74abc76e18ff114e41a152c1018f507b4c4ca3db606b4",
+          "recipeSha256": "c44dad6fb97ca837be833a4672179ae7abdc339367ab083c9f733c5bb5bf56e4",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "ml-numeric-kernels",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/ml-numeric-kernels/numeric_kernels_go.go",
+      "sourceSha256": "b302d06f81bd39b59e6f3adaf0d692ec0916a1948062186c1b03cbce82a3f57e",
+      "artifact": "numeric_kernels_go.wasm",
+      "artifactSha256": "39322d14445088e49892f15b6a65154a10c199dcffd91d8f1982813b7dfb612e",
+      "artifactBytes": 2064505,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/ml-numeric-kernels -trimpath \"-ldflags=-s -w\" -o <out>/numeric_kernels_go.wasm ./numeric_kernels_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "39322d14445088e49892f15b6a65154a10c199dcffd91d8f1982813b7dfb612e",
+          "recipeSha256": "5baedeea4e00b3ca9cac9a7ee0106c170eabb9968624919a08293538c8139f60",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -3495,23 +4846,67 @@
     },
     {
       "workload": "database-olap-chart",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_opt.dart",
+      "sourceSha256": "ddcc171e2b21ce5dd6f91f1624afd92abd8fdee5dc93f169c32204b8cfd8d152",
+      "artifact": "olap_dart_o4.wasm",
+      "artifactSha256": "48ada5f43abb81769f1d8178188ef5322c9fefdc5816c3e43b841ff36e29bd5f",
+      "artifactBytes": 37084,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/database-olap-chart/olap_opt.dart -o <out>/olap_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "48ada5f43abb81769f1d8178188ef5322c9fefdc5816c3e43b841ff36e29bd5f",
+          "recipeSha256": "5cd597cef8ba35eb11a937ac67c9d8b826440971827eb018d03bacfb484433c9",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "database-olap-chart",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/database-olap-chart/olap.dart",
-      "sourceSha256": "8429916aabcc1d0034fa5a850e6bce2227e87e3ef47866405d2e62896aa49e9d",
+      "sourceSha256": "9cc43af5932f61d739316f9dc697676dff3b5c25b0aae891e0789b24e991726b",
       "artifact": "olap_dart.wasm",
-      "artifactSha256": "88974cb29ec0b9309957acd6ab6c755dfeed2990aad2fd018cba98c74978de2d",
-      "artifactBytes": 55016,
+      "artifactSha256": "62f6922b7277e8a069247b437abe49a891e8dcec284a9bff5401323c22bf16b1",
+      "artifactBytes": 46728,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/database-olap-chart/olap.dart -o <out>/olap_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/database-olap-chart/olap.dart -o <out>/olap_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "88974cb29ec0b9309957acd6ab6c755dfeed2990aad2fd018cba98c74978de2d",
-          "recipeSha256": "1dd07a11c351cdf3ac4caf811c18ccadfcc02652a7bf2e2fbeb303d9b434a386",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "62f6922b7277e8a069247b437abe49a891e8dcec284a9bff5401323c22bf16b1",
+          "recipeSha256": "1eb45baeed6a38c48b9c6fcd49dcd853f20a4ec3fe4df27a24630e2ce5dd9417",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "database-olap-chart",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/database-olap-chart/olap_go.go",
+      "sourceSha256": "c6bdf1161b98637d8352ed52f9557f646e934b13c29f0a42c2c5f1a88aec94a2",
+      "artifact": "olap_go.wasm",
+      "artifactSha256": "62ad924b52a3cb0a7695beb703a3cd78782732c438e7875917b3ae26109f4525",
+      "artifactBytes": 2018020,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/database-olap-chart -trimpath \"-ldflags=-s -w\" -o <out>/olap_go.wasm ./olap_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "62ad924b52a3cb0a7695beb703a3cd78782732c438e7875917b3ae26109f4525",
+          "recipeSha256": "c2d00837ada75f600c45f82091d68dec45874d981738aad29f55023da0e5d0ac",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -3637,23 +5032,67 @@
     },
     {
       "workload": "graphics-cpu-path-tracer",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.dart",
+      "sourceSha256": "a44d052dcd24332919079f5fedd1533eaa14ff789db2b061d5786bb0ff020b10",
+      "artifact": "path_tracer_dart_o4.wasm",
+      "artifactSha256": "169fb7ff5551b21a7215122c6fae06772b4038d69f41352303219861a0a25572",
+      "artifactBytes": 37657,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_opt.dart -o <out>/path_tracer_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "169fb7ff5551b21a7215122c6fae06772b4038d69f41352303219861a0a25572",
+          "recipeSha256": "c3166daa7b9e7b96539fe8db8eb6ca835b0d4c19c30df52de8609c47a609e244",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "graphics-cpu-path-tracer",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
-      "sourceSha256": "6535d23ec0cf8afb81fc78c7a175ceaf9aa6e9514b5f289a62d73d8d6e85568b",
+      "sourceSha256": "f9954df7a3b47bf2d59e25533fb893d117fe335d7604ee5fde071315f0a85da4",
       "artifact": "path_tracer_dart.wasm",
-      "artifactSha256": "7adce42784492ea498f5bc3ac071cf7ee89c58a2faaa3126bc324f02e58038ab",
-      "artifactBytes": 38356,
+      "artifactSha256": "79909ecef684480f930f7270e974abe34b9fd83bc255dec2d7ff68abd124e114",
+      "artifactBytes": 36566,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart -o <out>/path_tracer_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart -o <out>/path_tracer_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "7adce42784492ea498f5bc3ac071cf7ee89c58a2faaa3126bc324f02e58038ab",
-          "recipeSha256": "a35f138297d7a9a1fff3ee972a1bfa501e8a60ac6d5ba198ebe11e0b1bca1d14",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "79909ecef684480f930f7270e974abe34b9fd83bc255dec2d7ff68abd124e114",
+          "recipeSha256": "50bf726746fd8c7386097c3c5662a790d6f3a70cda3387157c49b514ce01cddc",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "graphics-cpu-path-tracer",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer_go.go",
+      "sourceSha256": "6c936d21f373f3c866f6a1e3dc831d4231fd0b7b4cead4f9cba763c541055151",
+      "artifact": "path_tracer_go.wasm",
+      "artifactSha256": "cc9d1c70b9b911d6cc87c2e3a47ee09469fc3b9affb1a57baa1afde3ebe4cef7",
+      "artifactBytes": 2008167,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/graphics-cpu-path-tracer -trimpath \"-ldflags=-s -w\" -o <out>/path_tracer_go.wasm ./path_tracer_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "cc9d1c70b9b911d6cc87c2e3a47ee09469fc3b9affb1a57baa1afde3ebe4cef7",
+          "recipeSha256": "b45eac80607398bee15099ea041e6824f140ea4f40571040edc44199749c483a",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -3779,6 +5218,50 @@
     },
     {
       "workload": "game-canvas-entity-pathfinding",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.dart",
+      "sourceSha256": "ee2c6b00eabbe7117e565e2a8692eb1e2082336b9cb5a0ec064456f42e29b57f",
+      "artifact": "pathfinding_kernel_dart.wasm",
+      "artifactSha256": "b09ba1ec7f4fdfbc4f2f7157fb243dd2c9066c78b8583bcf983b6e1a0ea8691c",
+      "artifactBytes": 49830,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.dart -o <out>/pathfinding_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "b09ba1ec7f4fdfbc4f2f7157fb243dd2c9066c78b8583bcf983b6e1a0ea8691c",
+          "recipeSha256": "e03bee3c4d3dbde0676713531fdd20989dc2749c032cb54e8a55bb66fcee8bf6",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "game-canvas-entity-pathfinding",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel_go.go",
+      "sourceSha256": "cd4622a9328459446f718e0b7cfdff2cbddf2fd46e14731c9f99f1082cc9adc2",
+      "artifact": "pathfinding_kernel_go.wasm",
+      "artifactSha256": "d88b5fd5cfca9d503343bb1405a8940f5f13833482d6d8ff8ec8ad6087c3f9cc",
+      "artifactBytes": 2010325,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/game-canvas-entity-pathfinding -trimpath \"-ldflags=-s -w\" -o <out>/pathfinding_kernel_go.wasm ./pathfinding_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "d88b5fd5cfca9d503343bb1405a8940f5f13833482d6d8ff8ec8ad6087c3f9cc",
+          "recipeSha256": "8678fee03ec27d52ee04d4e82ace25631e15470d1da8b41bb80e228810105f3e",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "game-canvas-entity-pathfinding",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/game-canvas-entity-pathfinding/pathfinding_kernel.rs",
@@ -3869,6 +5352,50 @@
     },
     {
       "workload": "network-pcap-decode",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.dart",
+      "sourceSha256": "ce85e1a5ae011c063e4d8e4ef3d8c7ec689090ff6a53e2c65527ff2a0d3a03f3",
+      "artifact": "pcap_decode_dart.wasm",
+      "artifactSha256": "1c26f962aabae31699d5782f5ee3f67f652d71a7cdf627ed7ebad5a244118cfe",
+      "artifactBytes": 42101,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.dart -o <out>/pcap_decode_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "1c26f962aabae31699d5782f5ee3f67f652d71a7cdf627ed7ebad5a244118cfe",
+          "recipeSha256": "deab915507ba4196a8439fe692e30dbf3dda4d0b53f988fe2e027a5dc61dd3f9",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "network-pcap-decode",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode_go.go",
+      "sourceSha256": "2b5cb9bb53dab6a655835a3b755925670a5f8495c7f3e7e381a60cfeac9e623b",
+      "artifact": "pcap_decode_go.wasm",
+      "artifactSha256": "356f7321148fc8e22c5437099f1119674b66ba9f133e203702b6616ac0758792",
+      "artifactBytes": 2022481,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/network-pcap-decode -trimpath \"-ldflags=-s -w\" -o <out>/pcap_decode_go.wasm ./pcap_decode_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "356f7321148fc8e22c5437099f1119674b66ba9f133e203702b6616ac0758792",
+          "recipeSha256": "d6a0ea5da60c4acd10def887c061a2a7ff3c4b451b3e4a29f81c3b5fa80e00fc",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "network-pcap-decode",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/network-pcap-decode/pcap_decode.rs",
@@ -3954,28 +5481,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.dart",
-      "sourceSha256": "62dd02aa177237326b32a840a6d1dc24c1690a24ade3616bda2bf04698d01c44",
+      "sourceSha256": "dfe90fc75cc865fc053e61c2f167ae280a6e4bc5b2315e870f7d2511d0740e72",
       "artifact": "pdf_engine_dart.wasm",
-      "artifactSha256": "dc29c8db4ef7c2b89ebf55126dcae24c1712204a3cbcd9ed3c21b767361ba725",
-      "artifactBytes": 61975,
+      "artifactSha256": "8b9a05e2bee3eab96c2e5981d8c6dc20800b04c03997ce5273cd92906cd5cebf",
+      "artifactBytes": 52466,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.dart -o <out>/pdf_engine_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine.dart -o <out>/pdf_engine_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "dc29c8db4ef7c2b89ebf55126dcae24c1712204a3cbcd9ed3c21b767361ba725",
-          "recipeSha256": "5ef45fcb3ebe5916651a87a7a7415d284ab2001363c46845328b69b51c8fd78e",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
-        },
+          "artifactSha256": "8b9a05e2bee3eab96c2e5981d8c6dc20800b04c03997ce5273cd92906cd5cebf",
+          "recipeSha256": "67ad81c8f420d3203b8e4157595be2647a5c43af2cc7167f27d83721ad9167b3",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "document-pdf-viewer",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/document-pdf-viewer/pdf_engine_go.go",
+      "sourceSha256": "b5b0980c70428d373cc5f16fa6dabf472010f1149674e522df407ba74578c932",
+      "artifact": "pdf_engine_go.wasm",
+      "artifactSha256": "940a58d4be7085829d088984a920a4b4894d6070257fb69dd36fb1bb4a72b820",
+      "artifactBytes": 2092204,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/document-pdf-viewer -trimpath \"-ldflags=-s -w\" -o <out>/pdf_engine_go.wasm ./pdf_engine_go.go",
+      "reproductions": [
         {
-          "toolchain": "tc-4d072f3781dd",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "dc29c8db4ef7c2b89ebf55126dcae24c1712204a3cbcd9ed3c21b767361ba725",
-          "recipeSha256": "5ef45fcb3ebe5916651a87a7a7415d284ab2001363c46845328b69b51c8fd78e",
-          "firstObserved": "2026-11-04",
-          "lastObserved": "2026-11-04"
+          "artifactSha256": "940a58d4be7085829d088984a920a4b4894d6070257fb69dd36fb1bb4a72b820",
+          "recipeSha256": "cff3eee9889f80459f481ba6f6b8e7b424adb00ca538d2493ad83fc5796d9712",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -4014,6 +5555,72 @@
           "recipeSha256": "91b279c87f7569a9294821c376c3901fa63a4accc1a63ecb528fb3fb4e23200a",
           "firstObserved": "2026-11-04",
           "lastObserved": "2026-11-04"
+        }
+      ]
+    },
+    {
+      "workload": "media-photo-thumbnail",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart",
+      "sourceSha256": "6f794d3883fe9b657d68d233393a332987e1e36b70306546a58ee285cd145ece",
+      "artifact": "photo_thumbnail_dart_o4.wasm",
+      "artifactSha256": "5aab1b8a9a74bdda49ebb8cb6300aa475fc9c76da85dad3c6bef8a5dcfd0fb4f",
+      "artifactBytes": 39884,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_opt.dart -o <out>/photo_thumbnail_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "5aab1b8a9a74bdda49ebb8cb6300aa475fc9c76da85dad3c6bef8a5dcfd0fb4f",
+          "recipeSha256": "e113374e8d7d441bb6373d19251bee7e5177097c30f53980f8b61eb600e344b9",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "media-photo-thumbnail",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart",
+      "sourceSha256": "c7ca2053d0a3e98bae6a1fc2ace00206c81d25aafcd1db61d039953e97d2d07b",
+      "artifact": "photo_thumbnail_dart.wasm",
+      "artifactSha256": "f239e3621fba4bdb96c6584d0b8c657b4671ea2dc8008d1bb179dcf7153a9cc2",
+      "artifactBytes": 48152,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail.dart -o <out>/photo_thumbnail_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "f239e3621fba4bdb96c6584d0b8c657b4671ea2dc8008d1bb179dcf7153a9cc2",
+          "recipeSha256": "c9e0fddce551f546e99fe6ca847f0cbff116cafb07a47dfd17f79923f7974f87",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "media-photo-thumbnail",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/media-photo-thumbnail/photo_thumbnail_go.go",
+      "sourceSha256": "bfb1436b501efc7e7c5923dac7c90f6cc553c3ee74ce2fd8d4f2613bd7f16bdd",
+      "artifact": "photo_thumbnail_go.wasm",
+      "artifactSha256": "f3a8f271a0f6a8d4d9ebdd251c6eb0beed6e002fbf80de33799ca36635f2669d",
+      "artifactBytes": 2013829,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/media-photo-thumbnail -trimpath \"-ldflags=-s -w\" -o <out>/photo_thumbnail_go.wasm ./photo_thumbnail_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "f3a8f271a0f6a8d4d9ebdd251c6eb0beed6e002fbf80de33799ca36635f2669d",
+          "recipeSha256": "a58e91b86babba8e34d7e75d4aeac62b7b0f8a48d38c1382bde18e90db25c9f3",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -4153,23 +5760,67 @@
     },
     {
       "workload": "numeric-polybench-panel",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.dart",
+      "sourceSha256": "f7579c241250fde4821c3045fbd10235e969d56b78b24a39a87f25553ef5d9cf",
+      "artifact": "polybench_dart_o4.wasm",
+      "artifactSha256": "91f63c39e0c4db84275b4749f9e932c5beebef32bac5c1366802845948946b97",
+      "artifactBytes": 40071,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/numeric-polybench-panel/polybench_opt.dart -o <out>/polybench_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "91f63c39e0c4db84275b4749f9e932c5beebef32bac5c1366802845948946b97",
+          "recipeSha256": "eb81bef866ac012206a5cd23866717f3d98b741ebdbaf17f753cf2594256d666",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "numeric-polybench-panel",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart",
-      "sourceSha256": "e9b48f40d7b9756c0795476fdf89b2a7bb210c195bfc8a39d59e8115e7173d90",
+      "sourceSha256": "6cca90b7325a3ed70d56a8e267e687c7586e0f76f4b513577c9c4f656596e878",
       "artifact": "polybench_dart.wasm",
-      "artifactSha256": "df5a365a13511dd3709a6b38e9fb7515e05dc559cab30ebb827c52f3d3791f4d",
-      "artifactBytes": 42265,
+      "artifactSha256": "045ab20a3597fa64126025a4f361aba3b3378a200ada4e010feb46a942aa4a17",
+      "artifactBytes": 40518,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart -o <out>/polybench_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart -o <out>/polybench_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "df5a365a13511dd3709a6b38e9fb7515e05dc559cab30ebb827c52f3d3791f4d",
-          "recipeSha256": "7706dd44898cb3817f3086ad3fdfca7981511d0b3d6069174372b5d5379f2b21",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "045ab20a3597fa64126025a4f361aba3b3378a200ada4e010feb46a942aa4a17",
+          "recipeSha256": "f28dac065013d4f15c6b3062142c434a0039e8f2089565418cc721964141d3cb",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "numeric-polybench-panel",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/numeric-polybench-panel/polybench_go.go",
+      "sourceSha256": "234ef726a2eb7e72126be475c79562e59c59f50a6837909f121a7583c7b3dea7",
+      "artifact": "polybench_go.wasm",
+      "artifactSha256": "7af5a474dfcb29702499707e19960e0310381cea5d06a9c2f1a94590bef136b9",
+      "artifactBytes": 2031375,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/numeric-polybench-panel -trimpath \"-ldflags=-s -w\" -o <out>/polybench_go.wasm ./polybench_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "7af5a474dfcb29702499707e19960e0310381cea5d06a9c2f1a94590bef136b9",
+          "recipeSha256": "6eb618199531efd895394ff9f66c1e76c08de9694c95668fe741bd528b6aeb7c",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -4317,6 +5968,50 @@
     },
     {
       "workload": "serialization-protobuf-gateway",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.dart",
+      "sourceSha256": "23974ad4b7d9b5560737c70bbdede5f54ceaf822abb73e7c4f04980899df1e4a",
+      "artifact": "protobuf_gateway_kernel_dart.wasm",
+      "artifactSha256": "b9bb41ea356cffa75a05da857c1461133c593010c1b8ed1d99beecba3f2ba5ac",
+      "artifactBytes": 50836,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.dart -o <out>/protobuf_gateway_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "b9bb41ea356cffa75a05da857c1461133c593010c1b8ed1d99beecba3f2ba5ac",
+          "recipeSha256": "5f61ef65f13c395afcb8738a9acd8b58138699d9fa895b455d81fb8873f624c7",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "serialization-protobuf-gateway",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel_go.go",
+      "sourceSha256": "c8664f72e2ca3cceb42da609783a32c03d4e424a2b2e1aed5355de1350b9226a",
+      "artifact": "protobuf_gateway_kernel_go.wasm",
+      "artifactSha256": "836180bb5a43526e9721c165c4f2dc30ab9928fc89aa718f8c00fcbd82df97b3",
+      "artifactBytes": 2015817,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/serialization-protobuf-gateway -trimpath \"-ldflags=-s -w\" -o <out>/protobuf_gateway_kernel_go.wasm ./protobuf_gateway_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "836180bb5a43526e9721c165c4f2dc30ab9928fc89aa718f8c00fcbd82df97b3",
+          "recipeSha256": "124d033e8c10158b4cec1d9f2976f4cbdf75e4f83593b12c64ac9e46c5e8156c",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "serialization-protobuf-gateway",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/serialization-protobuf-gateway/protobuf_gateway_kernel.rs",
@@ -4437,6 +6132,50 @@
     },
     {
       "workload": "regex-automata-duel-demo",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.dart",
+      "sourceSha256": "9a7505100ac5cccb9f3cbe5b0e28b1207f762a4619804be680c908c7755dd63d",
+      "artifact": "regex_scan_kernel_dart.wasm",
+      "artifactSha256": "e18cda6e6c5af799ade6b41a9a291d3ba35b0dd70dba60647f23b66f4b23a279",
+      "artifactBytes": 38374,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.dart -o <out>/regex_scan_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "e18cda6e6c5af799ade6b41a9a291d3ba35b0dd70dba60647f23b66f4b23a279",
+          "recipeSha256": "2877c93af5ac24e7e344df47d46f90caaf0ed4eb7b1a3ede164796efc24f7c7e",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "regex-automata-duel-demo",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel_go.go",
+      "sourceSha256": "af90206661fcb572167f2e6402a01f77c8b821d2b731b2fd4bd37b102ac75f3b",
+      "artifact": "regex_scan_kernel_go.wasm",
+      "artifactSha256": "082303a385b0df3982ae6da4e3536bfd519a4a7cb3d0eaa4fdf0ddad91a9ba1c",
+      "artifactBytes": 2011902,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/regex-automata-duel -trimpath \"-ldflags=-s -w\" -o <out>/regex_scan_kernel_go.wasm ./regex_scan_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "082303a385b0df3982ae6da4e3536bfd519a4a7cb3d0eaa4fdf0ddad91a9ba1c",
+          "recipeSha256": "a70e432004651d5360f29ed58355874eadde166f58b806360b9b181491382980",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "regex-automata-duel-demo",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/regex-automata-duel/regex_scan_kernel.rs",
@@ -4462,6 +6201,50 @@
           "recipeSha256": "60220db2bf62627c6abc3400c85d1c57b28d5dc6ba690abae256b3330e4f7827",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "server-wasi-request-handler",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.dart",
+      "sourceSha256": "e9c28f27a37bb0bddaf53cd924cc23238b09676e00b28647546ddda4e4055a19",
+      "artifact": "request_handler_dart.wasm",
+      "artifactSha256": "f96b220a0e2519f8a13346808ac7f51be42fa47aa1ae2e083f089e2b4c2a1931",
+      "artifactBytes": 54704,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/server-wasi-request-handler/request_handler.dart -o <out>/request_handler_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "f96b220a0e2519f8a13346808ac7f51be42fa47aa1ae2e083f089e2b4c2a1931",
+          "recipeSha256": "9c456c6b8b1865fa51a69a342461c7475e4cd15f24bd01e1b8c75b503c66ec47",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "server-wasi-request-handler",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/server-wasi-request-handler/request_handler_go.go",
+      "sourceSha256": "36e5dc13e10f88af6591d76e6d0e9711a5903aa39f804b48f68eec8e8d93ef1f",
+      "artifact": "request_handler_go.wasm",
+      "artifactSha256": "26c63b4f91e23bc5c2fa345a1b1e9fdbe71e519fe64546d58b4baddeb40db159",
+      "artifactBytes": 2023308,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/server-wasi-request-handler -trimpath \"-ldflags=-s -w\" -o <out>/request_handler_go.wasm ./request_handler_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "26c63b4f91e23bc5c2fa345a1b1e9fdbe71e519fe64546d58b4baddeb40db159",
+          "recipeSha256": "7d8d5504087f5a3cc19270ebdc3f4f25198fcc1745f181db0ef520ab14af3b4d",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -4557,23 +6340,67 @@
     },
     {
       "workload": "simulation-rigid-body-2d",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.dart",
+      "sourceSha256": "d53859730fc72f2238ab19fb05e4680d4621eb68b985ab6f6754de66fd1f29be",
+      "artifact": "rigid_dart_o4.wasm",
+      "artifactSha256": "785db5fe518ee17f928f35a6325a6d9b82c0848e4d2a73283593e529e79ab64e",
+      "artifactBytes": 48771,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine_opt.dart -o <out>/rigid_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "785db5fe518ee17f928f35a6325a6d9b82c0848e4d2a73283593e529e79ab64e",
+          "recipeSha256": "6ccf53c80c64d98ee1a1c1a610608f638ed07eb5c94103beb0ffdbfaef238f3f",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "simulation-rigid-body-2d",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart",
-      "sourceSha256": "25f04187e6bd93fff62ee306bc15055a1308cfef6a0513ef4f87c6595595a3e2",
+      "sourceSha256": "4277bf82749dd1fe2e00201b88cb73bd9725fcd0a81305772f1bb7ba947372d3",
       "artifact": "rigid_dart.wasm",
-      "artifactSha256": "8023fad204df28220a7d36eecedd842eb924c75ec35206f09acc551184723eb0",
-      "artifactBytes": 65798,
+      "artifactSha256": "651a4b35b48d4fbf99bc3f2c48ea7d786e043ec8de878fb2f2070e1647edd46b",
+      "artifactBytes": 57019,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart -o <out>/rigid_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_engine.dart -o <out>/rigid_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "8023fad204df28220a7d36eecedd842eb924c75ec35206f09acc551184723eb0",
-          "recipeSha256": "96b13dfcd0097183968d8cad6071d110e99cc447b981c407db92b9a9b4897fca",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "651a4b35b48d4fbf99bc3f2c48ea7d786e043ec8de878fb2f2070e1647edd46b",
+          "recipeSha256": "90125e37877b9a694157285ba72e7e4055806d8ab49d1c50b9562af5dc705a9f",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "simulation-rigid-body-2d",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/simulation-rigid-body-2d/rigid_go.go",
+      "sourceSha256": "31078622be3f90cf7bb97e12868ede13cf483b59c19358b88e660ed231d0d784",
+      "artifact": "rigid_go.wasm",
+      "artifactSha256": "7e041356618b8ef161637d54b27b70af5f7fe22a0d7e51b9c3a23415d8169eb5",
+      "artifactBytes": 2029070,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/simulation-rigid-body-2d -trimpath \"-ldflags=-s -w\" -o <out>/rigid_go.wasm ./rigid_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "7e041356618b8ef161637d54b27b70af5f7fe22a0d7e51b9c3a23415d8169eb5",
+          "recipeSha256": "9d064c2b0965b331977c3160912b998460b71ce7ead19dc05cdf4e7b8de2a417",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -4672,20 +6499,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart",
-      "sourceSha256": "3f4d21d0e64c147929dd8f1582e8aa97b9b12aefbf2331e5624b92bc8d2434be",
+      "sourceSha256": "4b95bbd6347e22841608a4350ef172bdb5e3e169f1627948b5ba5daa29ef1fe8",
       "artifact": "scan_log_dart.wasm",
-      "artifactSha256": "ee37bab8e7f59e7bed4ab17bda1c2ece05470ff1d199baa96089bfea102d0a7e",
-      "artifactBytes": 41385,
+      "artifactSha256": "99f4f464bfa856ab318d61ba684dfdb8c0ded4f03311dec538e3b697a8a6f3e9",
+      "artifactBytes": 46179,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart -o <out>/scan_log_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart -o <out>/scan_log_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "ee37bab8e7f59e7bed4ab17bda1c2ece05470ff1d199baa96089bfea102d0a7e",
-          "recipeSha256": "090ab03629310d048852805e28ff856d88a2456852ca6eab6eb16e65eb2459e0",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "99f4f464bfa856ab318d61ba684dfdb8c0ded4f03311dec538e3b697a8a6f3e9",
+          "recipeSha256": "58c4685ee78097911068fa8cdf345c6a7d8f15d1a3ec25df4f7c22884546f903",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "text-regex-log-scan",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/text-regex-log-scan/scan_log_go.go",
+      "sourceSha256": "0c641eb4847f57c324ac3c4c066539fc0448213e4431e6db1ae7b9b11a7241de",
+      "artifact": "scan_log_go.wasm",
+      "artifactSha256": "0a5ae9180ae59f558e8825f33223fe40f9929bf979e72a86095e41bee8ee96a6",
+      "artifactBytes": 2001100,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/text-regex-log-scan -trimpath \"-ldflags=-s -w\" -o <out>/scan_log_go.wasm ./scan_log_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "0a5ae9180ae59f558e8825f33223fe40f9929bf979e72a86095e41bee8ee96a6",
+          "recipeSha256": "e84fa763667ecf9c46ae7793dd5c9a19757bc5af8dd3bf78506ee79fcdc822bb",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -4811,6 +6660,50 @@
     },
     {
       "workload": "server-ssr-template-v1",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.dart",
+      "sourceSha256": "3c4d426d6a37696105e768cc52a4e6675d8beac9cda108a5da7a982353626ece",
+      "artifact": "server_ssr_kernel_dart.wasm",
+      "artifactSha256": "f9427442280c36d08444edd97fb1bcd60251fff828e65bafff74a77e3db0485c",
+      "artifactBytes": 52761,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.dart -o <out>/server_ssr_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "f9427442280c36d08444edd97fb1bcd60251fff828e65bafff74a77e3db0485c",
+          "recipeSha256": "6b4d7b5c1b88825057d30f95b87859b080abec21d050f377f5d93b800aef6239",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "server-ssr-template-v1",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel_go.go",
+      "sourceSha256": "c7c224cb8418c890b301ebcc510cf0ab3ee032f9a28fc1f7384fe8478b26bad1",
+      "artifact": "server_ssr_kernel_go.wasm",
+      "artifactSha256": "55ffc9570d8096646d6722ff6a0c5fdd8b863b2704b79b18e83c93d968cf4884",
+      "artifactBytes": 2037306,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/server-ssr-template -trimpath \"-ldflags=-s -w\" -o <out>/server_ssr_kernel_go.wasm ./server_ssr_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "55ffc9570d8096646d6722ff6a0c5fdd8b863b2704b79b18e83c93d968cf4884",
+          "recipeSha256": "0501329d18d57e9eb5b726e039ee27d759a3a8f3707d62500e25179c7ad69470",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "server-ssr-template-v1",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/server-ssr-template/server_ssr_kernel.rs",
@@ -4931,23 +6824,67 @@
     },
     {
       "workload": "crypto-file-integrity",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.dart",
+      "sourceSha256": "c818843ca9c579679067ce112cf2ea2acfa0ee9d714983b9103b8818688d841e",
+      "artifact": "sha256_dart_o4.wasm",
+      "artifactSha256": "a9b9ee8bc7c17980be6c2ffe380e4ce4dc3a2123f023e6f00ef895cc19b39de7",
+      "artifactBytes": 41724,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/crypto-file-integrity/sha256_opt.dart -o <out>/sha256_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "a9b9ee8bc7c17980be6c2ffe380e4ce4dc3a2123f023e6f00ef895cc19b39de7",
+          "recipeSha256": "1df0478c1cd0815bd1f94e350b1c4b8fb91e35aa6248be0f8eb8f800ef82c964",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "crypto-file-integrity",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart",
-      "sourceSha256": "9682fcd96c7aaf51c9627da271a8b7c0644abc26cab3da6b90565242c416c6e1",
+      "sourceSha256": "e79eba7bc9ad37f3a8b7e6d51c3d17c7c1f0f49d9c079c345b81d458e7d81fcf",
       "artifact": "sha256_dart.wasm",
-      "artifactSha256": "07471ac1f5e420891cdfdd348252d9b2e78e1d56631f02f112a420c8c9ec9d4a",
-      "artifactBytes": 53795,
+      "artifactSha256": "73dc0806d5c9ac1046dc143375c4e1c1d528303eee40f849f503fb9f2e174636",
+      "artifactBytes": 49573,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart -o <out>/sha256_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart -o <out>/sha256_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "07471ac1f5e420891cdfdd348252d9b2e78e1d56631f02f112a420c8c9ec9d4a",
-          "recipeSha256": "b75b35aa6ebf6e52a4a9e55599e5c888d29b9d6485abf1f9daef6bb8d6451f79",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "73dc0806d5c9ac1046dc143375c4e1c1d528303eee40f849f503fb9f2e174636",
+          "recipeSha256": "0f965c174b7ef79faa83970fddee74dfcb46a336232ed1440de3782785dbd0ab",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "crypto-file-integrity",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/crypto-file-integrity/sha256_go.go",
+      "sourceSha256": "b87ae1ccb640d11a329666caf7dafc7d11ba0aa5aac34a2431e87374987f7022",
+      "artifact": "sha256_go.wasm",
+      "artifactSha256": "14d7da65cdcb567743a45ea199fb76713000bdc424d519700a02136f04a1466c",
+      "artifactBytes": 2012893,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/crypto-file-integrity -trimpath \"-ldflags=-s -w\" -o <out>/sha256_go.wasm ./sha256_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "14d7da65cdcb567743a45ea199fb76713000bdc424d519700a02136f04a1466c",
+          "recipeSha256": "2e3001854efd887a1f59cd488f342ab82fb84e30a249a252260f9b64b1b7d9f1",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -4978,6 +6915,50 @@
           "recipeSha256": "331ffbedb7248c293d4494ea81a1b2b380c37abb219ff7ab1fbb73629f879af2",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "numeric-fft-spectral-filter",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.dart",
+      "sourceSha256": "755c88c38f32606078f9ff95aa9245b858feb9e16efeed9a80887071379148e0",
+      "artifact": "spectral_filter_kernel_dart.wasm",
+      "artifactSha256": "16068ca25965de7dc4b24e8a9818228f9e71d09e085b7a3a3227f2fe29797c93",
+      "artifactBytes": 36693,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.dart -o <out>/spectral_filter_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "16068ca25965de7dc4b24e8a9818228f9e71d09e085b7a3a3227f2fe29797c93",
+          "recipeSha256": "a38aa735489e2f3c0c36178d6242644b0ee4afc6c2f5733c2ffbbc594fd5af93",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "numeric-fft-spectral-filter",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel_go.go",
+      "sourceSha256": "eec05275174b660cce729deadddd3e3cefddbd45c88574b3c30661ed5b954923",
+      "artifact": "spectral_filter_kernel_go.wasm",
+      "artifactSha256": "b7e5d76667857bbb571cfaac111db1d405f3d9788573947b4b1a61c7638bb09d",
+      "artifactBytes": 2013673,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/numeric-fft-spectral-filter -trimpath \"-ldflags=-s -w\" -o <out>/spectral_filter_kernel_go.wasm ./spectral_filter_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "b7e5d76667857bbb571cfaac111db1d405f3d9788573947b4b1a61c7638bb09d",
+          "recipeSha256": "0f8b6f3a8cf2b4278d61cc5704ac9c0ccc3db24564b374633f802bbd39964bb0",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -5073,23 +7054,67 @@
     },
     {
       "workload": "audio-stft",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_opt.dart",
+      "sourceSha256": "b44961cb6af428b97a9f5b2071cc49e2d7fbadbc126f38f89e58ab4152313b6f",
+      "artifact": "stft_dart_o4.wasm",
+      "artifactSha256": "92ce69cfdbbb3dd9459e1169b9deb51ddcec4db781e50c236900b50ae1f98fe4",
+      "artifactBytes": 35876,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/audio-stft/stft_opt.dart -o <out>/stft_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "92ce69cfdbbb3dd9459e1169b9deb51ddcec4db781e50c236900b50ae1f98fe4",
+          "recipeSha256": "9f51a4b1ef4d2ec22858ab99c61f7a1e2be24795c2e4874f2671cd9e2d3bb837",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-stft",
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/audio-stft/stft.dart",
-      "sourceSha256": "107b5def3b76280322c3b44909392d67d4e54c35db796190544b5a21e59f4d8d",
+      "sourceSha256": "58b6a92b11dc38c1370a7098cb6ed35c21a21c96c42d76201d373131746c90b6",
       "artifact": "stft_dart.wasm",
-      "artifactSha256": "c4e59de31983076115d56bde38f4a6e9d97d5401fa224046f855678b40a19a0f",
-      "artifactBytes": 40254,
+      "artifactSha256": "1e4d4e93103998c4ff86bb6f5e1f9fbed7fa0c55dfb0cf71b06df4b16f248135",
+      "artifactBytes": 36207,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/audio-stft/stft.dart -o <out>/stft_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/audio-stft/stft.dart -o <out>/stft_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "c4e59de31983076115d56bde38f4a6e9d97d5401fa224046f855678b40a19a0f",
-          "recipeSha256": "d9ca4efda8cabb2240dba51482dc15ee23a2ff7f54597a5c03ffdb51b3ebaf93",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "1e4d4e93103998c4ff86bb6f5e1f9fbed7fa0c55dfb0cf71b06df4b16f248135",
+          "recipeSha256": "0e0a335b162560e81279d37c1a7f2ce15c3c4dbad5ced8f8a670c145d3c9fbb0",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "audio-stft",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/audio-stft/stft_go.go",
+      "sourceSha256": "496ea14a39fe752902794b2af8c9492b4adbe6c8d9ab810110f62441bef243a2",
+      "artifact": "stft_go.wasm",
+      "artifactSha256": "6492f2d67ed71aea1f0152e627de1d3822e371cb64aa81289e0f828d91510b79",
+      "artifactBytes": 2006413,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/audio-stft -trimpath \"-ldflags=-s -w\" -o <out>/stft_go.wasm ./stft_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "6492f2d67ed71aea1f0152e627de1d3822e371cb64aa81289e0f828d91510b79",
+          "recipeSha256": "6514d9f1b7f47a7a2b39a89cd5f57fca1eac8741ec884ceb7b9663ef3a279b51",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -5280,8 +7305,8 @@
       "source": "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.c",
       "sourceSha256": "f6bf20a205bd2f7cbaba21efda8500ad41cbc08253e0a4d69dfddef7b0d24309",
       "artifact": "table_sort_kernel_c.wasm",
-      "artifactSha256": "9af2b66e905b10cb797a0f13e4dd3f8877232b42029620216bf768e317e5c1dc",
-      "artifactBytes": 2368,
+      "artifactSha256": "f93d5e4fb7204d74559d3c397a0825206922b1b2d7dce38ce4b485979e2f9b07",
+      "artifactBytes": 2812,
       "reproducesCommittedBytes": false,
       "command": "clang --target=wasm32 -O3 -nostdlib -ffreestanding -ffp-contract=off -Wl,--no-entry -Wl,--export-all -Wl,--initial-memory=131072 -o <out>/table_sort_kernel_c.wasm benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.c",
       "reproductions": [
@@ -5310,8 +7335,8 @@
       "source": "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.cpp",
       "sourceSha256": "9a2e3afc200fcb66578c2d6330a692632ed4e71eb6274702ee80196167102ae1",
       "artifact": "table_sort_kernel_cpp.wasm",
-      "artifactSha256": "3b89e81300bbf3edecb8756474eb4589abcc4e1d7b9673c6ff838b1791f00b22",
-      "artifactBytes": 2370,
+      "artifactSha256": "ef77adf486b6d64398a0d7447a67387ca1df049ff4fdb5fb87a637bcbc4c60e2",
+      "artifactBytes": 2814,
       "reproducesCommittedBytes": false,
       "command": "clang++ --target=wasm32 -O3 -nostdlib -fno-exceptions -ffreestanding -ffp-contract=off -Wl,--no-entry -Wl,--export-all -Wl,--initial-memory=131072 -o <out>/table_sort_kernel_cpp.wasm benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.cpp",
       "reproductions": [
@@ -5330,6 +7355,50 @@
           "recipeSha256": "3b4f4d63c8d20b86584710274e1e291bb62d188415fd32144b36736ef6e19fcb",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "dom-table-sort-filter-pagination",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.dart",
+      "sourceSha256": "373b19287bbd3773cdbef847171f0561f332d0f54112c10c00b9cf6f1828329c",
+      "artifact": "table_sort_kernel_dart.wasm",
+      "artifactSha256": "2fda9c0e5e32e0cc3951a3b0307dd785a1e80f32be2c5724a59f53a4f5362abc",
+      "artifactBytes": 44023,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel.dart -o <out>/table_sort_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "2fda9c0e5e32e0cc3951a3b0307dd785a1e80f32be2c5724a59f53a4f5362abc",
+          "recipeSha256": "14b26792549c9d5979972b07ad0761e0ebc4d9e8739c4f32fc8c101643fd47df",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-table-sort-filter-pagination",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/dom-table-sort-filter-pagination/table_sort_kernel_go.go",
+      "sourceSha256": "d33f64ae5b11dc0491a5c606b913cdaa23ecaaa812d388199cc20e55b6dbaf0c",
+      "artifact": "table_sort_kernel_go.wasm",
+      "artifactSha256": "1e79c28a1458ffc670c5d4aafc07ee6dd79130b285ee4c47013bf9c1bdaa08ef",
+      "artifactBytes": 2015007,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/dom-table-sort-filter-pagination -trimpath \"-ldflags=-s -w\" -o <out>/table_sort_kernel_go.wasm ./table_sort_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "1e79c28a1458ffc670c5d4aafc07ee6dd79130b285ee4c47013bf9c1bdaa08ef",
+          "recipeSha256": "ae354b01f9eb92858db2e6ceeaa70c325e63a6ed7f9d1ae299ac5b4b81401122",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -5458,20 +7527,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.dart",
-      "sourceSha256": "002a5c5ad6d44104f547c0fe571879dc3de744392bbe66ff8dff03b6c8df2bf8",
+      "sourceSha256": "0f31eef66bb01a87be88949174037ef361f3df63ab02b2c46e1fdad6e763a94b",
       "artifact": "tactics_kernel_dart.wasm",
-      "artifactSha256": "cd09646f05c4afbe1a7a6516f75794560124e9fa1f1d42d051ea1387b87ce8f5",
-      "artifactBytes": 56044,
+      "artifactSha256": "d940697c6fcf3d95284e8c353eeaad874a6f31b00ca337c3f1b1a13a2090801f",
+      "artifactBytes": 48889,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.dart -o <out>/tactics_kernel_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel.dart -o <out>/tactics_kernel_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "cd09646f05c4afbe1a7a6516f75794560124e9fa1f1d42d051ea1387b87ce8f5",
-          "recipeSha256": "4e89e7f108f91d1cb15286cfa041f314e1d096ff5596b349f20b3ffc3a4b74cd",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "d940697c6fcf3d95284e8c353eeaad874a6f31b00ca337c3f1b1a13a2090801f",
+          "recipeSha256": "3f2a99c4aae439bd4373b0eac050cf241fa8abb5e50c3524d9410f87e65a33e7",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "game-dom-tactics-grid",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/game-dom-tactics-grid/tactics_kernel_go.go",
+      "sourceSha256": "ce3bf08eb76c28d4430e76955e6618323a97931c0e3e1698fc510eb2180c56c5",
+      "artifact": "tactics_kernel_go.wasm",
+      "artifactSha256": "7d5046483315af47680ce7f4683c0441c51ddbc799c84a8a2eefdbe7aedb544b",
+      "artifactBytes": 2013162,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/game-dom-tactics-grid -trimpath \"-ldflags=-s -w\" -o <out>/tactics_kernel_go.wasm ./tactics_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "7d5046483315af47680ce7f4683c0441c51ddbc799c84a8a2eefdbe7aedb544b",
+          "recipeSha256": "442fc3536678fb46ff7eaf6fc6415bfbb2491a57998d024fb392c7d38b680107",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -5600,20 +7691,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.dart",
-      "sourceSha256": "00f6f80b66e6476ec29e2a9542ac1a874dd4352c69ab9117ea805ed4cef3db50",
+      "sourceSha256": "1daaffd2e965e511129115b02205bf1f07f53e7d27565f0bde0384979cbe4223",
       "artifact": "telemetry_dart.wasm",
-      "artifactSha256": "5a2d3f4a752f59bc70f3b006e055c2be8babc481891dafe6d19ebdc68e77617a",
-      "artifactBytes": 48099,
+      "artifactSha256": "df4aaae8fe77c8889de191598f4a03e3faeebafe6e730b1202bd1ef3a1e355ee",
+      "artifactBytes": 43992,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.dart -o <out>/telemetry_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/serialization-json-telemetry/telemetry.dart -o <out>/telemetry_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-9890abef9b5a",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "5a2d3f4a752f59bc70f3b006e055c2be8babc481891dafe6d19ebdc68e77617a",
-          "recipeSha256": "c8a0aa57a30b042f9cd39e60266b3b586a7eb3635609cd48ff549551f0d20aa5",
-          "firstObserved": "2026-09-18",
-          "lastObserved": "2026-09-18"
+          "artifactSha256": "df4aaae8fe77c8889de191598f4a03e3faeebafe6e730b1202bd1ef3a1e355ee",
+          "recipeSha256": "b3b919614c8e1c1cdf3d692666cee35bbe0e11e45381f94ff39b7f265f911b5a",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "serialization-json-telemetry",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/serialization-json-telemetry/telemetry_go.go",
+      "sourceSha256": "cf0dfca3e61422db83041660edd324dd44e5a6ea52d08526703a582ad53c97ea",
+      "artifact": "telemetry_go.wasm",
+      "artifactSha256": "0f5855fae6c3f79a24fa3b92ae56d1434db299e37f854ff370dddcec6016c2f4",
+      "artifactBytes": 2035224,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/serialization-json-telemetry -trimpath \"-ldflags=-s -w\" -o <out>/telemetry_go.wasm ./telemetry_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "0f5855fae6c3f79a24fa3b92ae56d1434db299e37f854ff370dddcec6016c2f4",
+          "recipeSha256": "4d64922f88b332c98663b1fabef9a031870304d2c2b06917c3c38cd28ae32615",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -5696,20 +7809,42 @@
       "engine": "dart",
       "lang": "dart",
       "source": "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.dart",
-      "sourceSha256": "ea7332ec465c07bde55741e73c117f13034bbd2711660eef3a3dfb5cbe695d38",
+      "sourceSha256": "f15e8547086e8ae82e0bef0eb2a96d3c00d513a716f42133da0b5ec25f31512d",
       "artifact": "todomvc_engine_dart.wasm",
-      "artifactSha256": "5dc0c820316e94c8ffdb43b89f50e105e2e927e39ef2dde51eeb39c0dd68d004",
-      "artifactBytes": 45825,
+      "artifactSha256": "9354d6e10a5f43427e7ffbdc7db58cf4ffe746f85d0066aae7f0245e5a05a4d3",
+      "artifactBytes": 38969,
       "reproducesCommittedBytes": true,
-      "command": "dart compile wasm --no-source-maps benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.dart -o <out>/todomvc_engine_dart.wasm",
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine.dart -o <out>/todomvc_engine_dart.wasm",
       "reproductions": [
         {
-          "toolchain": "tc-4d072f3781dd",
+          "toolchain": "tc-c7361fd51e4c",
           "result": "identical",
-          "artifactSha256": "5dc0c820316e94c8ffdb43b89f50e105e2e927e39ef2dde51eeb39c0dd68d004",
-          "recipeSha256": "fc6f9e511d99a87c4bc040a756693965720626f5a2267dd77db12d085eaa7f13",
-          "firstObserved": "2026-11-04",
-          "lastObserved": "2026-11-04"
+          "artifactSha256": "9354d6e10a5f43427e7ffbdc7db58cf4ffe746f85d0066aae7f0245e5a05a4d3",
+          "recipeSha256": "d81d116594a386b29df0db7286d16b746526bef280c57413edc5576ffbece2e3",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "base-dom-todomvc-journey",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/base-dom-todomvc-journey/todomvc_engine_go.go",
+      "sourceSha256": "60b86908ba34b5f80cad5f9301162e48e87feca3037dc8e252001b98e968b873",
+      "artifact": "todomvc_engine_go.wasm",
+      "artifactSha256": "1295033f9999ce777a17d91d5c42e13d986e59513553676551063492f855d143",
+      "artifactBytes": 2035410,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/base-dom-todomvc-journey -trimpath \"-ldflags=-s -w\" -o <out>/todomvc_engine_go.wasm ./todomvc_engine_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "1295033f9999ce777a17d91d5c42e13d986e59513553676551063492f855d143",
+          "recipeSha256": "428343b30a5f796f3d7f940e9a0102b54bd34afba45e2675146d81addcdc5540",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -5732,6 +7867,94 @@
           "recipeSha256": "851eff91b9bf882142f741756b7f3fb33b00e48fbf09f3489c684febd00fe694",
           "firstObserved": "2026-11-04",
           "lastObserved": "2026-11-04"
+        }
+      ]
+    },
+    {
+      "workload": "tooling-typescript-rebuild",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.dart",
+      "sourceSha256": "8d0590d0435f1e46a86dcdc8ee8d748df21f056d6ed49b2ffce06fba9f904556",
+      "artifact": "ts_rebuild_dart.wasm",
+      "artifactSha256": "34fd3abdd38cc203522c093ffa8271a9bb484d9a3459fb366181ebc25ac5c063",
+      "artifactBytes": 58195,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild.dart -o <out>/ts_rebuild_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "34fd3abdd38cc203522c093ffa8271a9bb484d9a3459fb366181ebc25ac5c063",
+          "recipeSha256": "57335c6d01e1fcfe4cc5789696033133b6820a445be28267625ff6ece891beb9",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "tooling-typescript-rebuild",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/tooling-typescript-rebuild/ts_rebuild_go.go",
+      "sourceSha256": "1502b942b34461a1912d8f6a4abb0ebc637b5fbe725d4a2683b08ac473706964",
+      "artifact": "ts_rebuild_go.wasm",
+      "artifactSha256": "d22e1d932b0b8b10bc8d87350fc1eb6e7fc2bcc4f5efec93033932b29e8d02f2",
+      "artifactBytes": 2042725,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/tooling-typescript-rebuild -trimpath \"-ldflags=-s -w\" -o <out>/ts_rebuild_go.wasm ./ts_rebuild_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "d22e1d932b0b8b10bc8d87350fc1eb6e7fc2bcc4f5efec93033932b29e8d02f2",
+          "recipeSha256": "242d18cf45bd359ae4e352640e806beb94e99f300afa8813aeb5a52cd877bd86",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "text-unicode-editor",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.dart",
+      "sourceSha256": "238668ea8171266b49e1f49bedf1a72257eede30e27eb8edf7ea2e4ffa5b9943",
+      "artifact": "unicode_editor_dart.wasm",
+      "artifactSha256": "b7c5386c4e64c8e9b7dc8c8511aa9c18e4574fbe57890267d5978dc3dfcc9e8a",
+      "artifactBytes": 53034,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/text-unicode-editor/unicode_editor.dart -o <out>/unicode_editor_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "b7c5386c4e64c8e9b7dc8c8511aa9c18e4574fbe57890267d5978dc3dfcc9e8a",
+          "recipeSha256": "22a6fe3754fb93885e5f525466368760ad1f61af955b82c498fcf433a6ff5d6c",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "text-unicode-editor",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/text-unicode-editor/unicode_editor_go.go",
+      "sourceSha256": "6bc891b64f0202a84f1226e15947041a29742db769f8b41d176435b809e6d7fb",
+      "artifact": "unicode_editor_go.wasm",
+      "artifactSha256": "7c1923bae61f2c84c21383fd57b0454b8df7370a7e8fdb4c295ffe37c38dfa9b",
+      "artifactBytes": 2027456,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/text-unicode-editor -trimpath \"-ldflags=-s -w\" -o <out>/unicode_editor_go.wasm ./unicode_editor_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "7c1923bae61f2c84c21383fd57b0454b8df7370a7e8fdb4c295ffe37c38dfa9b",
+          "recipeSha256": "fa957593c4436fbaf5b9a75a6a9800e6e3b102f7ea29637939fe8391fedfd729",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -5772,8 +7995,8 @@
       "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.c",
       "sourceSha256": "db3ebe4a6cd8ef1f530a2946574cfe8cb4933a9ce79ce75141bdf4a93bc8f349",
       "artifact": "vdom_kernel_c.wasm",
-      "artifactSha256": "7d6d5097ac251c0602cb41212ac5f6941779e781abd4d455806427cf6a7f9afe",
-      "artifactBytes": 5572,
+      "artifactSha256": "bda04b0e8ca7cf6bc52a49b1689a757deaedc6a6b73f5984a16129d598852b83",
+      "artifactBytes": 5373,
       "reproducesCommittedBytes": false,
       "command": "clang --target=wasm32 -O3 -nostdlib -ffreestanding -ffp-contract=off -Wl,--no-entry -Wl,--export-all -Wl,--initial-memory=131072 -o <out>/vdom_kernel_c.wasm benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.c",
       "reproductions": [
@@ -5802,8 +8025,8 @@
       "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.cpp",
       "sourceSha256": "7416430158d8bff240dfca88fb72a32bab1f7cc7bef996db148a131aaeb348ad",
       "artifact": "vdom_kernel_cpp.wasm",
-      "artifactSha256": "64fa7c076aa272ce95cab4590bfd8f597d85d4de3f7ef378c05b418de8585a31",
-      "artifactBytes": 5579,
+      "artifactSha256": "9d995878d7f04da8981149d38c05d29936cdc648845a2a1944516656c96ba011",
+      "artifactBytes": 5380,
       "reproducesCommittedBytes": false,
       "command": "clang++ --target=wasm32 -O3 -nostdlib -fno-exceptions -ffreestanding -ffp-contract=off -Wl,--no-entry -Wl,--export-all -Wl,--initial-memory=131072 -o <out>/vdom_kernel_cpp.wasm benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.cpp",
       "reproductions": [
@@ -5822,6 +8045,50 @@
           "recipeSha256": "539cdf0419c6360748b2758ddd9abf1085147a14d542013589cd1a51f1b8b7c5",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "vdom-diff-patch",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.dart",
+      "sourceSha256": "3991a09e25610e1a24c4281b920fd869fcb263e29534cec79a8dd6efc54e94b4",
+      "artifact": "vdom_kernel_dart.wasm",
+      "artifactSha256": "f018650ec58153000d09ec90aaf0dad8f0e41a7128e6012fcf6e6569466fa2af",
+      "artifactBytes": 48652,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel.dart -o <out>/vdom_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "f018650ec58153000d09ec90aaf0dad8f0e41a7128e6012fcf6e6569466fa2af",
+          "recipeSha256": "4417a4bd0dfa5afe7ecf838be6270c9bc7ffaaec3a371294d13522fc1c4c6005",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "vdom-diff-patch",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/vdom-diff-patch/vdom_kernel_go.go",
+      "sourceSha256": "d6fed1bfa17be69c0698ba87b8074752d2bd9de4cb96fcfc8c59e327421ae28d",
+      "artifact": "vdom_kernel_go.wasm",
+      "artifactSha256": "1c4c52f86f6a125fc9da6fff4dc6f7c616fce5b05007ceda77aa7fc4bea7e57f",
+      "artifactBytes": 2010711,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/vdom-diff-patch -trimpath \"-ldflags=-s -w\" -o <out>/vdom_kernel_go.wasm ./vdom_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "1c4c52f86f6a125fc9da6fff4dc6f7c616fce5b05007ceda77aa7fc4bea7e57f",
+          "recipeSha256": "e95e3f652da5d78b4de555320ce547fe9c768d268a571c7e6a53151b4c7972ef",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -5912,6 +8179,116 @@
           "recipeSha256": "a15beff9c1ca649a4c00a5d6cf129d1876c676ab74d4eb4aba56b2c8580adcde",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "graphics-gltf-viewer",
+      "engine": "dart-o4",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.dart",
+      "sourceSha256": "71a8813a709dabac708ade0868bdf356a28725a06546f33cbdcc7cbcd3a65d18",
+      "artifact": "viewer_dart_o4.wasm",
+      "artifactSha256": "4bf81aec2a38a80da0b12a7fb1dbbd8b5f567ec1388ea6f97daf3ab4dc06acf0",
+      "artifactBytes": 44522,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O4 --no-source-maps benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_opt.dart -o <out>/viewer_dart_o4.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "4bf81aec2a38a80da0b12a7fb1dbbd8b5f567ec1388ea6f97daf3ab4dc06acf0",
+          "recipeSha256": "cef154d80b9ebef937b90de75e5da8701e20220e23c7b7242b952dc3275cd846",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "graphics-gltf-viewer",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart",
+      "sourceSha256": "90649b696b97645c4ee203ea0781daa5f66215ebd5bbfc734cee621af680ea92",
+      "artifact": "viewer_dart.wasm",
+      "artifactSha256": "988ca98bc88f628c9bae8aeb30a3742b93710c2b8a8743e958b0c434a120b97d",
+      "artifactBytes": 60595,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/graphics-gltf-viewer/viewer.dart -o <out>/viewer_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "988ca98bc88f628c9bae8aeb30a3742b93710c2b8a8743e958b0c434a120b97d",
+          "recipeSha256": "6c45d6df1c562f13c86a48a7f6ad63ea3dc4dd4e1e9f5453d2728e6ca1ed96db",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "graphics-gltf-viewer",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/graphics-gltf-viewer/viewer_go.go",
+      "sourceSha256": "8e68a557f3d9f12da2ba00e20e652d6371bc5877cf1aeed17ad6948f6ee88721",
+      "artifact": "viewer_go.wasm",
+      "artifactSha256": "a52a30306300b11a552cc3332eb48c5baab3759ff8b19eb912c8f70f8d430706",
+      "artifactBytes": 2054839,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/graphics-gltf-viewer -trimpath \"-ldflags=-s -w\" -o <out>/viewer_go.wasm ./viewer_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "a52a30306300b11a552cc3332eb48c5baab3759ff8b19eb912c8f70f8d430706",
+          "recipeSha256": "feda5b14a1c652595685ade079fbca97870d90cd54950077185316171728588e",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-virtualized-scrolling",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.dart",
+      "sourceSha256": "4d4d666bc959d4bd3a516a43602cecb6d7acf741f19dfa5afbbc96dfdfb0d770",
+      "artifact": "vscroll_kernel_dart.wasm",
+      "artifactSha256": "2b41d474448b4292400e6ea6df4141f02421057048a1c85db90d4dd2ad411f0a",
+      "artifactBytes": 37046,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel.dart -o <out>/vscroll_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "2b41d474448b4292400e6ea6df4141f02421057048a1c85db90d4dd2ad411f0a",
+          "recipeSha256": "93c5b29a4815f03fc846ab25b4900f03e081d84f53dcfc7041977195f7a78c36",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "dom-virtualized-scrolling",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/dom-virtualized-scrolling/vscroll_kernel_go.go",
+      "sourceSha256": "39eedfe3d298245a7af83b0d5561ff7c241d0d92ba95ecb896ff1fb70821712d",
+      "artifact": "vscroll_kernel_go.wasm",
+      "artifactSha256": "70627d924478feb2d584a5ac7264eb18505f21a67f929e1c1eec56b0cd44a36f",
+      "artifactBytes": 2001363,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/dom-virtualized-scrolling -trimpath \"-ldflags=-s -w\" -o <out>/vscroll_kernel_go.wasm ./vscroll_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "70627d924478feb2d584a5ac7264eb18505f21a67f929e1c1eec56b0cd44a36f",
+          "recipeSha256": "97b383fb9635fe2c68da7408caad5958120996a87d315cda5929a7253fbcefb8",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     },
@@ -6007,6 +8384,50 @@
     },
     {
       "workload": "archive-zip-workspace-v1",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.dart",
+      "sourceSha256": "40f26c8bbcd0ae7367540e704c6b8d45b79dfac81a2b981b144d20709610ed05",
+      "artifact": "zip_kernel_dart.wasm",
+      "artifactSha256": "4c82d1b276097cc232195530748bfe4328cdd65a3a005525caaa15ae7e0fa244",
+      "artifactBytes": 61462,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.dart -o <out>/zip_kernel_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "4c82d1b276097cc232195530748bfe4328cdd65a3a005525caaa15ae7e0fa244",
+          "recipeSha256": "1bf5439cb87806103efd7c217f14c60e8ab0ce73b07966fb638586c085a8ea21",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "archive-zip-workspace-v1",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel_go.go",
+      "sourceSha256": "36d9e0786051e1feb2da80c2d328a6a13c1c95eb358de399b93a74bb1bd4a9e0",
+      "artifact": "zip_kernel_go.wasm",
+      "artifactSha256": "6cba7a2b1be710b8186882639f815a4c31411492021709ed9a786c732e3c22aa",
+      "artifactBytes": 2063747,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/archive-zip-workspace -trimpath \"-ldflags=-s -w\" -o <out>/zip_kernel_go.wasm ./zip_kernel_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "6cba7a2b1be710b8186882639f815a4c31411492021709ed9a786c732e3c22aa",
+          "recipeSha256": "dd64573ac1eb41fb91d0f5b02e71a50d4ec2f31d350070cfad15b5c020372cd9",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "archive-zip-workspace-v1",
       "engine": "rs",
       "lang": "rs",
       "source": "benchmarks/multilang-wasm/archive-zip-workspace/zip_kernel.rs",
@@ -6032,6 +8453,50 @@
           "recipeSha256": "2cca0cc6bd21476e27ae5cae287d97d9be02e0ad278405de8e0b71947311882d",
           "firstObserved": "2026-09-18",
           "lastObserved": "2026-09-18"
+        }
+      ]
+    },
+    {
+      "workload": "compression-zstd-roundtrip",
+      "engine": "dart",
+      "lang": "dart",
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.dart",
+      "sourceSha256": "a3b8071f74707bfb1f9e4a689f6aee7d50d310f2780de403c5faca44f4c66e74",
+      "artifact": "zstd_roundtrip_dart.wasm",
+      "artifactSha256": "5294e0328c245c8477d108dac7abfdb93175f59c1ecb1bc59df0fdef94617a48",
+      "artifactBytes": 39106,
+      "reproducesCommittedBytes": true,
+      "command": "dart compile wasm -O2 --no-source-maps benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip.dart -o <out>/zstd_roundtrip_dart.wasm",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "5294e0328c245c8477d108dac7abfdb93175f59c1ecb1bc59df0fdef94617a48",
+          "recipeSha256": "1d7527fb67247aed841aa64deaeb77136a8992819e77cc376652793b101d8c72",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
+        }
+      ]
+    },
+    {
+      "workload": "compression-zstd-roundtrip",
+      "engine": "go",
+      "lang": "go",
+      "source": "benchmarks/multilang-wasm/compression-zstd-roundtrip/zstd_roundtrip_go.go",
+      "sourceSha256": "e3e9dbe2686616d0a607cbdf3ab33be8512158408fa1b41553c322b142b511f3",
+      "artifact": "zstd_roundtrip_go.wasm",
+      "artifactSha256": "2715648d163250bc17706720586a1b07e2e6ad5e70c0f389bdf464461c299d8d",
+      "artifactBytes": 2031488,
+      "reproducesCommittedBytes": true,
+      "command": "env GOOS=js GOARCH=wasm go build -C benchmarks/multilang-wasm/compression-zstd-roundtrip -trimpath \"-ldflags=-s -w\" -o <out>/zstd_roundtrip_go.wasm ./zstd_roundtrip_go.go",
+      "reproductions": [
+        {
+          "toolchain": "tc-c7361fd51e4c",
+          "result": "identical",
+          "artifactSha256": "2715648d163250bc17706720586a1b07e2e6ad5e70c0f389bdf464461c299d8d",
+          "recipeSha256": "780be2edf48e727741dc5466fa41e49ed21e801e3fa0070b11ce1a6451971a1d",
+          "firstObserved": "2026-12-22",
+          "lastObserved": "2026-12-22"
         }
       ]
     }

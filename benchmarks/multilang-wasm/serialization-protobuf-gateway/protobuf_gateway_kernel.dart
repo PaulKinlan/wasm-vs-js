@@ -20,7 +20,9 @@ const int _u32 = 0xFFFFFFFF;
 
 @JSExport()
 class ProtobufGatewayKernels {
-  late Uint8List _fixture;
+  Uint8List _fixture = Uint8List(0);
+  int _fixtureLen = 0;
+  final Uint32List _results = Uint32List(8);
 
   int _fnv = 0;
   int _cur = 0;
@@ -240,14 +242,21 @@ class ProtobufGatewayKernels {
     return r;
   }
 
-  @JSExport('protobuf_gateway')
-  int protobufGateway(
+  @JSExport('stage_protobuf_gateway')
+  void stageProtobufGateway(
     JSUint8Array fixtureJs,
     JSUint32Array resultsJs,
     int fixtureLen,
   ) {
-    _fixture = fixtureJs.toDart;
-    final results = resultsJs.toDart;
+    final src = fixtureJs.toDart;
+    final n = src.length;
+    _fixture = Uint8List(n)..setRange(0, n, src);
+    _fixtureLen = fixtureLen;
+  }
+
+  @JSExport('protobuf_gateway_staged')
+  int protobufGatewayStaged() {
+    final fixtureLen = _fixtureLen;
 
     _fnvReset();
     if (fixtureLen < 4) return -1;
@@ -292,15 +301,32 @@ class ProtobufGatewayKernels {
     }
     if (msgCur != fixtureLen) return -6;
 
-    results[0] = cMessages;
-    results[1] = cFields;
-    results[2] = cVarintBytes;
-    results[3] = cUnknownFields;
-    results[4] = cFiltered;
-    results[5] = fixtureLen;
-    results[6] = _fnv;
-    results[7] = 0;
+    _results[0] = cMessages;
+    _results[1] = cFields;
+    _results[2] = cVarintBytes;
+    _results[3] = cUnknownFields;
+    _results[4] = cFiltered;
+    _results[5] = fixtureLen;
+    _results[6] = _fnv;
+    _results[7] = 0;
     return 0;
+  }
+
+  @JSExport('protobuf_gateway_out')
+  int protobufGatewayOut(int i) => _results[i];
+
+  @JSExport('protobuf_gateway')
+  int protobufGateway(
+    JSUint8Array fixtureJs,
+    JSUint32Array resultsJs,
+    int fixtureLen,
+  ) {
+    stageProtobufGateway(fixtureJs, resultsJs, fixtureLen);
+    final status = protobufGatewayStaged();
+    if (status == 0) {
+      resultsJs.toDart.setRange(0, 8, _results);
+    }
+    return status;
   }
 }
 

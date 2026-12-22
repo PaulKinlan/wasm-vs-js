@@ -67,6 +67,9 @@ class RequestHandlerKernels {
   final Uint8List _macOut = Uint8List(32);
   final Uint8List _msgBuf = Uint8List(64);
   final Uint8List _respBuf = Uint8List(128);
+  final Uint32List _results = Uint32List(6);
+  Uint8List _inputBuf = Uint8List(0);
+  int _inputLen = 0;
 
   void _sha256Compress(Uint8List block) {
     final w = _shaW;
@@ -218,16 +221,22 @@ class RequestHandlerKernels {
     return -1;
   }
 
-  @JSExport('request_handler')
-  int requestHandler(
+  @JSExport('stage_request_handler')
+  void stageRequestHandler(
     JSUint8Array inputJs,
     JSUint32Array resultsJs,
     int inputLen,
   ) {
-    final inputBuf = inputJs.toDart;
-    final results = resultsJs.toDart;
+    final src = inputJs.toDart;
+    final n = src.length;
+    _inputBuf = Uint8List(n)..setRange(0, n, src);
+    _inputLen = inputLen;
+  }
 
-    var len = inputLen;
+  @JSExport('request_handler_staged')
+  int requestHandlerStaged() {
+    final inputBuf = _inputBuf;
+    var len = _inputLen;
     if (len > _maxInputBytes) len = _maxInputBytes;
 
     for (var sku = 0; sku < _skuCount; sku++) {
@@ -483,13 +492,25 @@ class RequestHandlerKernels {
       }
     }
 
-    results[0] = totalReqs;
-    results[1] = okCount;
-    results[2] = authFailCount;
-    results[3] = oosCount;
-    results[4] = revenueCentsLo;
-    results[5] = responseHash;
+    _results[0] = totalReqs;
+    _results[1] = okCount;
+    _results[2] = authFailCount;
+    _results[3] = oosCount;
+    _results[4] = revenueCentsLo;
+    _results[5] = responseHash;
     return responseHash;
+  }
+
+  @JSExport('request_handler')
+  int requestHandler(
+    JSUint8Array inputJs,
+    JSUint32Array resultsJs,
+    int inputLen,
+  ) {
+    stageRequestHandler(inputJs, resultsJs, inputLen);
+    final hash = requestHandlerStaged();
+    resultsJs.toDart.setRange(0, 6, _results);
+    return hash;
   }
 }
 

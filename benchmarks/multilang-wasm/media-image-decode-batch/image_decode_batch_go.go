@@ -103,7 +103,6 @@ var cosQ12Table = [64]int32{
 }
 
 type imageDecodeBatchState struct {
-	input      []byte
 	idatBuf    [maxIdatBytes]byte
 	inflateBuf [maxInflateBytes]byte
 	rgbaBuf    [maxRgbaBytes]byte
@@ -124,6 +123,16 @@ type imageDecodeBatchState struct {
 	bitBuf uint32
 	bitCnt uint32
 }
+
+var (
+	// The buffers the decoders work on, as the statics of
+	// image_decode_batch.c.
+	decoder imageDecodeBatchState
+
+	// The staged batch, and the length the caller gave for it.
+	imageInput    []byte
+	imageInputLen int
+)
 
 func readU32Be(buf []byte, off uint32) uint32 {
 	return (uint32(buf[off]) << 24) |
@@ -663,15 +672,42 @@ func (s *imageDecodeBatchState) decodeJblk(src []byte, baseOff, byteLen, expecte
 	return 0
 }
 
-func (s *imageDecodeBatchState) imageDecodeBatch(inputJs js.Value, inputLen int) uint32 {
+// stageImageDecodeBatch copies the batch into Go memory and remembers its
+// length. The harness calls it once, before timing, the way it writes the
+// batch into a linear-memory module. A length the input buffer of
+// image_decode_batch.c could not hold is remembered but stages no bytes; the
+// kernel rejects that length.
+func stageImageDecodeBatch(inputJs js.Value, inputLen int) {
+	n := inputLen
+	if n < 0 || n > maxInputBytes {
+		n = 0
+	}
+	if cap(imageInput) < n {
+		imageInput = make([]byte, n)
+	}
+	imageInput = imageInput[:n]
+	js.CopyBytesToGo(imageInput, inputJs)
+	imageInputLen = inputLen
+}
+
+// imageDecodeBatchStaged is the timed entry point: the kernel on the staged
+// batch. It is a Wasm export, which the page calls directly, like a C export.
+// A function published through js.FuncOf is dispatched through wasm_exec.js
+// and the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel does not modify its input, so nothing is restored.
+//
+//go:wasmexport image_decode_batch_staged
+func imageDecodeBatchStaged() uint32 {
+	return decoder.imageDecodeBatch(imageInput, imageInputLen)
+}
+
+// imageDecodeBatch is the kernel, a mirror of image_decode_batch.c: input is
+// that file's INPUT_BUF.
+func (s *imageDecodeBatchState) imageDecodeBatch(input []byte, inputLen int) uint32 {
 	if inputLen < 8 || inputLen > maxInputBytes {
 		return 0
 	}
-	if len(s.input) < inputLen {
-		s.input = make([]byte, inputLen)
-	}
-	js.CopyBytesToGo(s.input[:inputLen], inputJs)
-	src := s.input[:inputLen]
+	src := input[:inputLen]
 	inLen := uint32(inputLen)
 
 	if readU32Le(src, 0) != batchMagic {
@@ -722,18 +758,32 @@ func (s *imageDecodeBatchState) imageDecodeBatch(inputJs js.Value, inputLen int)
 }
 
 func main() {
-	state := &imageDecodeBatchState{}
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("image_decode_batch", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return state.imageDecodeBatch(args[0], args[1].Int())
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	// image_decode_batch stages and runs in one call, for callers that pass
+	// the batch along. Nothing times it.
+	decodeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageImageDecodeBatch(args[0], args[1].Int())
+		return imageDecodeBatchStaged()
+	})
+	stageDecodeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageImageDecodeBatch(args[0], args[1].Int())
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("image_decode_batch", decodeFn)
+	obj.Set("stage_image_decode_batch", stageDecodeFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
+
 	<-done
+	decodeFn.Release()
+	stageDecodeFn.Release()
+	disposeFn.Release()
 }

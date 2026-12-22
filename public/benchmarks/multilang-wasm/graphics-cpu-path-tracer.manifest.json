@@ -124,7 +124,10 @@
       "kind": "dart",
       "file": "path_tracer_dart.wasm",
       "glue": "path_tracer_dart.mjs",
-      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart"
+      "source": "benchmarks/multilang-wasm/graphics-cpu-path-tracer/path_tracer.dart",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "js-opt",
@@ -167,7 +170,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces @JS('Math.fround') and @JS('Math.sqrt') calls with a native Float32List(1) rounding slot and dart:math sqrt, eliminates all per-ray/per-node allocations (Vec3, Hit, BVH stack, 4 lists per hitBox), flattens scene/BVH tables, precomputes per-ray inverse directions, and tracks counters locally. Bit-identical framebuffer (0x509d4baf) and counters. Measured 10.56x over Dart Track A in Node v25.3.0 (14.22 ms -> 1.35 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Eliminates all per-ray/per-node allocations (Vec3, Hit, BVH stack, 4 lists per hitBox), flattens scene/BVH tables, precomputes per-ray inverse directions, and tracks counters locally. Bit-identical framebuffer (0x509d4baf) and counters.",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "cpp-simd",

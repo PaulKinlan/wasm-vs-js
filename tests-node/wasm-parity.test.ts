@@ -641,12 +641,11 @@ describe("Real WASM vs JavaScript parity suite (Node 25 linear, SIMD128, and Was
       }
     }
 
-    // 3. Dart -O2 (pure WasmGC, 0 linear memory, browser host GC)
+    // 3. Dart -O2 (WasmGC, browser host GC; may export an interop linear memory such as $copyMemory)
     {
       const dartBytes = fs.readFileSync(path.join(base, "gc_document_kernel_dart.wasm"));
       const dartMod = new WebAssembly.Module(dartBytes);
       expect(WebAssembly.Module.imports(dartMod).some((i) => i.kind === "memory")).toBe(false);
-      expect(WebAssembly.Module.exports(dartMod).some((e) => e.kind === "memory")).toBe(false);
       const glue = await import(pathToFileURL(path.join(base, "gc_document_kernel_dart.mjs")).href);
       const app = await glue.compile(dartBytes);
       const inst = await app.instantiate({});

@@ -1,8 +1,9 @@
 // text-diff-patch Dart WasmGC kernel — exact mirror of the JS myersDiff
 // (same prefix/suffix trim, O(ND) forward pass with per-d trace snapshots,
 // same backtrack, same op emission order, same counters). Inputs are interned
-// line IDs passed as zero-copy Uint32Array views. Emits (op, x, y) triples;
-// line values are derivable from base/target so they are not written.
+// line IDs, copied into Dart lists before timing (stage_myers_diff), as the
+// linear-memory variants run on a copy in their memory. Emits (op, x, y)
+// triples; line values are derivable from base/target so they are not written.
 //
 // Dart note: the v/trace working set uses dart:typed_data buffers (the JS
 // baseline uses Int32Array) — no f32 issue here, but the WasmGC managed-heap
@@ -13,6 +14,100 @@ import 'dart:typed_data';
 
 @JSExport()
 class MyersKernels {
+  // The staged input, and the lists the kernel writes.
+  static Uint32List _base = Uint32List(0);
+  static Uint32List _target = Uint32List(0);
+  static Uint32List _outOp = Uint32List(0);
+  static Uint32List _outX = Uint32List(0);
+  static Uint32List _outY = Uint32List(0);
+  static Uint32List _scratch = Uint32List(0);
+  static int _outCap = 0;
+  static Uint32List _ed = Uint32List(0);
+  static Uint32List _fs = Uint32List(0);
+
+  // What the last run returned.
+  static int _count = 0;
+
+  /// Copies the two inputs into Dart lists and allocates the output and
+  /// scratch lists. The harness calls this once, before timing, the way it
+  /// writes the inputs into a linear-memory module and lays out that module's
+  /// output and scratch regions. Of the output and scratch arguments only the
+  /// lengths are used.
+  @JSExport('stage_myers_diff')
+  void stageMyersDiff(
+    JSUint32Array baseJs,
+    JSUint32Array targetJs,
+    JSUint32Array outOpJs,
+    JSUint32Array outXJs,
+    JSUint32Array outYJs,
+    JSUint32Array scratchJs,
+    int outCap,
+    JSUint32Array edJs,
+    JSUint32Array fsJs,
+  ) {
+    final base = baseJs.toDart;
+    final target = targetJs.toDart;
+    _base = Uint32List(base.length)..setRange(0, base.length, base);
+    _target = Uint32List(target.length)..setRange(0, target.length, target);
+    _outOp = Uint32List(outOpJs.toDart.length);
+    _outX = Uint32List(outXJs.toDart.length);
+    _outY = Uint32List(outYJs.toDart.length);
+    _scratch = Uint32List(scratchJs.toDart.length);
+    _outCap = outCap;
+    _ed = Uint32List(edJs.toDart.length);
+    _fs = Uint32List(fsJs.toDart.length);
+  }
+
+  /// The timed kernel: diffs the staged input. The kernel does not modify
+  /// its inputs, so nothing is restored.
+  @JSExport('myers_diff_staged')
+  int myersDiffStaged() {
+    final base = _base;
+    final target = _target;
+    final outOp = _outOp;
+    final outX = _outX;
+    final outY = _outY;
+    final scratch = _scratch;
+    final outCap = _outCap;
+    final ed = _ed;
+    final fs = _fs;
+    final count = _myersDiff(
+      base,
+      target,
+      outOp,
+      outX,
+      outY,
+      scratch,
+      outCap,
+      ed,
+      fs,
+    );
+    _count = count;
+    return count;
+  }
+
+  /// Copies the edit script and the two counters of the last run to the
+  /// caller, for the output check.
+  @JSExport('read_myers_diff_out')
+  void readMyersDiffOut(
+    JSUint32Array outOpJs,
+    JSUint32Array outXJs,
+    JSUint32Array outYJs,
+    JSUint32Array edJs,
+    JSUint32Array fsJs,
+  ) {
+    final count = _count;
+    if (count > 0) {
+      outOpJs.toDart.setRange(0, count, _outOp);
+      outXJs.toDart.setRange(0, count, _outX);
+      outYJs.toDart.setRange(0, count, _outY);
+    }
+    edJs.toDart.setRange(0, _ed.length, _ed);
+    fsJs.toDart.setRange(0, _fs.length, _fs);
+  }
+
+  /// Stages, diffs and reads back in one call, for callers that pass the
+  /// arrays along.
   @JSExport('myers_diff')
   int myersDiff(
     JSUint32Array baseJs,
@@ -25,15 +120,33 @@ class MyersKernels {
     JSUint32Array edJs,
     JSUint32Array fsJs,
   ) {
-    final base = baseJs.toDart; // zero-copy Uint32List views on Wasm
-    final target = targetJs.toDart;
-    final outOp = outOpJs.toDart;
-    final outX = outXJs.toDart;
-    final outY = outYJs.toDart;
-    final scratch = scratchJs.toDart;
-    final ed = edJs.toDart;
-    final fs = fsJs.toDart;
+    stageMyersDiff(
+      baseJs,
+      targetJs,
+      outOpJs,
+      outXJs,
+      outYJs,
+      scratchJs,
+      outCap,
+      edJs,
+      fsJs,
+    );
+    final count = myersDiffStaged();
+    readMyersDiffOut(outOpJs, outXJs, outYJs, edJs, fsJs);
+    return count;
+  }
 
+  static int _myersDiff(
+    Uint32List base,
+    Uint32List target,
+    Uint32List outOp,
+    Uint32List outX,
+    Uint32List outY,
+    Uint32List scratch,
+    int outCap,
+    Uint32List ed,
+    Uint32List fs,
+  ) {
     int prefix = 0;
     while (prefix < base.length && prefix < target.length &&
         base[prefix] == target[prefix]) {

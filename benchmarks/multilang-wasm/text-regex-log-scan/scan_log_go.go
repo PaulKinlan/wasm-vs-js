@@ -42,25 +42,33 @@ func isUrlTail(b byte) bool {
 }
 
 type scanKernel struct {
-	data     []byte
-	outId    []uint32
-	outStart []uint32
-	outEnd   []uint32
-	buckets  [256 * 5]int
+	data             []byte
+	outId            []uint32
+	outStart         []uint32
+	outEnd           []uint32
+	buckets          [256 * 5]int
+	stagedLen        int
+	stagedCap        int
+	stagedMatchCount int
+	stagedCs         int
+	stagedPc         int
+	stagedTc         int
 }
 
-func (k *scanKernel) scanLog(
+var scanInst = &scanKernel{}
+
+func (k *scanKernel) stageScanLog(
 	bytesJs js.Value,
 	dataLen int,
-	outIdJs js.Value,
-	outStartJs js.Value,
-	outEndJs js.Value,
+	_ js.Value,
+	_ js.Value,
+	_ js.Value,
 	outCap int,
-	_ js.Value, // scratchJs: Go uses k.buckets
-	csJs js.Value,
-	pcJs js.Value,
-	tcJs js.Value,
-) int {
+	_ js.Value,
+	_ js.Value,
+	_ js.Value,
+	_ js.Value,
+) {
 	if dataLen < 0 {
 		dataLen = 0
 	}
@@ -72,6 +80,7 @@ func (k *scanKernel) scanLog(
 	if dataLen > 0 {
 		js.CopyBytesToGo(k.data, bytesJs)
 	}
+	k.stagedLen = dataLen
 
 	if outCap < 0 {
 		outCap = 0
@@ -85,6 +94,17 @@ func (k *scanKernel) scanLog(
 		k.outStart = k.outStart[:outCap]
 		k.outEnd = k.outEnd[:outCap]
 	}
+	k.stagedCap = outCap
+}
+
+//go:wasmexport scan_log_staged
+func scanLogStagedExport() int32 {
+	return int32(scanInst.scanLogStaged())
+}
+
+func (k *scanKernel) scanLogStaged() int {
+	dataLen := k.stagedLen
+	outCap := k.stagedCap
 
 	const maxBucket = 4
 	for b := 0; b < 256; b++ {
@@ -243,23 +263,74 @@ func (k *scanKernel) scanLog(
 		}
 	}
 
-	if matchCount > 0 {
-		copyU32ToJS(outIdJs, outId[:matchCount])
-		copyU32ToJS(outStartJs, outStart[:matchCount])
-		copyU32ToJS(outEndJs, outEnd[:matchCount])
+	k.stagedMatchCount = matchCount
+	k.stagedCs = candidateStarts
+	k.stagedPc = prefixComparisons
+	k.stagedTc = tailComparisons
+	return matchCount
+}
+
+func (k *scanKernel) readScanLogOut(
+	outIdJs js.Value,
+	outStartJs js.Value,
+	outEndJs js.Value,
+	csJs js.Value,
+	pcJs js.Value,
+	tcJs js.Value,
+) {
+	if k.stagedMatchCount > 0 {
+		copyU32ToJS(outIdJs, k.outId[:k.stagedMatchCount])
+		copyU32ToJS(outStartJs, k.outStart[:k.stagedMatchCount])
+		copyU32ToJS(outEndJs, k.outEnd[:k.stagedMatchCount])
 	}
-	csJs.SetIndex(0, uint32(candidateStarts))
-	pcJs.SetIndex(0, uint32(prefixComparisons))
-	tcJs.SetIndex(0, uint32(tailComparisons))
+	csJs.SetIndex(0, uint32(k.stagedCs))
+	pcJs.SetIndex(0, uint32(k.stagedPc))
+	tcJs.SetIndex(0, uint32(k.stagedTc))
+}
+
+func (k *scanKernel) scanLog(
+	bytesJs js.Value,
+	dataLen int,
+	outIdJs js.Value,
+	outStartJs js.Value,
+	outEndJs js.Value,
+	outCap int,
+	scratchJs js.Value,
+	csJs js.Value,
+	pcJs js.Value,
+	tcJs js.Value,
+) int {
+	k.stageScanLog(bytesJs, dataLen, outIdJs, outStartJs, outEndJs, outCap, scratchJs, csJs, pcJs, tcJs)
+	matchCount := k.scanLogStaged()
+	k.readScanLogOut(outIdJs, outStartJs, outEndJs, csJs, pcJs, tcJs)
 	return matchCount
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := &scanKernel{}
+	kernel := scanInst
 
 	obj := js.Global().Get("Object").New()
+	obj.Set("stage_scan_log", js.FuncOf(func(this js.Value, args []js.Value) any {
+		kernel.stageScanLog(
+			args[0],
+			args[1].Int(),
+			args[2],
+			args[3],
+			args[4],
+			args[5].Int(),
+			args[6],
+			args[7],
+			args[8],
+			args[9],
+		)
+		return nil
+	}))
+	obj.Set("read_scan_log_out", js.FuncOf(func(this js.Value, args []js.Value) any {
+		kernel.readScanLogOut(args[0], args[1], args[2], args[3], args[4], args[5])
+		return nil
+	}))
 	obj.Set("scan_log", js.FuncOf(func(this js.Value, args []js.Value) any {
 		return kernel.scanLog(
 			args[0],

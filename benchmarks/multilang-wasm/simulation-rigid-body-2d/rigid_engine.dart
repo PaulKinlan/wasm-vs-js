@@ -33,14 +33,8 @@ Uint32List? _counters;
 Float32List? _checkpoints;
 Uint8List? _fixture;
 
-// f32 rounding: dart2wasm stores Float32List elements with an f32 store, so
-// writing a value into a Float32List element and reading it back performs the
-// f32 rounding (the dart2wasm pattern used by the ml-gemm/ml-dense-mlp kernels).
-Float32List _f32roundBuf = Float32List(1);
-double _f32(double v) {
-  _f32roundBuf[0] = v;
-  return _f32roundBuf[0];
-}
+@pragma('wasm:prefer-inline')
+double _f32(double v) => Float32x4.splat(v).x;
 
 double _add(double a, double b) => _f32(a + b);
 double _sub(double a, double b) => _f32(a - b);
@@ -104,11 +98,28 @@ double _f32at(int o) {
 
 @JSExport()
 class RigidEngine {
-  @JSExport('run')
-  int run(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
+  int _stagedSteps = 0;
+  int _stagedEvery = 0;
+
+  @JSExport('stage_run')
+  void stageRun(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
     final fixtureBytes = fixtureJs.toDart;
     _fixture = Uint8List.fromList(fixtureBytes);
     _ensureState();
+    _stagedSteps = timesteps;
+    _stagedEvery = checkpointEvery;
+  }
+
+  @JSExport('run')
+  int run(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
+    stageRun(fixtureJs, timesteps, checkpointEvery);
+    return runStaged();
+  }
+
+  @JSExport('run_staged')
+  int runStaged() {
+    final timesteps = _stagedSteps;
+    final checkpointEvery = _stagedEvery;
     if (_u32(8) != 2 ||
         _u32(12) != kBodies ||
         _u32(16) > kJoints ||

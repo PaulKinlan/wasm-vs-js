@@ -9,17 +9,47 @@
 // fround overhead is real and disclosed per-variant.
 
 import 'dart:js_interop';
+import 'dart:typed_data';
 
-@JS('Math.fround')
-external double fround(double x);
+@pragma('wasm:prefer-inline')
+double fround(double x) => Float32x4.splat(x).x;
 
 @JSExport()
 class NumericKernels {
-  @JSExport('gemmF32')
-  void gemmF32(JSFloat32Array aJs, JSFloat32Array bJs, JSFloat32Array outJs) {
-    final a = aJs.toDart;
-    final b = bJs.toDart;
-    final out = outJs.toDart;
+  static Float32List _gemmF32A = Float32List(72);
+  static Float32List _gemmF32B = Float32List(63);
+  static Float32List _gemmF32Out = Float32List(56);
+
+  static Int8List _gemmI8A = Int8List(72);
+  static Int8List _gemmI8B = Int8List(63);
+  static Int32List _gemmI8Out = Int32List(56);
+
+  static Float32List _convF32In = Float32List(192);
+  static Float32List _convF32W = Float32List(108);
+  static Float32List _convF32Out = Float32List(256);
+
+  static Int8List _convI8In = Int8List(192);
+  static Int8List _convI8W = Int8List(108);
+  static Int32List _convI8Out = Int32List(256);
+
+  static Float32List _smF32In = Float32List(128);
+  static Float32List _smF32Out = Float32List(128);
+
+  static Int8List _smI8In = Int8List(128);
+  static Uint8List _smI8Out = Uint8List(128);
+
+  @JSExport('stage_gemmF32')
+  void stageGemmF32(JSFloat32Array aJs, JSFloat32Array bJs, JSFloat32Array outJs) {
+    _gemmF32A = Float32List(72)..setRange(0, 72, aJs.toDart);
+    _gemmF32B = Float32List(63)..setRange(0, 63, bJs.toDart);
+    _gemmF32Out = Float32List(56);
+  }
+
+  @JSExport('gemmF32_staged')
+  void gemmF32Staged() {
+    final a = _gemmF32A;
+    final b = _gemmF32B;
+    final out = _gemmF32Out;
     for (int i = 0; i < 8; i++) {
       for (int j = 0; j < 7; j++) {
         double acc = 0.0;
@@ -31,11 +61,30 @@ class NumericKernels {
     }
   }
 
-  @JSExport('gemmI8')
-  void gemmI8(JSInt8Array aJs, JSInt8Array bJs, JSInt32Array outJs) {
-    final a = aJs.toDart;
-    final b = bJs.toDart;
-    final out = outJs.toDart;
+  @JSExport('read_gemmF32_out')
+  void readGemmF32Out(JSFloat32Array outJs) {
+    outJs.toDart.setRange(0, 56, _gemmF32Out);
+  }
+
+  @JSExport('gemmF32')
+  void gemmF32(JSFloat32Array aJs, JSFloat32Array bJs, JSFloat32Array outJs) {
+    stageGemmF32(aJs, bJs, outJs);
+    gemmF32Staged();
+    readGemmF32Out(outJs);
+  }
+
+  @JSExport('stage_gemmI8')
+  void stageGemmI8(JSInt8Array aJs, JSInt8Array bJs, JSInt32Array outJs) {
+    _gemmI8A = Int8List(72)..setRange(0, 72, aJs.toDart);
+    _gemmI8B = Int8List(63)..setRange(0, 63, bJs.toDart);
+    _gemmI8Out = Int32List(56);
+  }
+
+  @JSExport('gemmI8_staged')
+  void gemmI8Staged() {
+    final a = _gemmI8A;
+    final b = _gemmI8B;
+    final out = _gemmI8Out;
     for (int i = 0; i < 8; i++) {
       for (int j = 0; j < 7; j++) {
         int acc = 0;
@@ -47,11 +96,30 @@ class NumericKernels {
     }
   }
 
-  @JSExport('convF32')
-  void convF32(JSFloat32Array inputJs, JSFloat32Array weightsJs, JSFloat32Array outJs) {
-    final input = inputJs.toDart;
-    final weights = weightsJs.toDart;
-    final out = outJs.toDart;
+  @JSExport('read_gemmI8_out')
+  void readGemmI8Out(JSInt32Array outJs) {
+    outJs.toDart.setRange(0, 56, _gemmI8Out);
+  }
+
+  @JSExport('gemmI8')
+  void gemmI8(JSInt8Array aJs, JSInt8Array bJs, JSInt32Array outJs) {
+    stageGemmI8(aJs, bJs, outJs);
+    gemmI8Staged();
+    readGemmI8Out(outJs);
+  }
+
+  @JSExport('stage_convF32')
+  void stageConvF32(JSFloat32Array inputJs, JSFloat32Array weightsJs, JSFloat32Array outJs) {
+    _convF32In = Float32List(192)..setRange(0, 192, inputJs.toDart);
+    _convF32W = Float32List(108)..setRange(0, 108, weightsJs.toDart);
+    _convF32Out = Float32List(256);
+  }
+
+  @JSExport('convF32_staged')
+  void convF32Staged() {
+    final input = _convF32In;
+    final weights = _convF32W;
+    final out = _convF32Out;
     for (int y = 0; y < 8; y++) {
       for (int x = 0; x < 8; x++) {
         for (int o = 0; o < 4; o++) {
@@ -72,11 +140,30 @@ class NumericKernels {
     }
   }
 
-  @JSExport('convI8')
-  void convI8(JSInt8Array inputJs, JSInt8Array weightsJs, JSInt32Array outJs) {
-    final input = inputJs.toDart;
-    final weights = weightsJs.toDart;
-    final out = outJs.toDart;
+  @JSExport('read_convF32_out')
+  void readConvF32Out(JSFloat32Array outJs) {
+    outJs.toDart.setRange(0, 256, _convF32Out);
+  }
+
+  @JSExport('convF32')
+  void convF32(JSFloat32Array inputJs, JSFloat32Array weightsJs, JSFloat32Array outJs) {
+    stageConvF32(inputJs, weightsJs, outJs);
+    convF32Staged();
+    readConvF32Out(outJs);
+  }
+
+  @JSExport('stage_convI8')
+  void stageConvI8(JSInt8Array inputJs, JSInt8Array weightsJs, JSInt32Array outJs) {
+    _convI8In = Int8List(192)..setRange(0, 192, inputJs.toDart);
+    _convI8W = Int8List(108)..setRange(0, 108, weightsJs.toDart);
+    _convI8Out = Int32List(256);
+  }
+
+  @JSExport('convI8_staged')
+  void convI8Staged() {
+    final input = _convI8In;
+    final weights = _convI8W;
+    final out = _convI8Out;
     for (int y = 0; y < 8; y++) {
       for (int x = 0; x < 8; x++) {
         for (int o = 0; o < 4; o++) {
@@ -96,6 +183,18 @@ class NumericKernels {
     }
   }
 
+  @JSExport('read_convI8_out')
+  void readConvI8Out(JSInt32Array outJs) {
+    outJs.toDart.setRange(0, 256, _convI8Out);
+  }
+
+  @JSExport('convI8')
+  void convI8(JSInt8Array inputJs, JSInt8Array weightsJs, JSInt32Array outJs) {
+    stageConvI8(inputJs, weightsJs, outJs);
+    convI8Staged();
+    readConvI8Out(outJs);
+  }
+
   double expApproxF32(double value) {
     final x = fround(value < -8.0 ? -8.0 : (value > 0.0 ? 0.0 : value));
     double y = fround(1.0 + fround(x / 256.0));
@@ -105,10 +204,16 @@ class NumericKernels {
     return y;
   }
 
-  @JSExport('softmaxF32')
-  void softmaxF32(JSFloat32Array inputJs, JSFloat32Array outJs) {
-    final input = inputJs.toDart;
-    final out = outJs.toDart;
+  @JSExport('stage_softmaxF32')
+  void stageSoftmaxF32(JSFloat32Array inputJs, JSFloat32Array outJs) {
+    _smF32In = Float32List(128)..setRange(0, 128, inputJs.toDart);
+    _smF32Out = Float32List(128);
+  }
+
+  @JSExport('softmaxF32_staged')
+  void softmaxF32Staged() {
+    final input = _smF32In;
+    final out = _smF32Out;
     for (int r = 0; r < 8; r++) {
       final base = r * 16;
       double max = input[base];
@@ -127,10 +232,28 @@ class NumericKernels {
     }
   }
 
-  @JSExport('softmaxI8')
-  void softmaxI8(JSInt8Array inputJs, JSUint8Array outJs) {
-    final input = inputJs.toDart;
-    final out = outJs.toDart;
+  @JSExport('read_softmaxF32_out')
+  void readSoftmaxF32Out(JSFloat32Array outJs) {
+    outJs.toDart.setRange(0, 128, _smF32Out);
+  }
+
+  @JSExport('softmaxF32')
+  void softmaxF32(JSFloat32Array inputJs, JSFloat32Array outJs) {
+    stageSoftmaxF32(inputJs, outJs);
+    softmaxF32Staged();
+    readSoftmaxF32Out(outJs);
+  }
+
+  @JSExport('stage_softmaxI8')
+  void stageSoftmaxI8(JSInt8Array inputJs, JSUint8Array outJs) {
+    _smI8In = Int8List(128)..setRange(0, 128, inputJs.toDart);
+    _smI8Out = Uint8List(128);
+  }
+
+  @JSExport('softmaxI8_staged')
+  void softmaxI8Staged() {
+    final input = _smI8In;
+    final out = _smI8Out;
     const lut = [256, 94, 35, 13, 5, 2, 1, 0, 0];
     for (int r = 0; r < 8; r++) {
       final base = r * 16;
@@ -157,6 +280,18 @@ class NumericKernels {
       }
       out[base + maxIndex] = out[base + maxIndex] + 255 - quantized;
     }
+  }
+
+  @JSExport('read_softmaxI8_out')
+  void readSoftmaxI8Out(JSUint8Array outJs) {
+    outJs.toDart.setRange(0, 128, _smI8Out);
+  }
+
+  @JSExport('softmaxI8')
+  void softmaxI8(JSInt8Array inputJs, JSUint8Array outJs) {
+    stageSoftmaxI8(inputJs, outJs);
+    softmaxI8Staged();
+    readSoftmaxI8Out(outJs);
   }
 }
 

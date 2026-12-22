@@ -158,7 +158,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Stages all body arrays into reusable native WasmGC Float64Lists via manual copy loops, precomputes gravity * mass[j] once in exact left-to-right f64 order, and splits j < i and j > i loops to remove the inner self-interaction branch. Bit-identical final state (0xcc38c1bc). Measured 2.12x over Dart Track A in Node v25.3.0 (1.65 ms -> 0.78 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Precomputes gravity * mass[j] once in exact left-to-right f64 order, and splits j < i and j > i loops to remove the inner self-interaction branch. Bit-identical final state (0xcc38c1bc)."
     },
     {
       "key": "cpp-simd",

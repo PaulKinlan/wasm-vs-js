@@ -185,6 +185,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/fft_kernel.dart`,
     "-o",
@@ -240,6 +241,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/text-diff-patch/myers_diff.dart`,
     "-o",
@@ -302,6 +304,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/text-regex-log-scan/scan_log.dart`,
     "-o",
@@ -362,6 +365,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/numeric-polybench-panel/polybench.dart`,
     "-o",
@@ -440,6 +444,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/audio-fir/fir.dart`,
     "-o",
@@ -500,6 +505,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/audio-stft/stft.dart`,
     "-o",
@@ -560,6 +566,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/ml-dense-mlp/mlp_forward.dart`,
     "-o",
@@ -633,6 +640,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/ml-gemm/gemm.dart`,
     "-o",
@@ -724,6 +732,7 @@ async function compileKernels(): Promise<void> {
   await run("dart", [
     "compile",
     "wasm",
+    "-O2",
     "--no-source-maps",
     `${rootDir}/benchmarks/multilang-wasm/crypto-file-integrity/sha256.dart`,
     "-o",

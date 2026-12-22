@@ -483,9 +483,15 @@ class PdfEngine {
   }
 
   int parse(Uint8List bytes) {
+    if (bytes.length <= inputCapacity) {
+      input.setRange(0, bytes.length, bytes);
+    }
+    return parseStaged(bytes.length);
+  }
+
+  int parseStaged(int length) {
     lastError = 0;
-    input.setAll(0, bytes);
-    inputLength = bytes.length;
+    inputLength = length;
     hits = 0;
     for (var i = 0; i < 9; i++) {
       counters[i] = 0;
@@ -502,7 +508,6 @@ class PdfEngine {
         glyphRows[i][r] = 0;
       }
     }
-    final length = bytes.length;
     if (length < 128 || length > inputCapacity || !_literalAt(0, length, _pdfHeader)) return _err(1);
     final sx0 = length > 64 ? length - 64 : 0;
     var sx = _findRange(sx0, length, _startxref);
@@ -777,12 +782,25 @@ external set dartKernels(JSObject value);
 class PdfEngineExport {
   PdfEngineExport(this.engine);
   final PdfEngine engine;
+  static int _stagedLength = 0;
+
+  @JSExport('stage_parse')
+  void stageParse(JSArrayBuffer input) {
+    final bytes = Uint8List.view(input.toDart);
+    final n = bytes.length;
+    _stagedLength = n;
+    if (n <= inputCapacity) {
+      engine.input.setRange(0, n, bytes);
+    }
+  }
+
+  @JSExport('parse_staged')
+  int parseStaged() => engine.parseStaged(_stagedLength);
 
   @JSExport('parse')
   int parse(JSArrayBuffer input) {
-    final buf = input.toDart;
-    final bytes = buf is ByteBuffer ? Uint8List.view(buf) : Uint8List(0);
-    return engine.parse(bytes);
+    stageParse(input);
+    return parseStaged();
   }
 
   @JSExport('pageCount')

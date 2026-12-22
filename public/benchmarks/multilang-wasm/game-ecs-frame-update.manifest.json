@@ -158,7 +158,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> arrays with unboxed Int32Lists, eliminates per-entity List allocations in canonicalState, removes % 257 modulo via strided control index tracking, skips empty cells/neighbors before pair tests, and hoists/inlines collision checks with local counters. Bit-identical state, checkpoints, and counters. Measured 7.69x over Dart Track A in Node v25.3.0 (49.77 ms -> 6.47 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> arrays with unboxed Int32Lists, eliminates per-entity List allocations in canonicalState, removes % 257 modulo via strided control index tracking, skips empty cells/neighbors before pair tests, and hoists/inlines collision checks with local counters. Bit-identical state, checkpoints, and counters."
     },
     {
       "key": "cpp-simd",

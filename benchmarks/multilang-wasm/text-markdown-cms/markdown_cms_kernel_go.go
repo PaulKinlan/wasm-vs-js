@@ -79,12 +79,12 @@ type markdownCmsKernel struct {
 	fixture []byte
 	outAt   int
 
-	headings  int
-	links     int
-	figures   int
+	headings   int
+	links      int
+	figures    int
 	transforms int
-	sanitizer int
-	rejected  int
+	sanitizer  int
+	rejected   int
 }
 
 func newMarkdownCmsKernel() *markdownCmsKernel {
@@ -469,20 +469,38 @@ func (k *markdownCmsKernel) renderAst(nodeCount, headings int) {
 	}
 }
 
-func (k *markdownCmsKernel) markdownCmsRender(
+var (
+	mdKernel         *markdownCmsKernel
+	stagedFixtureLen int
+	stagedMdResults  [10]uint32
+)
+
+func (k *markdownCmsKernel) stageMarkdownCmsRender(
 	fixtureJs js.Value,
-	resultsJs js.Value,
+	_ js.Value,
 	fixtureLen int,
-) int {
+) {
+	stagedFixtureLen = fixtureLen
+	if fixtureLen > 0 {
+		if cap(k.fixture) < fixtureLen {
+			k.fixture = make([]byte, fixtureLen)
+		} else {
+			k.fixture = k.fixture[:fixtureLen]
+		}
+		js.CopyBytesToGo(k.fixture, fixtureJs)
+	}
+}
+
+//go:wasmexport markdown_cms_render_staged
+func markdownCmsRenderStagedExport() int32 {
+	return int32(mdKernel.markdownCmsRenderStaged())
+}
+
+func (k *markdownCmsKernel) markdownCmsRenderStaged() int {
+	fixtureLen := stagedFixtureLen
 	if fixtureLen < 8 {
 		return -1
 	}
-	if cap(k.fixture) < fixtureLen {
-		k.fixture = make([]byte, fixtureLen)
-	} else {
-		k.fixture = k.fixture[:fixtureLen]
-	}
-	js.CopyBytesToGo(k.fixture, fixtureJs)
 
 	k.outAt = 0
 	if k.readU32Le(0) != fixtureMagic {
@@ -539,7 +557,7 @@ func (k *markdownCmsKernel) markdownCmsRender(
 		fnv = (fnv ^ uint32(out[i])) * 0x01000193
 	}
 
-	results := [10]uint32{
+	stagedMdResults = [10]uint32{
 		uint32(cDocs),
 		uint32(cInputBytes),
 		uint32(cTokens),
@@ -551,16 +569,41 @@ func (k *markdownCmsKernel) markdownCmsRender(
 		fnv,
 		0,
 	}
-	copyU32ToJS(resultsJs, results[:])
 	return 0
+}
+
+func (k *markdownCmsKernel) readMarkdownCmsRenderOut(resultsJs js.Value) {
+	copyU32ToJS(resultsJs, stagedMdResults[:])
+}
+
+func (k *markdownCmsKernel) markdownCmsRender(
+	fixtureJs js.Value,
+	resultsJs js.Value,
+	fixtureLen int,
+) int {
+	k.stageMarkdownCmsRender(fixtureJs, resultsJs, fixtureLen)
+	ret := k.markdownCmsRenderStaged()
+	if ret == 0 {
+		k.readMarkdownCmsRenderOut(resultsJs)
+	}
+	return ret
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := newMarkdownCmsKernel()
+	mdKernel = newMarkdownCmsKernel()
+	kernel := mdKernel
 
 	obj := js.Global().Get("Object").New()
+	obj.Set("stage_markdown_cms_render", js.FuncOf(func(this js.Value, args []js.Value) any {
+		kernel.stageMarkdownCmsRender(args[0], args[1], args[2].Int())
+		return nil
+	}))
+	obj.Set("read_markdown_cms_render_out", js.FuncOf(func(this js.Value, args []js.Value) any {
+		kernel.readMarkdownCmsRenderOut(args[0])
+		return nil
+	}))
 	obj.Set("markdown_cms_render", js.FuncOf(func(this js.Value, args []js.Value) any {
 		return kernel.markdownCmsRender(args[0], args[1], args[2].Int())
 	}))

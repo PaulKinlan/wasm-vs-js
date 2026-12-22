@@ -171,7 +171,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange calls with manual copy loops, merges visibility/pick and rasterization into one triangle pass, uses incremental edge stepping in the 96x96 rasterizer, writes packed RGBA Uint32 words directly into output (eliminating 22 MB of per-frame copies), and uses bit-exact shift division for _rotScale. Bit-identical output block (0xa594d4dd). Measured 1.69x over Dart Track A in Node v25.3.0 (20.38 ms -> 12.05 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Merges visibility/pick and rasterization into one triangle pass, uses incremental edge stepping in the 96x96 rasterizer, writes packed RGBA Uint32 words directly into output (eliminating 22 MB of per-frame copies), and uses bit-exact shift division for _rotScale. Bit-identical output block (0xa594d4dd)."
     },
     {
       "key": "cpp-simd",

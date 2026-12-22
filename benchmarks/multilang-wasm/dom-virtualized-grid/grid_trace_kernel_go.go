@@ -71,7 +71,11 @@ type virtualizedGridKernel struct {
 	selected           uint32
 	filterGroup        uint32
 	scrollOffset       uint32
+	fixtureLen         int
+	results            [18]uint32
 }
+
+var globalKernel *virtualizedGridKernel
 
 func newVirtualizedGridKernel() *virtualizedGridKernel {
 	return &virtualizedGridKernel{
@@ -304,14 +308,19 @@ func (k *virtualizedGridKernel) reconcile(actionIndex uint32) {
 	k.finalVisibleLength = visibleLength
 }
 
-func (k *virtualizedGridKernel) gridTrace(this js.Value, args []js.Value) any {
+func (k *virtualizedGridKernel) stageGridTrace(this js.Value, args []js.Value) any {
 	fixtureJs := args[0]
-	resultsJs := args[1]
-	fixtureLen := args[2].Int()
-	if fixtureLen != gridFixtureBytes {
+	k.fixtureLen = args[2].Int()
+	if k.fixtureLen == gridFixtureBytes {
+		js.CopyBytesToGo(k.fixture, fixtureJs)
+	}
+	return nil
+}
+
+func (k *virtualizedGridKernel) runGridTrace() int32 {
+	if k.fixtureLen != gridFixtureBytes {
 		return 1
 	}
-	js.CopyBytesToGo(k.fixture, fixtureJs)
 
 	if k.read32(0) != gridMagic ||
 		k.read32(4) != 1 ||
@@ -413,28 +422,45 @@ func (k *virtualizedGridKernel) gridTrace(this js.Value, args []js.Value) any {
 		k.reconcile(action)
 	}
 
-	var results [18]uint32
-	results[0] = k.commandDigest
-	results[1] = k.rowsScanned
-	results[2] = k.comparisons
-	results[3] = k.events
-	results[4] = k.commandCount
-	results[5] = k.physicalCreates
-	results[6] = k.physicalReuses
-	results[7] = k.physicalUpdates
-	results[8] = k.physicalPlacements
-	results[9] = k.physicalHides
-	results[10] = k.focusOperations
-	results[11] = k.layoutReads
-	results[12] = k.finalStart
-	results[13] = k.finalEnd
-	results[14] = k.finalVisibleLength
-	results[15] = k.focused
-	results[16] = k.selected
-	results[17] = k.filteredLength
+	k.results[0] = k.commandDigest
+	k.results[1] = k.rowsScanned
+	k.results[2] = k.comparisons
+	k.results[3] = k.events
+	k.results[4] = k.commandCount
+	k.results[5] = k.physicalCreates
+	k.results[6] = k.physicalReuses
+	k.results[7] = k.physicalUpdates
+	k.results[8] = k.physicalPlacements
+	k.results[9] = k.physicalHides
+	k.results[10] = k.focusOperations
+	k.results[11] = k.layoutReads
+	k.results[12] = k.finalStart
+	k.results[13] = k.finalEnd
+	k.results[14] = k.finalVisibleLength
+	k.results[15] = k.focused
+	k.results[16] = k.selected
+	k.results[17] = k.filteredLength
+	return 0
+}
 
-	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&results[0])), len(results)*4)
-	js.CopyBytesToJS(asUint8Array(resultsJs), resBytes)
+//go:wasmexport grid_trace_staged
+func gridTraceStaged() int32 {
+	return globalKernel.runGridTrace()
+}
+
+//go:wasmexport grid_trace_out
+func gridTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func (k *virtualizedGridKernel) gridTrace(this js.Value, args []js.Value) any {
+	k.stageGridTrace(this, args)
+	status := k.runGridTrace()
+	if status != 0 {
+		return int(status)
+	}
+	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&k.results[0])), len(k.results)*4)
+	js.CopyBytesToJS(asUint8Array(args[1]), resBytes)
 	return 0
 }
 
@@ -443,16 +469,24 @@ func main() {
 	done := make(chan struct{})
 	disposed := false
 
-	kernel := newVirtualizedGridKernel()
-	obj := js.Global().Get("Object").New()
-	obj.Set("grid_trace", js.FuncOf(kernel.gridTrace))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	globalKernel = newVirtualizedGridKernel()
+	stageFn := js.FuncOf(globalKernel.stageGridTrace)
+	legacyFn := js.FuncOf(globalKernel.gridTrace)
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_grid_trace", stageFn)
+	obj.Set("grid_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

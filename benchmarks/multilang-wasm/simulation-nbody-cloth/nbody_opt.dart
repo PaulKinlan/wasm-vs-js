@@ -10,7 +10,14 @@ import 'dart:js_interop';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+Float64List _mass = Float64List(0);
 Float64List _gm = Float64List(0);
+Float64List _px0 = Float64List(0);
+Float64List _py0 = Float64List(0);
+Float64List _pz0 = Float64List(0);
+Float64List _vx0 = Float64List(0);
+Float64List _vy0 = Float64List(0);
+Float64List _vz0 = Float64List(0);
 Float64List _px = Float64List(0);
 Float64List _py = Float64List(0);
 Float64List _pz = Float64List(0);
@@ -20,11 +27,17 @@ Float64List _vz = Float64List(0);
 Float64List _ax = Float64List(0);
 Float64List _ay = Float64List(0);
 Float64List _az = Float64List(0);
+Float64List _out = Float64List(0);
+int _stagedN = 0;
+int _stagedSteps = 0;
+double _stagedDt = 0.0;
+double _stagedGravity = 0.0;
+double _stagedSoft2 = 0.0;
 
 @JSExport()
 class NbodyKernels {
-  @JSExport('nbody_step')
-  void nbodyStep(
+  @JSExport('stage_nbody_step')
+  void stageNbodyStep(
     JSFloat64Array massJs,
     JSFloat64Array pxJs,
     JSFloat64Array pyJs,
@@ -44,7 +57,14 @@ class NbodyKernels {
   ) {
     final n = count;
     if (_gm.length < n) {
+      _mass = Float64List(n);
       _gm = Float64List(n);
+      _px0 = Float64List(n);
+      _py0 = Float64List(n);
+      _pz0 = Float64List(n);
+      _vx0 = Float64List(n);
+      _vy0 = Float64List(n);
+      _vz0 = Float64List(n);
       _px = Float64List(n);
       _py = Float64List(n);
       _pz = Float64List(n);
@@ -54,24 +74,49 @@ class NbodyKernels {
       _ax = Float64List(n);
       _ay = Float64List(n);
       _az = Float64List(n);
+      _out = Float64List(n * 6);
     }
-
-    final gm = _gm;
-    final px = _px, py = _py, pz = _pz;
-    final vx = _vx, vy = _vy, vz = _vz;
-    final ax = _ax, ay = _ay, az = _az;
 
     final massRaw = massJs.toDart;
     final pxRaw = pxJs.toDart, pyRaw = pyJs.toDart, pzRaw = pzJs.toDart;
     final vxRaw = vxJs.toDart, vyRaw = vyJs.toDart, vzRaw = vzJs.toDart;
     for (int i = 0; i < n; i++) {
-      gm[i] = gravity * massRaw[i];
-      px[i] = pxRaw[i];
-      py[i] = pyRaw[i];
-      pz[i] = pzRaw[i];
-      vx[i] = vxRaw[i];
-      vy[i] = vyRaw[i];
-      vz[i] = vzRaw[i];
+      _mass[i] = massRaw[i];
+      _px0[i] = pxRaw[i];
+      _py0[i] = pyRaw[i];
+      _pz0[i] = pzRaw[i];
+      _vx0[i] = vxRaw[i];
+      _vy0[i] = vyRaw[i];
+      _vz0[i] = vzRaw[i];
+    }
+    _stagedN = n;
+    _stagedSteps = steps;
+    _stagedDt = dt;
+    _stagedGravity = gravity;
+    _stagedSoft2 = soft2;
+  }
+
+  @JSExport('nbody_step_staged')
+  void nbodyStepStaged() {
+    final n = _stagedN;
+    final steps = _stagedSteps;
+    final dt = _stagedDt;
+    final gravity = _stagedGravity;
+    final soft2 = _stagedSoft2;
+    final mass = _mass;
+    final gm = _gm;
+    final px = _px, py = _py, pz = _pz;
+    final vx = _vx, vy = _vy, vz = _vz;
+    final ax = _ax, ay = _ay, az = _az;
+
+    for (int i = 0; i < n; i++) {
+      gm[i] = gravity * mass[i];
+      px[i] = _px0[i];
+      py[i] = _py0[i];
+      pz[i] = _pz0[i];
+      vx[i] = _vx0[i];
+      vy[i] = _vy0[i];
+      vz[i] = _vz0[i];
     }
 
     void accelerations() {
@@ -124,24 +169,76 @@ class NbodyKernels {
         vz[i] += az[i] * dt * 0.5;
       }
     }
-
-    final out = outJs.toDart;
+    final out = _out;
     for (int i = 0; i < n; i++) {
-      final vpx = px[i], vpy = py[i], vpz = pz[i];
-      final vvx = vx[i], vvy = vy[i], vvz = vz[i];
-      pxRaw[i] = vpx;
-      pyRaw[i] = vpy;
-      pzRaw[i] = vpz;
-      vxRaw[i] = vvx;
-      vyRaw[i] = vvy;
-      vzRaw[i] = vvz;
-      out[i] = vpx;
-      out[n + i] = vpy;
-      out[2 * n + i] = vpz;
-      out[3 * n + i] = vvx;
-      out[4 * n + i] = vvy;
-      out[5 * n + i] = vvz;
+      out[i] = px[i];
+      out[n + i] = py[i];
+      out[2 * n + i] = pz[i];
+      out[3 * n + i] = vx[i];
+      out[4 * n + i] = vy[i];
+      out[5 * n + i] = vz[i];
     }
+  }
+
+  @JSExport('read_nbody_step_out')
+  void readNbodyStepOut(
+    JSFloat64Array pxJs,
+    JSFloat64Array pyJs,
+    JSFloat64Array pzJs,
+    JSFloat64Array vxJs,
+    JSFloat64Array vyJs,
+    JSFloat64Array vzJs,
+    JSFloat64Array outJs,
+  ) {
+    final n = _stagedN;
+    pxJs.toDart.setRange(0, n, _px);
+    pyJs.toDart.setRange(0, n, _py);
+    pzJs.toDart.setRange(0, n, _pz);
+    vxJs.toDart.setRange(0, n, _vx);
+    vyJs.toDart.setRange(0, n, _vy);
+    vzJs.toDart.setRange(0, n, _vz);
+    outJs.toDart.setRange(0, n * 6, _out);
+  }
+
+  @JSExport('nbody_step')
+  void nbodyStep(
+    JSFloat64Array massJs,
+    JSFloat64Array pxJs,
+    JSFloat64Array pyJs,
+    JSFloat64Array pzJs,
+    JSFloat64Array vxJs,
+    JSFloat64Array vyJs,
+    JSFloat64Array vzJs,
+    JSFloat64Array axJs,
+    JSFloat64Array ayJs,
+    JSFloat64Array azJs,
+    JSFloat64Array outJs,
+    int count,
+    int steps,
+    double dt,
+    double gravity,
+    double soft2,
+  ) {
+    stageNbodyStep(
+      massJs,
+      pxJs,
+      pyJs,
+      pzJs,
+      vxJs,
+      vyJs,
+      vzJs,
+      axJs,
+      ayJs,
+      azJs,
+      outJs,
+      count,
+      steps,
+      dt,
+      gravity,
+      soft2,
+    );
+    nbodyStepStaged();
+    readNbodyStepOut(pxJs, pyJs, pzJs, vxJs, vyJs, vzJs, outJs);
   }
 }
 

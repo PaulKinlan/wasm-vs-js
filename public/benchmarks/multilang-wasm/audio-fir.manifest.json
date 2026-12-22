@@ -131,7 +131,10 @@
       "kind": "dart",
       "file": "fir_dart.wasm",
       "glue": "fir_dart.mjs",
-      "source": "benchmarks/multilang-wasm/audio-fir/fir.dart"
+      "source": "benchmarks/multilang-wasm/audio-fir/fir.dart",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "js-opt",
@@ -174,7 +177,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-iteration @JS('Math.fround') interop calls and JS typed-array proxy accesses with reusable native WasmGC Float32Lists copied via tight loops, a 4-slot Float32List rounding scratch, and 4x unrolled inner convolution. Bit-identical to strict-f32 oracle (0x8a9a963f). Measured 47.37x over Dart Track A in Node v25.3.0 (1004.07 ms -> 21.20 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Uses 4x unrolled inner convolution with inlined Float32x4.splat().x f32 rounding and Float32List store demotion. Bit-identical to strict-f32 oracle (0x8a9a963f).",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "wat-simd",

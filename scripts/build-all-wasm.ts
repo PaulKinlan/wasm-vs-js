@@ -310,7 +310,10 @@ export function renderWasmBuildDocumentation(): string {
     "| `asc` (AssemblyScript) | `npx --yes -p assemblyscript asc -O3 --runtime stub` | `0.28.20` (`sha512-5PM7GZpvcLyp…`) |",
   );
   lines.push(
-    "| `dart compile wasm` | `dart compile wasm --no-source-maps` (Track B also tests `-O2`, `-O3`, `-O4`) | Dart SDK `3.12.2` (`sha256:cd8753928e77…` macOS ARM64) |",
+    "| `dart compile wasm` | `dart compile wasm -O2 --no-source-maps` (Track B also tests `-O3`, `-O4`) | Dart SDK `3.15.0-253.0.dev` (`sha256:ca6110f729f4…` macOS ARM64; dev SDK for dart2wasm `-O2` typed-data / WasmGC fixes) |",
+  );
+  lines.push(
+    '| `GOOS=js GOARCH=wasm go build` | `go build -trimpath -ldflags="-s -w"` | Go `1.27.4` (`sha256:7226736c2339…` linux-amd64) |',
   );
   lines.push(
     "| Kotlin/Wasm (`wasmJs`) | Gradle `wasmJsBrowserDistribution` (`text.gc-document-edit.v1`) | Gradle `9.6.1` + OpenJDK `26.0.1` |",

@@ -149,7 +149,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Fuses JS input reading directly into EXIF orientation (removing cross-interop setRange), unrolls 4-channel RGBA loops with branchless interior spans in Lanczos-3 and unsharp mask, replaces .toSigned(8) calls with shifts in QOI encoding, and unrolls FNV-1a 4 bytes per word. Bit-identical QOI hash (0xcf0952d1). Measured 1.20x over Dart Track A in Node v25.3.0 (5.18 ms -> 4.30 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Unrolls 4-channel RGBA loops with branchless interior spans in Lanczos-3 and unsharp mask, replaces .toSigned(8) calls with shifts in QOI encoding, and unrolls FNV-1a 4 bytes per word. Bit-identical QOI hash (0xcf0952d1)."
     },
     {
       "key": "rs-simd",

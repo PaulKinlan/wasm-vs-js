@@ -71,13 +71,9 @@ func copyI32ToJS(dstView js.Value, src []int32) {
 	js.CopyBytesToJS(dstView, unsafe.Slice((*byte)(unsafe.Pointer(&src[0])), len(src)*4))
 }
 
-func (s *numericKernelsState) gemmF32(aJs, bJs, outJs js.Value) {
-	a := s.gemmF32A[:]
-	b := s.gemmF32B[:]
-	out := s.gemmF32Out[:]
-	copyF32FromJS(a, s.asUint8View(aJs))
-	copyF32FromJS(b, s.asUint8View(bJs))
+var globalNumeric *numericKernelsState
 
+func runGemmF32(a, b, out []float32) {
 	for i := 0; i < 8; i++ {
 		for j := 0; j < 7; j++ {
 			acc := float32(0.0)
@@ -90,16 +86,9 @@ func (s *numericKernelsState) gemmF32(aJs, bJs, outJs js.Value) {
 			out[i*7+j] = acc
 		}
 	}
-	copyF32ToJS(s.asUint8View(outJs), out)
 }
 
-func (s *numericKernelsState) gemmI8(aJs, bJs, outJs js.Value) {
-	a := s.gemmI8A[:]
-	b := s.gemmI8B[:]
-	out := s.gemmI8Out[:]
-	copyI8FromJS(a, s.asUint8View(aJs))
-	copyI8FromJS(b, s.asUint8View(bJs))
-
+func runGemmI8(a, b []int8, out []int32) {
 	for i := 0; i < 8; i++ {
 		for j := 0; j < 7; j++ {
 			acc := int32(0)
@@ -109,16 +98,9 @@ func (s *numericKernelsState) gemmI8(aJs, bJs, outJs js.Value) {
 			out[i*7+j] = acc
 		}
 	}
-	copyI32ToJS(s.asUint8View(outJs), out)
 }
 
-func (s *numericKernelsState) convF32(inputJs, weightsJs, outJs js.Value) {
-	input := s.convF32In[:]
-	weights := s.convF32W[:]
-	out := s.convF32Out[:]
-	copyF32FromJS(input, s.asUint8View(inputJs))
-	copyF32FromJS(weights, s.asUint8View(weightsJs))
-
+func runConvF32(input, weights, out []float32) {
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 8; x++ {
 			for o := 0; o < 4; o++ {
@@ -142,16 +124,9 @@ func (s *numericKernelsState) convF32(inputJs, weightsJs, outJs js.Value) {
 			}
 		}
 	}
-	copyF32ToJS(s.asUint8View(outJs), out)
 }
 
-func (s *numericKernelsState) convI8(inputJs, weightsJs, outJs js.Value) {
-	input := s.convI8In[:]
-	weights := s.convI8W[:]
-	out := s.convI8Out[:]
-	copyI8FromJS(input, s.asUint8View(inputJs))
-	copyI8FromJS(weights, s.asUint8View(weightsJs))
-
+func runConvI8(input, weights []int8, out []int32) {
 	for y := 0; y < 8; y++ {
 		for x := 0; x < 8; x++ {
 			for o := 0; o < 4; o++ {
@@ -172,7 +147,6 @@ func (s *numericKernelsState) convI8(inputJs, weightsJs, outJs js.Value) {
 			}
 		}
 	}
-	copyI32ToJS(s.asUint8View(outJs), out)
 }
 
 func expApproxF32(value float32) float32 {
@@ -189,11 +163,7 @@ func expApproxF32(value float32) float32 {
 	return y
 }
 
-func (s *numericKernelsState) softmaxF32(inputJs, outJs js.Value) {
-	input := s.smF32In[:]
-	out := s.smF32Out[:]
-	copyF32FromJS(input, s.asUint8View(inputJs))
-
+func runSoftmaxF32(input, out []float32) {
 	for r := 0; r < 8; r++ {
 		base := r * 16
 		maxVal := input[base]
@@ -216,14 +186,9 @@ func (s *numericKernelsState) softmaxF32(inputJs, outJs js.Value) {
 			out[base+c] = v
 		}
 	}
-	copyF32ToJS(s.asUint8View(outJs), out)
 }
 
-func (s *numericKernelsState) softmaxI8(inputJs, outJs js.Value) {
-	input := s.smI8In[:]
-	out := s.smI8Out[:]
-	copyI8FromJS(input, s.asUint8View(inputJs))
-
+func runSoftmaxI8(input []int8, out []uint8) {
 	for r := 0; r < 8; r++ {
 		base := r * 16
 		maxVal := int32(input[base])
@@ -255,45 +220,169 @@ func (s *numericKernelsState) softmaxI8(inputJs, outJs js.Value) {
 		}
 		out[base+maxIndex] = uint8(int32(out[base+maxIndex]) + 255 - quantized)
 	}
-	js.CopyBytesToJS(outJs, out)
+}
+
+//go:wasmexport gemmF32_staged
+func gemmF32Staged() {
+	runGemmF32(globalNumeric.gemmF32A[:], globalNumeric.gemmF32B[:], globalNumeric.gemmF32Out[:])
+}
+
+//go:wasmexport gemmI8_staged
+func gemmI8Staged() {
+	runGemmI8(globalNumeric.gemmI8A[:], globalNumeric.gemmI8B[:], globalNumeric.gemmI8Out[:])
+}
+
+//go:wasmexport convF32_staged
+func convF32Staged() {
+	runConvF32(globalNumeric.convF32In[:], globalNumeric.convF32W[:], globalNumeric.convF32Out[:])
+}
+
+//go:wasmexport convI8_staged
+func convI8Staged() {
+	runConvI8(globalNumeric.convI8In[:], globalNumeric.convI8W[:], globalNumeric.convI8Out[:])
+}
+
+//go:wasmexport softmaxF32_staged
+func softmaxF32Staged() {
+	runSoftmaxF32(globalNumeric.smF32In[:], globalNumeric.smF32Out[:])
+}
+
+//go:wasmexport softmaxI8_staged
+func softmaxI8Staged() {
+	runSoftmaxI8(globalNumeric.smI8In[:], globalNumeric.smI8Out[:])
+}
+
+func (s *numericKernelsState) stageGemmF32(aJs, bJs js.Value) {
+	copyF32FromJS(s.gemmF32A[:], s.asUint8View(aJs))
+	copyF32FromJS(s.gemmF32B[:], s.asUint8View(bJs))
+}
+
+func (s *numericKernelsState) stageGemmI8(aJs, bJs js.Value) {
+	copyI8FromJS(s.gemmI8A[:], s.asUint8View(aJs))
+	copyI8FromJS(s.gemmI8B[:], s.asUint8View(bJs))
+}
+
+func (s *numericKernelsState) stageConvF32(inputJs, weightsJs js.Value) {
+	copyF32FromJS(s.convF32In[:], s.asUint8View(inputJs))
+	copyF32FromJS(s.convF32W[:], s.asUint8View(weightsJs))
+}
+
+func (s *numericKernelsState) stageConvI8(inputJs, weightsJs js.Value) {
+	copyI8FromJS(s.convI8In[:], s.asUint8View(inputJs))
+	copyI8FromJS(s.convI8W[:], s.asUint8View(weightsJs))
+}
+
+func (s *numericKernelsState) stageSoftmaxF32(inputJs js.Value) {
+	copyF32FromJS(s.smF32In[:], s.asUint8View(inputJs))
+}
+
+func (s *numericKernelsState) stageSoftmaxI8(inputJs js.Value) {
+	copyI8FromJS(s.smI8In[:], s.asUint8View(inputJs))
+}
+
+func (s *numericKernelsState) readGemmF32Out(outJs js.Value) {
+	copyF32ToJS(s.asUint8View(outJs), s.gemmF32Out[:])
+}
+
+func (s *numericKernelsState) readGemmI8Out(outJs js.Value) {
+	copyI32ToJS(s.asUint8View(outJs), s.gemmI8Out[:])
+}
+
+func (s *numericKernelsState) readConvF32Out(outJs js.Value) {
+	copyF32ToJS(s.asUint8View(outJs), s.convF32Out[:])
+}
+
+func (s *numericKernelsState) readConvI8Out(outJs js.Value) {
+	copyI32ToJS(s.asUint8View(outJs), s.convI8Out[:])
+}
+
+func (s *numericKernelsState) readSoftmaxF32Out(outJs js.Value) {
+	copyF32ToJS(s.asUint8View(outJs), s.smF32Out[:])
+}
+
+func (s *numericKernelsState) readSoftmaxI8Out(outJs js.Value) {
+	js.CopyBytesToJS(outJs, s.smI8Out[:])
+}
+
+func (s *numericKernelsState) gemmF32(aJs, bJs, outJs js.Value) {
+	s.stageGemmF32(aJs, bJs)
+	gemmF32Staged()
+	s.readGemmF32Out(outJs)
+}
+
+func (s *numericKernelsState) gemmI8(aJs, bJs, outJs js.Value) {
+	s.stageGemmI8(aJs, bJs)
+	gemmI8Staged()
+	s.readGemmI8Out(outJs)
+}
+
+func (s *numericKernelsState) convF32(inputJs, weightsJs, outJs js.Value) {
+	s.stageConvF32(inputJs, weightsJs)
+	convF32Staged()
+	s.readConvF32Out(outJs)
+}
+
+func (s *numericKernelsState) convI8(inputJs, weightsJs, outJs js.Value) {
+	s.stageConvI8(inputJs, weightsJs)
+	convI8Staged()
+	s.readConvI8Out(outJs)
+}
+
+func (s *numericKernelsState) softmaxF32(inputJs, outJs js.Value) {
+	s.stageSoftmaxF32(inputJs)
+	softmaxF32Staged()
+	s.readSoftmaxF32Out(outJs)
+}
+
+func (s *numericKernelsState) softmaxI8(inputJs, outJs js.Value) {
+	s.stageSoftmaxI8(inputJs)
+	softmaxI8Staged()
+	s.readSoftmaxI8Out(outJs)
 }
 
 func main() {
-	state := &numericKernelsState{
+	globalNumeric = &numericKernelsState{
 		u8Ctor: js.Global().Get("Uint8Array"),
 	}
+	state := globalNumeric
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
+	var funcs []js.Func
+	register := func(obj js.Value, name string, fn func(js.Value, []js.Value) any) {
+		f := js.FuncOf(fn)
+		funcs = append(funcs, f)
+		obj.Set(name, f)
+	}
+	defer func() {
+		for _, f := range funcs {
+			f.Release()
+		}
+	}()
+
 	obj := js.Global().Get("Object").New()
-	obj.Set("gemmF32", js.FuncOf(func(this js.Value, args []js.Value) any {
-		state.gemmF32(args[0], args[1], args[2])
-		return nil
-	}))
-	obj.Set("gemmI8", js.FuncOf(func(this js.Value, args []js.Value) any {
-		state.gemmI8(args[0], args[1], args[2])
-		return nil
-	}))
-	obj.Set("convF32", js.FuncOf(func(this js.Value, args []js.Value) any {
-		state.convF32(args[0], args[1], args[2])
-		return nil
-	}))
-	obj.Set("convI8", js.FuncOf(func(this js.Value, args []js.Value) any {
-		state.convI8(args[0], args[1], args[2])
-		return nil
-	}))
-	obj.Set("softmaxF32", js.FuncOf(func(this js.Value, args []js.Value) any {
-		state.softmaxF32(args[0], args[1])
-		return nil
-	}))
-	obj.Set("softmaxI8", js.FuncOf(func(this js.Value, args []js.Value) any {
-		state.softmaxI8(args[0], args[1])
-		return nil
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	register(obj, "stage_gemmF32", func(_ js.Value, args []js.Value) any { state.stageGemmF32(args[0], args[1]); return nil })
+	register(obj, "stage_gemmI8", func(_ js.Value, args []js.Value) any { state.stageGemmI8(args[0], args[1]); return nil })
+	register(obj, "stage_convF32", func(_ js.Value, args []js.Value) any { state.stageConvF32(args[0], args[1]); return nil })
+	register(obj, "stage_convI8", func(_ js.Value, args []js.Value) any { state.stageConvI8(args[0], args[1]); return nil })
+	register(obj, "stage_softmaxF32", func(_ js.Value, args []js.Value) any { state.stageSoftmaxF32(args[0]); return nil })
+	register(obj, "stage_softmaxI8", func(_ js.Value, args []js.Value) any { state.stageSoftmaxI8(args[0]); return nil })
+	register(obj, "read_gemmF32_out", func(_ js.Value, args []js.Value) any { state.readGemmF32Out(args[0]); return nil })
+	register(obj, "read_gemmI8_out", func(_ js.Value, args []js.Value) any { state.readGemmI8Out(args[0]); return nil })
+	register(obj, "read_convF32_out", func(_ js.Value, args []js.Value) any { state.readConvF32Out(args[0]); return nil })
+	register(obj, "read_convI8_out", func(_ js.Value, args []js.Value) any { state.readConvI8Out(args[0]); return nil })
+	register(obj, "read_softmaxF32_out", func(_ js.Value, args []js.Value) any { state.readSoftmaxF32Out(args[0]); return nil })
+	register(obj, "read_softmaxI8_out", func(_ js.Value, args []js.Value) any { state.readSoftmaxI8Out(args[0]); return nil })
+	register(obj, "gemmF32", func(_ js.Value, args []js.Value) any { state.gemmF32(args[0], args[1], args[2]); return nil })
+	register(obj, "gemmI8", func(_ js.Value, args []js.Value) any { state.gemmI8(args[0], args[1], args[2]); return nil })
+	register(obj, "convF32", func(_ js.Value, args []js.Value) any { state.convF32(args[0], args[1], args[2]); return nil })
+	register(obj, "convI8", func(_ js.Value, args []js.Value) any { state.convI8(args[0], args[1], args[2]); return nil })
+	register(obj, "softmaxF32", func(_ js.Value, args []js.Value) any { state.softmaxF32(args[0], args[1]); return nil })
+	register(obj, "softmaxI8", func(_ js.Value, args []js.Value) any { state.softmaxI8(args[0], args[1]); return nil })
+	register(obj, "__dispose", func(_ js.Value, _ []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
 	js.Global().Set("goKernels", obj)
 	<-done
 }

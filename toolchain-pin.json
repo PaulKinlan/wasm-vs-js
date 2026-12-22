@@ -36,20 +36,36 @@
       "expectedVersionString": "rustc 1.97.1 (8bab26f4f 2026-07-14)"
     },
     "dart": {
-      "version": "3.12.2",
+      "version": "3.15.0-253.0.dev",
       "provides": ["dart"],
       "hashSource": "the .sha256sum published beside each SDK archive on storage.googleapis.com/dart-archive",
       "platforms": {
         "darwin-aarch64": {
-          "url": "https://storage.googleapis.com/dart-archive/channels/stable/release/3.12.2/sdk/dartsdk-macos-arm64-release.zip",
-          "sha256": "cd8753928e77b6b665bd70dce0e64b4ec6d2e2fde141d6409bb716c8ac1f1c0a"
+          "url": "https://storage.googleapis.com/dart-archive/channels/dev/release/3.15.0-253.0.dev/sdk/dartsdk-macos-arm64-release.zip",
+          "sha256": "ca6110f729f4e240e01cfd31752738a258fb6099355a5d56322744aa89ab1845"
         },
         "linux-x86_64": {
-          "url": "https://storage.googleapis.com/dart-archive/channels/stable/release/3.12.2/sdk/dartsdk-linux-x64-release.zip",
-          "sha256": "28e47b44cf075f36771046c068bb0d174201cf9c7608744aed1cc23204299c2d"
+          "url": "https://storage.googleapis.com/dart-archive/channels/dev/release/3.15.0-253.0.dev/sdk/dartsdk-linux-x64-release.zip",
+          "sha256": "6b897a90566f2a231b6f9edf9af7d88f92e8f9fd0517c51172f3e87cf3a07a26"
         }
       },
-      "expectedVersionString": "Dart SDK version: 3.12.2"
+      "expectedVersionString": "Dart SDK version: 3.15.0-253.0.dev"
+    },
+    "go": {
+      "version": "1.27.4",
+      "provides": ["go"],
+      "hashSource": "the sha256 listed for each archive on go.dev/dl",
+      "platforms": {
+        "darwin-aarch64": {
+          "url": "https://go.dev/dl/go1.27.4.darwin-arm64.tar.gz",
+          "sha256": "91a44a2b8a716600ad94a4f143e156116620db8828086a6e3602291be9bd0bb4"
+        },
+        "linux-x86_64": {
+          "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+          "sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
+        }
+      },
+      "expectedVersionString": "go version go1.27.4"
     },
     "assemblyscript": {
       "version": "0.28.20",
