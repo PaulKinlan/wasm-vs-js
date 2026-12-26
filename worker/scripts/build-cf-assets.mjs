@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildFabricSnapshot } from "./fabric-build.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "../..");
@@ -20,6 +21,7 @@ const manifestPath = resolve(repoRoot, "worker/static-routes.manifest.json");
 
 const MAX_ASSET_BYTES = 25 * 1024 * 1024; // 25 MiB Cloudflare Workers Static Assets limit
 const MAX_ASSET_FILES = 20_000; // Free-plan Workers Static Assets limit
+const FABRIC_FILES = 257; // the /_fabric source snapshot: a manifest and at most 256 groups
 const RETIRED_REDIRECT_PATHS = new Set(["/run", "/run/", "/run.html"]);
 
 function sha256Hex(bytes) {
@@ -137,9 +139,9 @@ function main() {
 
   publicRoutes.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 
-  if (uniqueFiles.size > MAX_ASSET_FILES) {
+  if (uniqueFiles.size + FABRIC_FILES > MAX_ASSET_FILES) {
     throw new Error(
-      `Staged asset file count ${uniqueFiles.size} exceeds Workers limit ${MAX_ASSET_FILES}`,
+      `Staged asset file count ${uniqueFiles.size + FABRIC_FILES} exceeds Workers limit ${MAX_ASSET_FILES}`,
     );
   }
 
@@ -174,6 +176,9 @@ function main() {
   Cache-Control: no-store
 `;
   writeFileSync(resolve(distAssetsDir, "_headers"), headersFile, "utf8");
+
+  // Read by /_fabric only: the route allowlist has no entry for it.
+  buildFabricSnapshot(repoRoot, resolve(distAssetsDir, "_fabric-source"));
 
   const outDir = resolve(repoRoot, "worker/generated");
   mkdirSync(outDir, { recursive: true });

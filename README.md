@@ -68,6 +68,12 @@ The site runs on **Cloudflare Workers** (`wrangler.jsonc`, entrypoint `worker/in
 | `/run`, `/run/`, `/run.html` | `GET` | `302` redirect to `/#workload-sum-u32` |
 | `/demos/*` (legacy aliases) | `GET`, `HEAD` | `301` permanent redirects to canonical `/benchmarks/*` routes |
 
+### Fabric (`/_fabric`, Cloudflare D1)
+
+`/_fabric` speaks the [Fabric protocol](https://fabric.stevekrouse.com/protocol) by Steve Krouse. Without an account, anyone can read the deployed source, copy it, send a change or ask a question. Nothing sent there runs: a change is checked against the live source, stored, and kept unlisted until the owner publishes it. `worker/fabric.ts` holds the protocol and `worker/fabric-site.ts` what this site says in it. It keeps messages in `DB`, in `fabric_*` tables it makes itself, so there is no migration.
+
+To read and answer messages, set a secret of at least 20 characters with `npx wrangler secret put FABRIC_OWNER_TOKEN`, open `/_fabric/admin` and sign in with any user name and that secret as the password. Without the secret that page is a `404`.
+
 ### Reporting API (`/v1/*`, Cloudflare D1)
 
 | Route | Method | Auth | Status codes | Description |

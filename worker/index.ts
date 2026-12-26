@@ -4,6 +4,8 @@
 
 import { CANONICAL_DEMO_REDIRECTS } from "../lib/canonical-demo-redirects.ts";
 import { D1RunStore } from "./d1-store.ts";
+import { FABRIC_LINK, handleFabric, isFabricPath } from "./fabric.ts";
+import { WASM_VS_JS_FABRIC } from "./fabric-site.ts";
 import {
   ACCEPTED_IMPLEMENTATION_COMMIT,
   SQLITE_NOTEBOOK_TRUST_ROOT,
@@ -62,6 +64,17 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       serverMode,
     );
     if (reportingResponse) return reportingResponse;
+  }
+
+  // Fabric: reading the source, and leaving a change or a message for the owner. Before the
+  // read-only guard, because the last two are POSTs. They touch only the fabric_* tables.
+  if (env.DB && isFabricPath(url.pathname)) {
+    return handleFabric(request, WASM_VS_JS_FABRIC, {
+      db: env.DB,
+      asset: (path) => env.ASSETS.fetch(new URL(`/_fabric-source/${path}`, url.origin)),
+      peer: request.headers.get("cf-connecting-ip"),
+      ownerToken: env.FABRIC_OWNER_TOKEN,
+    });
   }
 
   // Fail-closed read-only public service guard
@@ -192,6 +205,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     headers.set(name, value);
   }
+  if (contentType.startsWith("text/html")) headers.set("link", FABRIC_LINK);
 
   return new Response(request.method === "HEAD" ? null : assetResponse.body, {
     status: 200,
