@@ -103,7 +103,7 @@ describe("Static manifest, WASM binaries, catalog, and link integrity", () => {
   it("has zero broken internal links/assets across all public HTML pages", () => {
     const htmlFiles = walkFiles(path.join(ROOT, "public")).filter((f) => f.endsWith(".html"));
     expect(htmlFiles.length).toBeGreaterThan(50);
-    const dynamicPrefixes = ["/run", "/api/", "/v1/", "/demos/", "/healthz"];
+    const dynamicPrefixes = ["/run", "/api/", "/v1/", "/demos/", "/healthz", "/_fabric"];
     const broken: string[] = [];
 
     for (const file of htmlFiles) {

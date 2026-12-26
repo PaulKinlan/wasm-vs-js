@@ -132,6 +132,21 @@ input:focus-visible {
   font-weight: 700;
   border-bottom-color: var(--accent);
 }
+.site-footer {
+  max-width: var(--dashboard);
+  margin: 0 auto;
+  padding: .9rem clamp(1rem, 3vw, 2rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.25rem;
+  border-top: 1px solid var(--rule);
+  font-size: .9rem;
+}
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
 .masthead strong {
   font-family: ui-monospace, monospace;
 }
