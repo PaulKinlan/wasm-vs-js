@@ -3,7 +3,7 @@
 //
 // Public answers are JSON or plain text; a browser gets the help text as a page. The owner's page
 // escapes everything it shows, and no page here can run a script. Source comes from a snapshot made
-// at build time by scripts/fabric-build.mjs. A proposed change is stored for the owner: nothing in it runs,
+// at build time by worker/scripts/fabric-build.mjs. A proposed change is stored for the owner: nothing in it runs,
 // and it stays unlisted until the owner makes it public.
 //
 // This file knows nothing about the site it is in. The caller passes a FabricSite (what to say) and
