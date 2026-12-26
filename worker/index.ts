@@ -73,7 +73,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       db: env.DB,
       asset: (path) => env.ASSETS.fetch(new URL(`/_fabric-source/${path}`, url.origin)),
       peer: request.headers.get("cf-connecting-ip"),
-      ownerToken: env.FABRIC_OWNER_TOKEN,
+      access: env,
     });
   }
 
