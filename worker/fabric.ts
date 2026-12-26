@@ -3,7 +3,7 @@
 //
 // Public answers are JSON or plain text; a browser gets the help text as a page. The owner's page
 // escapes everything it shows, and no page here can run a script. Source comes from a snapshot made
-// at build time by worker/scripts/fabric-build.mjs. A proposed change is stored for the owner: nothing in it runs,
+// at build time by scripts/fabric-build.mjs. A proposed change is stored for the owner: nothing in it runs,
 // and it stays unlisted until the owner makes it public.
 //
 // This file knows nothing about the site it is in. The caller passes a FabricSite (what to say) and
@@ -175,6 +175,8 @@ const titleOf = (note: string) => visibleText((note.trim().split(/\r?\n/)[0] ?? 
 // ---- Answers ----
 
 const PUBLIC = { "access-control-allow-origin": "*" };
+/** For `/_fabric` itself: it links to itself, for a tool that was given it instead of a page. */
+const FOUND = { ...PUBLIC, link: FABRIC_LINK };
 /** For an address only its holder should have. */
 const UNLISTED = { ...PUBLIC, "x-robots-tag": "noindex, nofollow" };
 
@@ -887,7 +889,7 @@ function helpPage(site: FabricSite, help: string): Response {
     /(GET |Protocol: )(https?:[^\s&]+)/g,
     '$1<a href="$2">$2</a>',
   );
-  return htmlPage(`Change ${site.name} with Fabric`, `<pre class="help">${body}</pre>`, PUBLIC);
+  return htmlPage(`Change ${site.name} with Fabric`, `<pre class="help">${body}</pre>`, FOUND);
 }
 
 /** The methods a Fabric path answers, besides HEAD and OPTIONS; empty when there is no such path. */
@@ -944,19 +946,23 @@ async function route(req: Request, site: FabricSite, host: FabricHost): Promise<
   const help = helpText(site, url.origin, version);
   const accept = req.headers.get("accept") ?? "";
   if (!accept.includes("application/json")) {
-    return accept.includes("text/html") ? helpPage(site, help) : text(help);
+    return accept.includes("text/html") ? helpPage(site, help) : text(help, 200, FOUND);
   }
-  return json({
-    app: `${url.origin}/`,
-    version,
-    protocol: FABRIC_PROTOCOL,
-    source: `${BASE}/source/${version ?? "live"}`,
-    data: `${BASE}/data/${version ?? "live"}`,
-    pullRequests: `${BASE}/pull-requests`,
-    inbox: `${BASE}/inbox`,
-    fork: `${BASE}/fork`,
-    help,
-  });
+  return json(
+    {
+      app: `${url.origin}/`,
+      version,
+      protocol: FABRIC_PROTOCOL,
+      source: `${BASE}/source/${version ?? "live"}`,
+      data: `${BASE}/data/${version ?? "live"}`,
+      pullRequests: `${BASE}/pull-requests`,
+      inbox: `${BASE}/inbox`,
+      fork: `${BASE}/fork`,
+      help,
+    },
+    200,
+    FOUND,
+  );
 }
 
 /** Answers a request whose path isFabricPath() accepts. */
