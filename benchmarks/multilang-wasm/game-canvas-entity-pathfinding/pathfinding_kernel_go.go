@@ -44,7 +44,11 @@ type pathfindingKernel struct {
 	heapLength         int
 	frontierOperations uint32
 	poppedF            uint32
+	fixtureLen         int
+	results            [12]uint32
 }
+
+var globalKernel = &pathfindingKernel{}
 
 func (k *pathfindingKernel) read16(at int) uint32 {
 	return uint32(k.fixture[at]) | (uint32(k.fixture[at+1]) << 8)
@@ -126,15 +130,19 @@ func (k *pathfindingKernel) heapPop() uint32 {
 	return firstNode
 }
 
-func (k *pathfindingKernel) pathfindingTrace(this js.Value, args []js.Value) any {
+func (k *pathfindingKernel) stagePathfindingTrace(this js.Value, args []js.Value) any {
 	fixtureJs := args[0]
-	resultsJs := args[1]
-	fixtureLen := args[2].Int()
+	k.fixtureLen = args[2].Int()
+	if k.fixtureLen == pfFixtureBytes {
+		js.CopyBytesToGo(k.fixture[:], fixtureJs)
+	}
+	return nil
+}
 
-	if fixtureLen != pfFixtureBytes {
+func (k *pathfindingKernel) runPathfindingTrace() int32 {
+	if k.fixtureLen != pfFixtureBytes {
 		return 1
 	}
-	js.CopyBytesToGo(k.fixture[:], fixtureJs)
 	if k.read32(0) != 256 || k.read32(8) != 4096 {
 		return 2
 	}
@@ -293,22 +301,39 @@ func (k *pathfindingKernel) pathfindingTrace(this js.Value, args []js.Value) any
 	semantic = pfMix(semantic, draw)
 	semantic = pfMix(semantic, audio)
 
-	var results [12]uint32
-	results[0] = semantic
-	results[1] = pathDigest
-	results[2] = tieDigest
-	results[3] = ecs
-	results[4] = animation
-	results[5] = draw
-	results[6] = audio
-	results[7] = systemUpdates
-	results[8] = expanded
-	results[9] = k.frontierOperations
-	results[10] = drawCommands
-	results[11] = audioEvents
+	k.results[0] = semantic
+	k.results[1] = pathDigest
+	k.results[2] = tieDigest
+	k.results[3] = ecs
+	k.results[4] = animation
+	k.results[5] = draw
+	k.results[6] = audio
+	k.results[7] = systemUpdates
+	k.results[8] = expanded
+	k.results[9] = k.frontierOperations
+	k.results[10] = drawCommands
+	k.results[11] = audioEvents
+	return 0
+}
 
-	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&results[0])), len(results)*4)
-	js.CopyBytesToJS(asUint8Array(resultsJs), resBytes)
+//go:wasmexport pathfinding_trace_staged
+func pathfindingTraceStaged() int32 {
+	return globalKernel.runPathfindingTrace()
+}
+
+//go:wasmexport pathfinding_trace_out
+func pathfindingTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func (k *pathfindingKernel) pathfindingTrace(this js.Value, args []js.Value) any {
+	k.stagePathfindingTrace(this, args)
+	status := k.runPathfindingTrace()
+	if status != 0 {
+		return int(status)
+	}
+	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&k.results[0])), len(k.results)*4)
+	js.CopyBytesToJS(asUint8Array(args[1]), resBytes)
 	return 0
 }
 
@@ -317,16 +342,23 @@ func main() {
 	done := make(chan struct{})
 	disposed := false
 
-	kernel := &pathfindingKernel{}
-	obj := js.Global().Get("Object").New()
-	obj.Set("pathfinding_trace", js.FuncOf(kernel.pathfindingTrace))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(globalKernel.stagePathfindingTrace)
+	legacyFn := js.FuncOf(globalKernel.pathfindingTrace)
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_pathfinding_trace", stageFn)
+	obj.Set("pathfinding_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

@@ -60,7 +60,9 @@ class _Node {
 
 @JSExport()
 class GcDocumentKernels {
-  late Uint8List _fixture;
+  Uint8List _fixture = Uint8List(0);
+  int _fixtureLen = 0;
+  final Uint32List _results = Uint32List(8);
   int _off = 0;
   int _end = 0;
   int _fnv = 0;
@@ -205,16 +207,22 @@ class GcDocumentKernels {
   /// UTF-8 bytes; [outJs] receives 8 u32 counters (inserts, deletes,
   /// reparents, nodeCount, childInsertions, childRemovals, parentWrites,
   /// canonicalFnv). Returns the final node count.
-  @JSExport('gc_document_edit_trace')
-  int gcDocumentEditTrace(
+  @JSExport('stage_gc_document_edit_trace')
+  void stageGcDocumentEditTrace(
     JSUint8Array fixtureJs,
     int fixtureLen,
     JSUint32Array outJs,
   ) {
-    _fixture = fixtureJs.toDart; // zero-copy Uint8List view
-    final out = outJs.toDart;
+    final src = fixtureJs.toDart;
+    final n = src.length;
+    _fixture = Uint8List(n)..setRange(0, n, src);
+    _fixtureLen = fixtureLen;
+  }
+
+  @JSExport('gc_document_edit_trace_staged')
+  int gcDocumentEditTraceStaged() {
     _off = 0;
-    _end = fixtureLen;
+    _end = _fixtureLen;
 
     // Drop every node from any previous run: the handle table is the only
     // root, so clearing it makes the whole previous document garbage.
@@ -323,14 +331,29 @@ class GcDocumentKernels {
     _fnv = 0x811c9dc5;
     _dfsMix(_slots[0]!);
 
-    out[0] = inserts;
-    out[1] = deletes;
-    out[2] = reparents;
-    out[3] = nodeCount;
-    out[4] = childInsertions;
-    out[5] = childRemovals;
-    out[6] = parentWrites;
-    out[7] = _fnv;
+    _results[0] = inserts;
+    _results[1] = deletes;
+    _results[2] = reparents;
+    _results[3] = nodeCount;
+    _results[4] = childInsertions;
+    _results[5] = childRemovals;
+    _results[6] = parentWrites;
+    _results[7] = _fnv;
+    return nodeCount;
+  }
+
+  @JSExport('gc_document_edit_trace_out')
+  int gcDocumentEditTraceOut(int i) => _results[i];
+
+  @JSExport('gc_document_edit_trace')
+  int gcDocumentEditTrace(
+    JSUint8Array fixtureJs,
+    int fixtureLen,
+    JSUint32Array outJs,
+  ) {
+    stageGcDocumentEditTrace(fixtureJs, fixtureLen, outJs);
+    final nodeCount = gcDocumentEditTraceStaged();
+    outJs.toDart.setRange(0, 8, _results);
     return nodeCount;
   }
 }

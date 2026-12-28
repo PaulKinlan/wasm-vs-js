@@ -44,6 +44,7 @@ class VdomKernels {
   // Scratch lists for filter + shuffle.
   final Uint16List _items = Uint16List(_nodeCount);
   final Uint16List _chosen = Uint16List(_nodeCount);
+  final Uint32List _results = Uint32List(6);
 
   int _fnvState = 0;
   int _op1 = 0;
@@ -240,10 +241,11 @@ class VdomKernels {
     _op6 = op6;
   }
 
-  @JSExport('vdom_diff_trace')
-  int vdomDiffTrace(JSUint32Array resultsJs) {
-    final results = resultsJs.toDart;
+  @JSExport('stage_vdom_diff_trace')
+  void stageVdomDiffTrace(JSUint32Array resultsJs) {}
 
+  @JSExport('vdom_diff_trace_staged')
+  int vdomDiffTraceStaged() {
     // Phase 1: generate treeA and clone to treeB
     _smState = 3976273958;
     _generateTreeA();
@@ -284,12 +286,23 @@ class VdomKernels {
     final patchFnv = _fnvState;
     final patches = _op1 + _op2 + _op6;
 
-    results[0] = patches;
-    results[1] = _op1;
-    results[2] = _op2;
-    results[3] = _op6;
-    results[4] = treeBFnv;
-    results[5] = patchFnv;
+    _results[0] = patches;
+    _results[1] = _op1;
+    _results[2] = _op2;
+    _results[3] = _op6;
+    _results[4] = treeBFnv;
+    _results[5] = patchFnv;
+    return patches;
+  }
+
+  @JSExport('vdom_diff_trace_out')
+  int vdomDiffTraceOut(int i) => _results[i];
+
+  @JSExport('vdom_diff_trace')
+  int vdomDiffTrace(JSUint32Array resultsJs) {
+    stageVdomDiffTrace(resultsJs);
+    final patches = vdomDiffTraceStaged();
+    resultsJs.toDart.setRange(0, 6, _results);
     return patches;
   }
 }

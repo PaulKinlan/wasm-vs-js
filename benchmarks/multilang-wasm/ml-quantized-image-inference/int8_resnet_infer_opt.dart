@@ -1,10 +1,13 @@
 // Track B optimized Dart WasmGC kernel for ml-quantized-image-inference.
 //
-// Replaces cross-interop setRange with manual copy loops, scalarizes all 8
-// output channel accumulators into local registers across conv1/conv2a/conv2b,
-// skips zero ReLU activations before 8-wide MACs, hoists bias initialization
-// and kernel bounds out of inner loops, and unrolls 8-channel GAP and dense
-// dot products (100% bit-identical logits and FNV-1a digest).
+// Scalarizes all 8 output channel accumulators into local registers across
+// conv1/conv2a/conv2b, skips zero ReLU activations before 8-wide MACs, hoists
+// bias initialization and kernel bounds out of inner loops, and unrolls
+// 8-channel GAP and dense dot products (100% bit-identical logits and FNV-1a
+// digest).
+//
+// The images and the weights are copied into Dart lists before timing
+// (stage_int8_resnet_infer); the harness then times int8_resnet_infer_staged.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -33,17 +36,9 @@ const int _offDenseB = 1472;
 const int _weightsBufSize = 1536;
 const int _u32 = 0xFFFFFFFF;
 
-final Int8List _inputBuf = Int8List(_maxInput);
-final Int8List _weightsBuf = Int8List(_weightsBufSize);
-final Int8List _featBufA = Int8List(_featBytes);
-final Int8List _featBufB = Int8List(_featBytes);
-final Int8List _featBufC = Int8List(_featBytes);
-
 int _clampReluI8(int x) => x <= 0 ? 0 : (x >= 127 ? 127 : x);
 
-void _conv1_3x3S2(int imgOff, Int8List out) {
-  final img = _inputBuf;
-  final w = _weightsBuf;
+void _conv1_3x3S2(Int8List img, Int8List w, int imgOff, Int8List out) {
   final b0 = w[_offConv1B] << 4;
   final b1 = w[_offConv1B + 1] << 4;
   final b2 = w[_offConv1B + 2] << 4;
@@ -98,8 +93,13 @@ void _conv1_3x3S2(int imgOff, Int8List out) {
   }
 }
 
-void _conv3x3S1Relu(Int8List src, int wOff, int bOff, Int8List out) {
-  final w = _weightsBuf;
+void _conv3x3S1Relu(
+  Int8List src,
+  Int8List w,
+  int wOff,
+  int bOff,
+  Int8List out,
+) {
   final b0 = w[bOff] << 4;
   final b1 = w[bOff + 1] << 4;
   final b2 = w[bOff + 2] << 4;
@@ -157,11 +157,11 @@ void _conv3x3S1Relu(Int8List src, int wOff, int bOff, Int8List out) {
 void _conv3x3S1SkipRelu(
   Int8List src,
   Int8List skip,
+  Int8List w,
   int wOff,
   int bOff,
   Int8List out,
 ) {
-  final w = _weightsBuf;
   final b0 = w[bOff] << 4;
   final b1 = w[bOff + 1] << 4;
   final b2 = w[bOff + 2] << 4;
@@ -218,38 +218,69 @@ void _conv3x3S1SkipRelu(
 
 @JSExport()
 class Int8ResnetInferKernels {
+  // The staged images, weights and image count, and the lists the kernel
+  // works in.
+  static Int8List _inputBuf = Int8List(0);
+  static Int8List _weightsBuf = Int8List(0);
+  static int _numImages = 0;
+  static Int8List _featBufA = Int8List(0);
+  static Int8List _featBufB = Int8List(0);
+  static Int8List _featBufC = Int8List(0);
+
+  /// Copies the images and the weights into Dart lists, remembers the image
+  /// count and allocates the lists the kernel works in. The harness calls
+  /// this once, before timing, the way it writes both into a linear-memory
+  /// module.
+  @JSExport('stage_int8_resnet_infer')
+  void stageInt8ResnetInfer(
+    JSInt8Array imagesJs,
+    JSInt8Array weightsJs,
+    int numImages,
+  ) {
+    _numImages = numImages;
+    if (numImages > _maxImages) numImages = _maxImages;
+    if (numImages < 0) numImages = 0;
+
+    final imgBytesTotal = numImages * _imgBytes;
+    _inputBuf = Int8List(_maxInput)
+      ..setRange(0, imgBytesTotal, imagesJs.toDart);
+    final wRaw = weightsJs.toDart;
+    final wLen = wRaw.length < _weightsBufSize ? wRaw.length : _weightsBufSize;
+    _weightsBuf = Int8List(_weightsBufSize)..setRange(0, wLen, wRaw);
+    _featBufA = Int8List(_featBytes);
+    _featBufB = Int8List(_featBytes);
+    _featBufC = Int8List(_featBytes);
+  }
+
+  /// Stages and runs in one call, for callers that pass the arrays along.
   @JSExport('int8_resnet_infer')
   int int8_resnet_infer(
     JSInt8Array imagesJs,
     JSInt8Array weightsJs,
     int numImages,
   ) {
-    if (numImages > _maxImages) numImages = _maxImages;
-    if (numImages < 0) numImages = 0;
+    stageInt8ResnetInfer(imagesJs, weightsJs, numImages);
+    return int8ResnetInferStaged();
+  }
 
-    final imgBytesTotal = numImages * _imgBytes;
-    final imgRaw = imagesJs.toDart;
-    final inBuf = _inputBuf;
-    for (int i = 0; i < imgBytesTotal; i++) {
-      inBuf[i] = imgRaw[i];
-    }
-    final wRaw = weightsJs.toDart;
-    final wLen = wRaw.length < _weightsBufSize ? wRaw.length : _weightsBufSize;
+  /// The timed kernel: runs the network on the staged images and weights.
+  @JSExport('int8_resnet_infer_staged')
+  int int8ResnetInferStaged() {
+    final input = _inputBuf;
     final w = _weightsBuf;
-    for (int i = 0; i < wLen; i++) {
-      w[i] = wRaw[i];
-    }
-
     final featA = _featBufA;
     final featB = _featBufB;
     final featC = _featBufC;
+    int numImages = _numImages;
+    if (numImages > _maxImages) numImages = _maxImages;
+    if (numImages < 0) numImages = 0;
 
     int digest = 2166136261;
 
     for (int img = 0; img < numImages; img++) {
-      _conv1_3x3S2(img * _imgBytes, featA);
-      _conv3x3S1Relu(featA, _offConv2aW, _offConv2aB, featB);
-      _conv3x3S1SkipRelu(featB, featA, _offConv2bW, _offConv2bB, featC);
+      _conv1_3x3S2(input, w, img * _imgBytes, featA);
+      _conv3x3S1Relu(featA, w, _offConv2aW, _offConv2aB, featB);
+      _conv3x3S1SkipRelu(featB, featA, w, _offConv2bW, _offConv2bB, featC);
 
       int s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, s6 = 0, s7 = 0;
       for (int p = 0; p < 64; p++) {

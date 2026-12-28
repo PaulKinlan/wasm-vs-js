@@ -113,7 +113,8 @@ deno run -A scripts/toolchain-fingerprint.ts
 | -------------- | --------------------------------------------------------------------------------- |
 | LLVM 22.1.8    | per-platform release tarball sha256, from the GitHub release digest               |
 | Rust 1.97.1    | the sha256 of `channel-rust-1.97.1.toml`, which pins every component transitively |
-| Dart 3.12.2    | per-platform SDK archive sha256, from the published `.sha256sum`                  |
+| Dart 3.15.0-253.0.dev | per-platform SDK archive sha256, from the published `.sha256sum` (dev SDK for dart2wasm `-O2` typed-data / WasmGC codegen fixes not yet in 3.12.2 stable) |
+| Go 1.27.4      | per-platform release tarball sha256, from `go.dev/dl/`                            |
 | AssemblyScript | the npm registry integrity digest for 0.28.20                                     |
 
 The AssemblyScript entry is new information rather than a restatement. The builder invokes
@@ -153,3 +154,12 @@ a deliberate change to published bytes, not a refactor.
 
 Until then the record's job is to make disagreement visible rather than to hide it behind
 one machine's verdict.
+
+## Deferred multi-compiler snapshot records
+
+Legacy multi-compiler snapshot records (`public/artifacts/multilang-wasm-benchmark/build-manifest.json`,
+`public/data/oracle-equivalence.v1.json`, and `public/data/multilang-dart-opt.v1.json`)
+cover multiple toolchains together and are regenerated only during full multi-compiler
+re-measurement passes, not on Dart/Go-only updates. `scripts/build-multilang-wasm-benchmark.ts`
+and `scripts/build-multilang-dart-gc-document.ts` compile Dart at `-O2` so future full
+passes match the provenance ledger.

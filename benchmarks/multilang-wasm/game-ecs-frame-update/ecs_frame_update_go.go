@@ -3,8 +3,12 @@
 // game-ecs-frame-update Go / Wasm (Track A) kernel — exact mirror of
 // ecs_frame_update.dart, ecs_frame_update.c, and engine.js runEcsJavaScript.
 //
-// Exports `run(fixtureJs, resultJs)` matching the Dart WasmGC interop ABI:
-// result layout [0]=state digest, [1]=checkpoint digest, [16..28]=counters,
+// The harness copies the fixture into Go memory before timing
+// (`stage_run(fixtureJs, resultJs)`), as it writes the fixture into the memory
+// of a linear-memory module, times the Wasm export `run_staged()`, and reads
+// the result words back with `read_run_out(resultJs)`. `run(fixtureJs,
+// resultJs)` does the three in one call, matching the Dart WasmGC interop ABI.
+// Result layout: [0]=state digest, [1]=checkpoint digest, [16..28]=counters,
 // [29..]=checkpoint collisions, [64..]=checkpoints, [128..]=canonical state.
 
 package main
@@ -61,8 +65,6 @@ func ecsAbs(v int32) int32 {
 }
 
 type ecsKernel struct {
-	input          []byte
-	result         []uint32
 	xs             [ecsMaxEntities]int32
 	ys             [ecsMaxEntities]int32
 	vxs            [ecsMaxEntities]int32
@@ -74,6 +76,64 @@ type ecsKernel struct {
 	pairTests      uint32
 	collisions     uint32
 	stateMutations uint32
+}
+
+var (
+	// The simulation state the entry point works on, as the statics of
+	// ecs_frame_update.c.
+	ecs ecsKernel
+
+	// The staged fixture, and the result words the kernel writes.
+	ecsInput  []byte
+	ecsResult []uint32
+
+	// What the last run returned.
+	ecsStatus int
+)
+
+// stageRun copies the fixture into Go memory and allocates the result words.
+// The harness calls it once, before timing, the way it writes the fixture
+// into a linear-memory module. Of the result argument only the length is
+// used.
+func stageRun(fixtureJs, resultJs js.Value) {
+	fixtureLen := fixtureJs.Length()
+	if cap(ecsInput) < fixtureLen {
+		ecsInput = make([]byte, fixtureLen)
+	} else {
+		ecsInput = ecsInput[:fixtureLen]
+	}
+	if fixtureLen > 0 {
+		js.CopyBytesToGo(ecsInput, fixtureJs)
+	}
+
+	resLen := resultJs.Length()
+	if cap(ecsResult) < resLen {
+		ecsResult = make([]uint32, resLen)
+	} else {
+		ecsResult = ecsResult[:resLen]
+	}
+}
+
+// runStaged is the timed entry point: the kernel on the staged fixture. It is
+// a Wasm export, which the page calls directly, like a C export. A function
+// published through js.FuncOf is dispatched through wasm_exec.js and the Go
+// scheduler on every call; only the entry points that run once go that way.
+// The kernel parses the fixture into its own state on every run and does not
+// modify the fixture, so nothing is restored.
+//
+//go:wasmexport run_staged
+func runStaged() {
+	ecsStatus = ecs.runCore(ecsInput, ecsResult)
+}
+
+// readRunOut copies the result words of the last run to the caller, for the
+// output check. A run that rejected its fixture wrote none.
+func readRunOut(resultJs js.Value) {
+	resLen := len(ecsResult)
+	if ecsStatus == 0 && resLen > 0 {
+		resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&ecsResult[0])), resLen*4)
+		js.CopyBytesToJS(asUint8Array(resultJs), resBytes)
+	}
 }
 
 func (k *ecsKernel) canonicalState(entities int, writeState bool, result []uint32) uint32 {
@@ -129,6 +189,8 @@ func (k *ecsKernel) processCrossCells(leftCell, rightCell int) {
 	}
 }
 
+// runCore is the kernel, a mirror of run in ecs_frame_update.c: the slices
+// are that file's input_bytes (with its length) and result_words.
 func (k *ecsKernel) runCore(input []byte, result []uint32) int {
 	n := len(input)
 	if n < 16 || n > 82000 {
@@ -286,48 +348,45 @@ func (k *ecsKernel) runCore(input []byte, result []uint32) int {
 	return 0
 }
 
-func (k *ecsKernel) run(this js.Value, args []js.Value) any {
-	fixtureJs := args[0]
-	resultJs := args[1]
-
-	fixtureLen := fixtureJs.Length()
-	if fixtureLen > len(k.input) {
-		k.input = make([]byte, fixtureLen)
-	}
-	if fixtureLen > 0 {
-		js.CopyBytesToGo(k.input[:fixtureLen], fixtureJs)
-	}
-
-	resLen := resultJs.Length()
-	if resLen > len(k.result) {
-		k.result = make([]uint32, resLen)
-	}
-	status := k.runCore(k.input[:fixtureLen], k.result[:resLen])
-	if status == 0 && resLen > 0 {
-		resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&k.result[0])), resLen*4)
-		js.CopyBytesToJS(asUint8Array(resultJs), resBytes)
-	}
-	return nil
-}
-
 func main() {
 	uint8ArrayCtor = js.Global().Get("Uint8Array")
 	done := make(chan struct{})
 	disposed := false
 
-	kernel := &ecsKernel{
-		input:  make([]byte, 16+1024*8+300),
-		result: make([]uint32, 128+1024*6),
-	}
-	obj := js.Global().Get("Object").New()
-	obj.Set("run", js.FuncOf(kernel.run))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	// run stages, runs and reads back in one call, for callers that pass
+	// their arrays along. Nothing times it.
+	runFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageRun(args[0], args[1])
+		runStaged()
+		readRunOut(args[1])
+		return nil
+	})
+	stageRunFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageRun(args[0], args[1])
+		return nil
+	})
+	readRunOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readRunOut(args[0])
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("run", runFn)
+	obj.Set("stage_run", stageRunFn)
+	obj.Set("read_run_out", readRunOutFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
+
 	<-done
+	runFn.Release()
+	stageRunFn.Release()
+	readRunOutFn.Release()
+	disposeFn.Release()
 }

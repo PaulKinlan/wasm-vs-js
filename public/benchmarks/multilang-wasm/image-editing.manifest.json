@@ -172,7 +172,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Reuses preallocated WasmGC stack/mask/luma/horiz buffers, packs (y, x) coordinates on the flood-fill stack to eliminate % and ~/ per pixel, and runs 2D branchless interior spans for the separable Gaussian blur. Bit-identical outputs (0x6cc3bbf1, 0x39c67cac) and counters. Measured 1.74x (flood_fill) and 2.03x (luma_gaussian_pipeline) over Dart Track A in Node v25.3.0."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Reuses preallocated WasmGC stack/mask/luma/horiz buffers, packs (y, x) coordinates on the flood-fill stack to eliminate % and ~/ per pixel, and runs 2D branchless interior spans for the separable Gaussian blur. Bit-identical outputs (0x6cc3bbf1, 0x39c67cac) and counters."
     },
     {
       "key": "cpp-simd",

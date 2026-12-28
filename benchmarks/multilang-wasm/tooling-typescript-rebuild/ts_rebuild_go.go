@@ -108,7 +108,11 @@ type tsRebuildKernel struct {
 	outPos   int
 	lastKind uint8
 	lastByte byte
+	inputLen int
+	results  [6]uint32
 }
+
+var globalTsRebuild *tsRebuildKernel
 
 func newTsRebuildKernel() *tsRebuildKernel {
 	return &tsRebuildKernel{
@@ -282,28 +286,30 @@ func (k *tsRebuildKernel) emitToken(ti int) {
 	}
 }
 
-func failZero(resultsJs js.Value) int {
-	var zeros [6]uint32
-	copyU32ToJS(resultsJs, zeros[:])
+func (k *tsRebuildKernel) failZero() int32 {
+	k.results = [6]uint32{}
 	return 0
 }
 
-func (k *tsRebuildKernel) tsRebuild(
-	inputJs js.Value,
-	resultsJs js.Value,
-	inputLen int,
-) int {
+func (k *tsRebuildKernel) stageTsRebuild(inputJs js.Value, inputLen int) {
+	k.inputLen = inputLen
+	if inputLen >= 8 && inputLen <= maxInput {
+		js.CopyBytesToGo(k.inBuf[:inputLen], inputJs)
+	}
+}
+
+func (k *tsRebuildKernel) runTsRebuild() int32 {
 	k.outPos = 0
+	inputLen := k.inputLen
 
 	if inputLen < 8 || inputLen > maxInput {
-		return failZero(resultsJs)
+		return k.failZero()
 	}
-	js.CopyBytesToGo(k.inBuf[:inputLen], inputJs)
 
 	moduleCount := int(k.readLe32(0))
 	editedId := int(k.readLe32(4))
 	if moduleCount == 0 || moduleCount > maxModules || editedId >= moduleCount {
-		return failZero(resultsJs)
+		return k.failZero()
 	}
 
 	for m := 0; m < moduleCount; m++ {
@@ -315,12 +321,12 @@ func (k *tsRebuildKernel) tsRebuild(
 	totalEdges := 0
 	for m := 0; m < moduleCount; m++ {
 		if pos+4 > inputLen {
-			return failZero(resultsJs)
+			return k.failZero()
 		}
 		impCount := int(k.readLe32(pos))
 		pos += 4
 		if impCount > 16 || pos+impCount*4+8 > inputLen || totalEdges+impCount > maxEdges {
-			return failZero(resultsJs)
+			return k.failZero()
 		}
 		k.modImpStart[m] = totalEdges
 		k.modImpCount[m] = impCount
@@ -328,7 +334,7 @@ func (k *tsRebuildKernel) tsRebuild(
 			dep := int(k.readLe32(pos))
 			pos += 4
 			if dep >= moduleCount {
-				return failZero(resultsJs)
+				return k.failZero()
 			}
 			k.modImpIds[totalEdges] = dep
 			totalEdges++
@@ -339,7 +345,7 @@ func (k *tsRebuildKernel) tsRebuild(
 		srcLen := int(k.readLe32(pos))
 		pos += 4
 		if srcOff > inputLen || srcLen > inputLen-srcOff {
-			return failZero(resultsJs)
+			return k.failZero()
 		}
 		k.modSrcOff[m] = srcOff
 		k.modSrcLen[m] = srcLen
@@ -693,7 +699,7 @@ func (k *tsRebuildKernel) tsRebuild(
 	}
 
 	if validationErrors != 0 {
-		return failZero(resultsJs)
+		return k.failZero()
 	}
 
 	var bundleHash uint32 = 0x811c9dc5
@@ -702,34 +708,63 @@ func (k *tsRebuildKernel) tsRebuild(
 		bundleHash = (bundleHash ^ uint32(out[i])) * 0x01000193
 	}
 
-	results := [6]uint32{
-		uint32(moduleCount),
-		uint32(rebuiltModules),
-		uint32(strippedDecls),
-		uint32(exportedSymbols),
-		uint32(k.outPos),
-		bundleHash,
-	}
-	copyU32ToJS(resultsJs, results[:])
-	return k.outPos
+	k.results[0] = uint32(moduleCount)
+	k.results[1] = uint32(rebuiltModules)
+	k.results[2] = uint32(strippedDecls)
+	k.results[3] = uint32(exportedSymbols)
+	k.results[4] = uint32(k.outPos)
+	k.results[5] = bundleHash
+	return int32(k.outPos)
+}
+
+//go:wasmexport ts_rebuild_staged
+func tsRebuildStaged() int32 {
+	return globalTsRebuild.runTsRebuild()
+}
+
+//go:wasmexport ts_rebuild_out
+func tsRebuildOut(i uint32) uint32 {
+	return globalTsRebuild.results[i]
+}
+
+func (k *tsRebuildKernel) tsRebuild(
+	inputJs js.Value,
+	resultsJs js.Value,
+	inputLen int,
+) int {
+	k.stageTsRebuild(inputJs, inputLen)
+	outPos := k.runTsRebuild()
+	copyU32ToJS(resultsJs, k.results[:])
+	return int(outPos)
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := newTsRebuildKernel()
+	globalTsRebuild = newTsRebuildKernel()
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("ts_rebuild", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return kernel.tsRebuild(args[0], args[1], args[2].Int())
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		globalTsRebuild.stageTsRebuild(args[0], args[2].Int())
+		return nil
+	})
+	legacyFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		return globalTsRebuild.tsRebuild(args[0], args[1], args[2].Int())
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_ts_rebuild", stageFn)
+	obj.Set("ts_rebuild", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

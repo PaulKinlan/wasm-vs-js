@@ -1,10 +1,14 @@
 // Track B optimized Dart WasmGC kernel for media-photo-thumbnail.
 //
-// Eliminates cross-interop setRange by fusing JS input reading directly into
-// EXIF orientation into native Uint32List, unrolls 4-channel RGBA loops with
-// branchless interior spans in Lanczos-3 horizontal/vertical resize and 3x3
-// unsharp mask, replaces .toSigned(8) calls in QOI encoding with bit shifts,
-// and unrolls FNV-1a hashing 4 bytes per Uint32 word (100% bit-identical).
+// Unrolls 4-channel RGBA loops with branchless interior spans in Lanczos-3
+// horizontal/vertical resize and 3x3 unsharp mask, replaces .toSigned(8)
+// calls in QOI encoding with bit shifts, and unrolls FNV-1a hashing 4 bytes
+// per Uint32 word (100% bit-identical).
+//
+// The photo is copied into a Dart Uint8List before timing
+// (stage_photo_thumbnail); the harness then times photo_thumbnail_staged.
+// The EXIF orientation pass was written to read the JavaScript array itself
+// and still assembles each u32 pixel from four bytes, now of that list.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -366,15 +370,51 @@ int _stageQoiEncode(int tw, int th) {
 
 @JSExport()
 class PhotoThumbnailKernels {
-  @JSExport('photo_thumbnail')
-  int photo_thumbnail(JSUint8Array rgbaJs, int width, int height, int orient) {
+  // The staged photo and the staged width, height and orientation.
+  static Uint8List _input = Uint8List(0);
+  static int _width = 0;
+  static int _height = 0;
+  static int _orient = 0;
+
+  /// Copies the photo into a Dart list and remembers the width, height and
+  /// orientation. The harness calls this once, before timing, the way it
+  /// writes the photo into a linear-memory module. A photo of a size the
+  /// kernel rejects is not copied.
+  @JSExport('stage_photo_thumbnail')
+  void stagePhotoThumbnail(
+    JSUint8Array rgbaJs,
+    int width,
+    int height,
+    int orient,
+  ) {
+    _width = width;
+    _height = height;
+    _orient = orient;
+    if (width < 4 || height < 4 || (width & 1) != 0 || (height & 1) != 0) {
+      return;
+    }
+    final pixels = width * height;
+    if (pixels > _maxPixels) return;
+
+    final n = pixels * 4;
+    _input = Uint8List(n)..setRange(0, n, rgbaJs.toDart);
+  }
+
+  /// The timed kernel: thumbnails the staged photo. The kernel does not
+  /// modify its input, so nothing is restored.
+  @JSExport('photo_thumbnail_staged')
+  int photoThumbnailStaged() {
+    final input = _input;
+    final width = _width;
+    final height = _height;
+    final orient = _orient;
     if (width < 4 || height < 4 || (width & 1) != 0 || (height & 1) != 0) {
       return 0;
     }
     final pixels = width * height;
     if (pixels > _maxPixels) return 0;
 
-    _stageExifOrientFromJs(rgbaJs.toDart, width, height, orient);
+    _stageExifOrientFromJs(input, width, height, orient);
 
     final ow = (orient == 6 || orient == 8) ? height : width;
     final oh = (orient == 6 || orient == 8) ? width : height;
@@ -401,6 +441,14 @@ class PhotoThumbnailKernels {
       qoiHash = ((qoiHash ^ out[i]) * 0x01000193) & _u32;
     }
     return qoiHash;
+  }
+
+  /// Stages and thumbnails in one call, for callers that pass the photo
+  /// along.
+  @JSExport('photo_thumbnail')
+  int photo_thumbnail(JSUint8Array rgbaJs, int width, int height, int orient) {
+    stagePhotoThumbnail(rgbaJs, width, height, orient);
+    return photoThumbnailStaged();
   }
 }
 

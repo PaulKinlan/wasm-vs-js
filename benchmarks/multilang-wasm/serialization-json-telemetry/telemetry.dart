@@ -1,7 +1,8 @@
 // serialization-json-telemetry Dart WasmGC kernel — exact mirror of the C
 // telemetry.c parser: same byte-level JSON parsing, same vocabulary tables,
-// same canonical summary output. Dart's byte operations map 1:1 to wasm
-// memory ops over zero-copy Uint8Array views.
+// same canonical summary output. The payload is copied into a Dart Uint8List
+// before timing (stage_process), as the linear-memory variants parse a copy
+// in their memory.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -102,6 +103,44 @@ class JsonTelemetryKernels {
   int strings = 0;
   int booleans = 0;
 
+  // The staged payload and the two numbers the harness passes with it, and
+  // the list the kernel writes its summary into.
+  static Uint8List _input = Uint8List(0);
+  static int _length = 0;
+  static Uint8List _output = Uint8List(0);
+  static int _outputCapacity = 0;
+
+  // How many summary bytes the last run wrote; 0 if it rejected the payload.
+  static int _written = 0;
+
+  /// Copies the payload into a Dart list, remembers the two numbers and
+  /// allocates the output list. The harness calls this once, before timing,
+  /// the way it writes the payload into a linear-memory module and lays out
+  /// that module's output region. Of the output argument only the length is
+  /// used.
+  @JSExport('stage_process')
+  void stageProcess(
+    JSUint8Array inputJs,
+    int length,
+    JSUint8Array outputJs,
+    int outputCapacity,
+  ) {
+    final input = inputJs.toDart;
+    _input = Uint8List(input.length)..setRange(0, input.length, input);
+    _length = length;
+    _output = Uint8List(outputJs.toDart.length);
+    _outputCapacity = outputCapacity;
+  }
+
+  /// Copies the summary of the last run to the caller, for the output check.
+  @JSExport('read_process_out')
+  void readProcessOut(JSUint8Array outputJs) {
+    final written = _written;
+    if (written > 0) outputJs.toDart.setRange(0, written, _output);
+  }
+
+  /// Stages, parses and reads back in one call, for callers that pass the
+  /// arrays along.
   @JSExport('process')
   int process(
     JSUint8Array inputJs,
@@ -109,8 +148,21 @@ class JsonTelemetryKernels {
     JSUint8Array outputJs,
     int outputCapacity,
   ) {
-    final input = inputJs.toDart; // zero-copy Uint8List view on Wasm
-    final output = outputJs.toDart;
+    stageProcess(inputJs, length, outputJs, outputCapacity);
+    final written = processStaged();
+    readProcessOut(outputJs);
+    return written;
+  }
+
+  /// The timed kernel: parses the staged payload. The kernel does not modify
+  /// its input, so nothing is restored.
+  @JSExport('process_staged')
+  int processStaged() {
+    final input = _input;
+    final length = _length;
+    final output = _output;
+    final outputCapacity = _outputCapacity;
+    _written = 0;
     final p = _Parser(input);
     records = 0;
     inputBytes = length;
@@ -163,7 +215,6 @@ class JsonTelemetryKernels {
     }
     if (!p.expectByte(0x5d) || p.at != input.length) return -14; // ]
 
-    var pos = 0;
     String text = '';
     void w(String s) {
       text += s;
@@ -197,6 +248,7 @@ class JsonTelemetryKernels {
     for (var i = 0; i < bytes.length; i++) {
       output[i] = bytes[i];
     }
+    _written = bytes.length;
     return bytes.length;
   }
 

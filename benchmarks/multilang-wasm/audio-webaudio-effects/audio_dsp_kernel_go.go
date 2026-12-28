@@ -19,6 +19,7 @@ const (
 	dspBlockFrames  = 128
 	dspIRLength     = 16
 	dspOutputFrames = 48015
+	dspResultWords  = 5
 
 	b0              float32 = 0.206572083826147
 	b1              float32 = 0.413144167652294
@@ -61,6 +62,9 @@ var (
 	leftOut  [dspOutputFrames]float32
 	rightOut [dspOutputFrames]float32
 	outMem   [dspOutputFrames * 2]float32
+
+	// The staged array the kernel writes its four counters and the digest to.
+	dspResults []uint32
 
 	uint8ArrayCtor js.Value
 )
@@ -145,7 +149,37 @@ func processBlock(input []float32, offset, frames int, output []float32, state *
 	}
 }
 
-func audioDsp(resultsJs js.Value) uint32 {
+// stageAudioDsp allocates the array the kernel writes its counters and the
+// digest to. The harness calls it once, before timing, the way a
+// linear-memory module has that block laid out in its memory. The kernel has
+// no input array (it generates the fixture itself on every call), so nothing
+// is copied in, and nothing of the argument is used: the block always holds
+// dspResultWords entries.
+func stageAudioDsp(_ js.Value) { // resultsJs
+	dspResults = make([]uint32, dspResultWords)
+}
+
+// audioDspStaged is the timed entry point: the kernel on the staged counter
+// block. It is a Wasm export, which the page calls directly, like a C export.
+// A function published through js.FuncOf is dispatched through wasm_exec.js
+// and the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel regenerates its input and resets its state on every
+// call, so nothing is restored.
+//
+//go:wasmexport audio_dsp_staged
+func audioDspStaged() uint32 {
+	return audioDsp(dspResults)
+}
+
+// readAudioDspOut copies the counters and the digest of the last run to the
+// caller, for the output check.
+func readAudioDspOut(resultsJs js.Value) {
+	js.CopyBytesToJS(asUint8Array(resultsJs), u32AsBytes(dspResults))
+}
+
+// audioDsp is the kernel, a mirror of audio_dsp_kernel.c. results is the
+// block the C kernel has at RES_OFFSET.
+func audioDsp(results []uint32) uint32 {
 	var blockInvocations uint32
 	var stateCarryBoundaries uint32
 	var tailFlushInvocations uint32
@@ -233,14 +267,11 @@ func audioDsp(resultsJs js.Value) uint32 {
 		fnv = (fnv ^ uint32(b)) * 0x01000193
 	}
 
-	results := [5]uint32{
-		blockInvocations,
-		stateCarryBoundaries,
-		tailFlushInvocations,
-		tailFlushFrames,
-		fnv,
-	}
-	js.CopyBytesToJS(asUint8Array(resultsJs), u32AsBytes(results[:]))
+	results[0] = blockInvocations
+	results[1] = stateCarryBoundaries
+	results[2] = tailFlushInvocations
+	results[3] = tailFlushFrames
+	results[4] = fnv
 	return fnv
 }
 
@@ -249,8 +280,21 @@ func main() {
 	done := make(chan struct{})
 	closed := false
 
+	// audio_dsp stages, runs and reads back in one call, for callers that
+	// pass their array along. Nothing times it.
 	audioDspFn := js.FuncOf(func(this js.Value, args []js.Value) any {
-		return audioDsp(args[0])
+		stageAudioDsp(args[0])
+		fnv := audioDspStaged()
+		readAudioDspOut(args[0])
+		return fnv
+	})
+	stageAudioDspFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageAudioDsp(args[0])
+		return nil
+	})
+	readAudioDspOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readAudioDspOut(args[0])
+		return nil
 	})
 	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !closed {
@@ -262,10 +306,14 @@ func main() {
 
 	obj := js.Global().Get("Object").New()
 	obj.Set("audio_dsp", audioDspFn)
+	obj.Set("stage_audio_dsp", stageAudioDspFn)
+	obj.Set("read_audio_dsp_out", readAudioDspOutFn)
 	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done
 	audioDspFn.Release()
+	stageAudioDspFn.Release()
+	readAudioDspOutFn.Release()
 	disposeFn.Release()
 }

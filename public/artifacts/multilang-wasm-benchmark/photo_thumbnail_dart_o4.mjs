@@ -43,7 +43,9 @@ class CompiledApp {
   //   callback that should be invoked for each loaded module with 2 arguments:
   //   (1) the module name, (2) the loaded module in a format supported by
   //   `WebAssembly.compile` or `WebAssembly.compileStreaming`. The callback
-  //   returns a Promise that resolves when the module is instantiated.
+  //   returns a Promise that resolves to `{module, instance}` (the compiled
+  //   `WebAssembly.Module` and instantiated `WebAssembly.Instance`) when the
+  //   module is instantiated.
   //   loadDeferredModules should return a Promise that resolves when all the
   //   modules have been loaded and the callback promises have resolved.
   // `loadDeferredId` is a JS function that takes load ID produced by the
@@ -52,8 +54,9 @@ class CompiledApp {
   //   takes a callback that should be invoked for each loaded module with 2
   //   arguments: (1) the module name, (2) the loaded module in a format
   //   supported by `WebAssembly.compile` or `WebAssembly.compileStreaming`.
-  //   The callback returns a Promise that resolves when the module is
-  //   instantiated.
+  //   The callback returns a Promise that resolves to `{module, instance}`
+  //   (the compiled `WebAssembly.Module` and instantiated
+  //   `WebAssembly.Instance`) when the module is instantiated.
   //   loadDeferredId should return a Promise that resolves when all the
   //   modules have been loaded and the callback promises have resolved.
   async instantiate(additionalImports, {loadDeferredModules, loadDeferredId} = {}) {
@@ -88,9 +91,13 @@ class CompiledApp {
 
     // Imports
     const dart2wasm = {
-            B: s => printToConsole(s),
+            AB: (o0, o1) => [o0, o1],
+      B: s => printToConsole(s),
+      BB: (o0, o1, o2) => [o0, o1, o2],
       C: Function.prototype.call.bind(Number.prototype.toString),
-      D: Function.prototype.call.bind(String.prototype.indexOf),
+      CB: (o0, o1, o2, o3) => [o0, o1, o2, o3],
+      D: Function.prototype.call.bind(BigInt.prototype.toString),
+      DB: (x0,x1,x2) => { x0[x1] = x2 },
       E: (exn) => {
         let stackString = exn.toString();
         let frames = stackString.split('\n');
@@ -100,20 +107,22 @@ class CompiledApp {
         }
         return frames.slice(drop).join('\n');
       },
-      F: () => new Error().stack,
-      G: s => JSON.stringify(s),
-      H: (s, p, i) => s.lastIndexOf(p, i),
+      EB: (o, p) => o[p],
+      F: o => String(o),
+      FB: () => globalThis,
+      G: () => new Error().stack,
+      H: s => JSON.stringify(s),
       I: Function.prototype.call.bind(Number.prototype.toString),
-      J: Function.prototype.call.bind(BigInt.prototype.toString),
-      K: (exn) => {
+      J: Function.prototype.call.bind(String.prototype.indexOf),
+      K: (s, p, i) => s.lastIndexOf(p, i),
+      L: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      L: o => o === undefined,
-      M: o => String(o),
+      M: o => o === undefined,
       N: x0 => { globalThis.dartKernels = x0 },
       O: (l, r) => l === r,
       P: x0 => x0.random(),
@@ -125,34 +134,62 @@ class CompiledApp {
       },
       S: () => globalThis.Math,
       T: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3) { return wasmFunction(f,arguments.length,x0,x1,x2,x3) }),
-      U: (o, p, v) => o[p] = v,
-      V: Function.prototype.call.bind(DataView.prototype.getUint8),
-      W: (o) => new DataView(o.buffer, o.byteOffset, o.byteLength),
-      X: Function.prototype.call.bind(Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength').get),
-      Y: o => {
+      U: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      V: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3) { return wasmFunction(f,arguments.length,x0,x1,x2,x3) }),
+      W: Function.prototype.call.bind(DataView.prototype.getUint8),
+      X: o => o.buffer,
+      Y: (helper, jsTypedArray, jsOffset, wasmArray, wasmArrayOffset, length) => {
+        if (length <= 24) {
+          const buffer = helper.buffer;
+          for (let i = 0; i < length; i++) {
+            buffer[i] = jsTypedArray[jsOffset + i];
+          }
+          helper.toArray(wasmArray, wasmArrayOffset, length);
+          return;
+        }
+        for (let i = 0; i < length; i += 65536) {
+          const start = jsOffset + i;
+          const n = Math.min(length - i, 65536);
+          // Avoid allocating a view when copying a whole (small) array.
+          const whole = start === 0 && n === jsTypedArray.length;
+          helper.buffer.set(
+            whole ? jsTypedArray : jsTypedArray.subarray(start, start + n),
+          );
+          helper.toArray(wasmArray, wasmArrayOffset + i, n);
+        }
+      },
+      Z: () => ({
+        buffer: new Uint8Array(dartInstance.exports.$copyMemory.buffer),
+        toArray: dartInstance.exports.$copyMemoryToWasmI8Array,
+        fromArray: dartInstance.exports.$copyWasmI8ArrayToMemory,
+      }),
+      a: (o, start, length) => new Uint8Array(o.buffer, o.byteOffset + start, length),
+      b: (o) => new DataView(o.buffer, o.byteOffset, o.byteLength),
+      c: Function.prototype.call.bind(Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength').get),
+      d: o => {
         if (o === null || o === undefined) return 0;
         if (o instanceof Uint8Array) return 1;
         return 2;
       },
-      Z: o => o,
-      a: o => o,
-      b: o => typeof o === 'function' && o[jsWrappedDartFunctionSymbol] === true,
-      c: f => f.dartFunction,
-      d: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
-      e: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1) { return wasmFunction(f,arguments.length,x0,x1) }),
-      f: (p, s, f) => p.then(s, (e) => f(e, e === undefined)),
-      g: (c) =>
+      e: o => o,
+      f: f => f.dartFunction,
+      g: o => typeof o === 'function' && o[jsWrappedDartFunctionSymbol] === true,
+      h: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      i: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1) { return wasmFunction(f,arguments.length,x0,x1) }),
+      j: (p, s, f) => p.then(s, (e) => f(e, e === undefined)),
+      k: (c) =>
       queueMicrotask(() => dartInstance.exports.$invokeCallback(c)),
-      h: Function.prototype.call.bind(DataView.prototype.getFloat64),
-      i: Function.prototype.call.bind(DataView.prototype.getFloat32),
-      j: Function.prototype.call.bind(DataView.prototype.getUint32),
-      k: Function.prototype.call.bind(DataView.prototype.getInt32),
-      l: Function.prototype.call.bind(DataView.prototype.getUint16),
-      m: Function.prototype.call.bind(DataView.prototype.getInt16),
-      n: Function.prototype.call.bind(DataView.prototype.getInt8),
-      o: (o, i) => o[i],
-      p: o => o.length,
-      q: o => {
+      l: Function.prototype.call.bind(DataView.prototype.getFloat64),
+      m: Function.prototype.call.bind(DataView.prototype.getFloat32),
+      n: Function.prototype.call.bind(DataView.prototype.getUint32),
+      o: Function.prototype.call.bind(DataView.prototype.getInt32),
+      p: Function.prototype.call.bind(DataView.prototype.getUint16),
+      q: Function.prototype.call.bind(DataView.prototype.getInt16),
+      r: Function.prototype.call.bind(DataView.prototype.getInt8),
+      s: (o, i) => o[i],
+      t: o => o.length,
+      u: o => o,
+      v: o => {
         if (o === undefined) return 1;
         var type = typeof o;
         if (type === 'boolean') return 2;
@@ -180,15 +217,10 @@ class CompiledApp {
         if (o instanceof Promise) return 18;
         return 19;
       },
-      r: (o, m, a) => o[m].apply(o, a),
-      s: x0 => new Array(x0),
-      t: o => [o],
-      u: (o0, o1) => [o0, o1],
-      v: (o0, o1, o2) => [o0, o1, o2],
-      w: (o0, o1, o2, o3) => [o0, o1, o2, o3],
-      x: (x0,x1,x2) => { x0[x1] = x2 },
-      y: (o, p) => o[p],
-      z: () => globalThis,
+      w: (o, p, v) => o[p] = v,
+      x: (o, m, a) => o[m].apply(o, a),
+      y: x0 => new Array(x0),
+      z: o => [o],
 
     };
 

@@ -4,6 +4,11 @@
 // WasmGC Uint32List/Uint8List buffers (zero per-block allocation), adds a
 // zero-copy full-block fast path in sha256_update, and unrolls the 64-round
 // compression 8x to eliminate per-round state shifts (100% bit-identical FIPS-180-4).
+//
+// The input is copied into a Dart Uint8List before timing
+// (stage_sha256_update); the harness then times sha256_reset_staged /
+// sha256_update_staged per chunk / sha256_finish_staged and reads the digest
+// back with read_sha256_finish_out.
 
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -135,8 +140,20 @@ void _compressFrom(Uint8List src, int off) {
 
 @JSExport()
 class Sha256Kernels {
-  @JSExport('sha256_reset')
-  void reset() {
+  static Uint8List _input = Uint8List(0);
+  static Uint8List _digest = Uint8List(32);
+
+  /// Copies the input into a Dart list. The harness calls this once, before
+  /// timing, the way it writes the input into a linear-memory module.
+  @JSExport('stage_sha256_update')
+  void stageUpdate(JSUint8Array dataJs, int len) {
+    _input = Uint8List(len)..setRange(0, len, dataJs.toDart);
+  }
+
+  /// The timed entry points, called in the sequence the harness calls the
+  /// exports of a linear-memory module: reset, update per chunk, finish.
+  @JSExport('sha256_reset_staged')
+  void resetStaged() {
     _state[0] = 0x6a09e667;
     _state[1] = 0xbb67ae85;
     _state[2] = 0x3c6ef372;
@@ -149,9 +166,13 @@ class Sha256Kernels {
     _totalLen = 0;
   }
 
-  @JSExport('sha256_update')
-  void update(JSUint8Array dataJs, int len) {
-    final data = dataJs.toDart;
+  /// Hashes one chunk of the staged input. The harness passes the chunk's
+  /// offset and length, as it passes a pointer and a length to a
+  /// linear-memory module.
+  @JSExport('sha256_update_staged')
+  void updateStaged(int start, int len) {
+    final input = _input;
+    final data = Uint8List.sublistView(input, start, start + len);
     _totalLen += len;
     int offset = 0;
     if (_blockLen > 0) {
@@ -176,10 +197,10 @@ class Sha256Kernels {
     }
   }
 
-  @JSExport('sha256_finish')
-  void finish(JSUint8Array outJs) {
+  @JSExport('sha256_finish_staged')
+  void finishStaged() {
+    final out = _digest;
     final bitLen = _totalLen * 8;
-    final out = outJs.toDart;
     _block[_blockLen++] = 0x80;
     if (_blockLen > 56) {
       while (_blockLen < 64) {
@@ -202,6 +223,32 @@ class Sha256Kernels {
       out[i * 4 + 2] = (x >> 8) & 0xFF;
       out[i * 4 + 3] = x & 0xFF;
     }
+  }
+
+  /// Copies the last digest to the caller, for the output check.
+  @JSExport('read_sha256_finish_out')
+  void readFinishOut(JSUint8Array outJs) {
+    outJs.toDart.setRange(0, _digest.length, _digest);
+  }
+
+  /// sha256_reset, sha256_update and sha256_finish stage, run and read back
+  /// in one call, for callers that pass their arrays along. Nothing times
+  /// them.
+  @JSExport('sha256_reset')
+  void reset() {
+    resetStaged();
+  }
+
+  @JSExport('sha256_update')
+  void update(JSUint8Array dataJs, int len) {
+    stageUpdate(dataJs, len);
+    updateStaged(0, len);
+  }
+
+  @JSExport('sha256_finish')
+  void finish(JSUint8Array outJs) {
+    finishStaged();
+    readFinishOut(outJs);
   }
 }
 

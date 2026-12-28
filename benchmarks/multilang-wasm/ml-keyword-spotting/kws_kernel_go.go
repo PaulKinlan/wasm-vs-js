@@ -664,9 +664,14 @@ func (s *kwsState) inferHop(hop, featOff, scoreOff int) {
 	}
 }
 
-func (s *kwsState) kwsRun(pcmBytesJs, resultsJs js.Value) int {
+var globalKws *kwsState
+
+func (s *kwsState) stageKwsRun(pcmBytesJs js.Value) {
 	pcmDst := unsafe.Slice((*byte)(unsafe.Pointer(&s.pcm[0])), pcmBytesLen)
 	js.CopyBytesToGo(pcmDst, pcmBytesJs)
+}
+
+func (s *kwsState) runKws() int32 {
 	clear(s.context[:])
 
 	detectionCount := 0
@@ -737,27 +742,53 @@ func (s *kwsState) kwsRun(pcmBytesJs, resultsJs js.Value) int {
 	res[17] = fnv1a(featBytes)
 	res[18] = fnv1a(scoreBytes)
 	res[19] = detFnv
-
-	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&s.results[0])), 20*4)
-	js.CopyBytesToJS(s.asUint8View(resultsJs), resBytes)
 	return 0
 }
 
+//go:wasmexport kws_run_staged
+func kwsRunStaged() int32 {
+	return globalKws.runKws()
+}
+
+//go:wasmexport kws_run_out
+func kwsRunOut(i uint32) uint32 {
+	return globalKws.results[i]
+}
+
+func (s *kwsState) kwsRun(pcmBytesJs, resultsJs js.Value) int {
+	s.stageKwsRun(pcmBytesJs)
+	status := s.runKws()
+	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&s.results[0])), 20*4)
+	js.CopyBytesToJS(s.asUint8View(resultsJs), resBytes)
+	return int(status)
+}
+
 func main() {
-	state := &kwsState{
+	globalKws = &kwsState{
 		u8Ctor: js.Global().Get("Uint8Array"),
 	}
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("kws_run", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return state.kwsRun(args[0], args[1])
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		globalKws.stageKwsRun(args[0])
+		return nil
+	})
+	legacyFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		return globalKws.kwsRun(args[0], args[1])
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_kws_run", stageFn)
+	obj.Set("kws_run", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

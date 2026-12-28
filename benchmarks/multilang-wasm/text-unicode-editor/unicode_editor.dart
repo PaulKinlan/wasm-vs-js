@@ -518,6 +518,9 @@ class UnicodeEditorKernels {
   final Uint8List _gcbBuf = Uint8List(_maxNfcCp);
   final Uint8List _incbBuf = Uint8List(_maxNfcCp);
   final Uint8List _extPictBuf = Uint8List(_maxNfcCp);
+  final Uint32List _results = Uint32List(6);
+  Uint32List _inputBuf = Uint32List(0);
+  int _cpLen = 0;
 
   int _h = 0;
 
@@ -547,16 +550,22 @@ class UnicodeEditorKernels {
     return hits;
   }
 
-  @JSExport('unicode_editor')
-  int unicodeEditor(
+  @JSExport('stage_unicode_editor')
+  void stageUnicodeEditor(
     JSUint32Array inputJs,
     JSUint32Array resultsJs,
     int cpLen,
   ) {
-    final inputBuf = inputJs.toDart;
-    final results = resultsJs.toDart;
+    final src = inputJs.toDart;
+    final n = src.length;
+    _inputBuf = Uint32List(n)..setRange(0, n, src);
+    _cpLen = cpLen;
+  }
 
-    var len = cpLen;
+  @JSExport('unicode_editor_staged')
+  int unicodeEditorStaged() {
+    final inputBuf = _inputBuf;
+    var len = _cpLen;
     if (len > _maxInCp) len = _maxInCp;
 
     // 1. Canonical NFD decomposition
@@ -774,12 +783,24 @@ class UnicodeEditorKernels {
     searchHits += _searchNeedle(foldedLen, _needle3, 3);
     h = _fnvMixU32(_h, searchHits);
 
-    results[0] = nfdLen;
-    results[1] = nfcLen;
-    results[2] = graphemeCount;
-    results[3] = foldedLen;
-    results[4] = searchHits;
-    results[5] = h;
+    _results[0] = nfdLen;
+    _results[1] = nfcLen;
+    _results[2] = graphemeCount;
+    _results[3] = foldedLen;
+    _results[4] = searchHits;
+    _results[5] = h;
+    return h;
+  }
+
+  @JSExport('unicode_editor')
+  int unicodeEditor(
+    JSUint32Array inputJs,
+    JSUint32Array resultsJs,
+    int cpLen,
+  ) {
+    stageUnicodeEditor(inputJs, resultsJs, cpLen);
+    final h = unicodeEditorStaged();
+    resultsJs.toDart.setRange(0, 6, _results);
     return h;
   }
 }

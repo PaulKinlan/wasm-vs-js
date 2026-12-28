@@ -32,6 +32,12 @@ class CToWasmKernels {
   final Uint8List _expr = Uint8List(_maxExprBytes);
   final Uint8List _mod = Uint8List(_maxModBytes);
 
+  Uint8List _stagedBatch = Uint8List(0);
+  int _stagedBatchLen = 0;
+  Uint8List _stagedOut = Uint8List(0);
+  int _stagedOutPos = 0;
+  final Uint32List _stagedRes = Uint32List(6);
+
   late Uint8List _src;
   int _srcOff = 0;
   int _len = 0;
@@ -367,16 +373,35 @@ class CToWasmKernels {
   static int _readU32le(Uint8List b, int p) =>
       (b[p] | (b[p + 1] << 8) | (b[p + 2] << 16) | (b[p + 3] << 24)) & _u32;
 
-  @JSExport('c_to_wasm_compile')
-  int cToWasmCompile(
+  @JSExport('stage_c_to_wasm_compile')
+  void stageCToWasmCompile(
     JSUint8Array batchJs,
     int batchLen,
     JSUint8Array outputJs,
     JSUint32Array resultsJs,
   ) {
-    final batch = batchJs.toDart;
-    final output = outputJs.toDart;
-    final results = resultsJs.toDart;
+    final batchRaw = batchJs.toDart;
+    final n = batchLen > 0 ? batchLen : 0;
+    if (_stagedBatch.length < n) {
+      _stagedBatch = Uint8List(n);
+    }
+    for (int i = 0; i < n; i++) {
+      _stagedBatch[i] = batchRaw[i];
+    }
+    _stagedBatchLen = batchLen;
+    final outCap = outputJs.toDart.length;
+    if (_stagedOut.length < outCap) {
+      _stagedOut = Uint8List(outCap);
+    }
+    _stagedOutPos = 0;
+  }
+
+  @JSExport('c_to_wasm_compile_staged')
+  int cToWasmCompileStaged() {
+    final batch = _stagedBatch;
+    final batchLen = _stagedBatchLen;
+    final output = _stagedOut;
+    final results = _stagedRes;
     if (batchLen < 4) return -100;
 
     final count = _readU32le(batch, 0);
@@ -416,6 +441,37 @@ class CToWasmKernels {
     results[3] = totalAst;
     results[4] = totalInsns;
     results[5] = fnv;
+    _stagedOutPos = outPos;
+    return outPos;
+  }
+
+  @JSExport('read_c_to_wasm_compile_out')
+  void readCToWasmCompileOut(
+    JSUint8Array outputJs,
+    JSUint32Array resultsJs,
+  ) {
+    final output = outputJs.toDart;
+    for (int i = 0; i < _stagedOutPos; i++) {
+      output[i] = _stagedOut[i];
+    }
+    final results = resultsJs.toDart;
+    for (int i = 0; i < 6; i++) {
+      results[i] = _stagedRes[i];
+    }
+  }
+
+  @JSExport('c_to_wasm_compile')
+  int cToWasmCompile(
+    JSUint8Array batchJs,
+    int batchLen,
+    JSUint8Array outputJs,
+    JSUint32Array resultsJs,
+  ) {
+    stageCToWasmCompile(batchJs, batchLen, outputJs, resultsJs);
+    final outPos = cToWasmCompileStaged();
+    if (outPos > 0) {
+      readCToWasmCompileOut(outputJs, resultsJs);
+    }
     return outPos;
   }
 }

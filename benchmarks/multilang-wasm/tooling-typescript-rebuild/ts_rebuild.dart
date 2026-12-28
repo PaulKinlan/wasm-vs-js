@@ -82,7 +82,9 @@ class TsRebuildKernels {
   final Uint32List _tokLen = Uint32List(_maxTokens);
   final Uint8List _digits = Uint8List(10);
 
-  late Uint8List _inBuf;
+  Uint8List _inBuf = Uint8List(0);
+  int _inputLen = 0;
+  final Uint32List _results = Uint32List(6);
   int _outPos = 0;
   int _lastKind = 0;
   int _lastByte = 0;
@@ -236,14 +238,22 @@ class TsRebuildKernels {
     return 0;
   }
 
-  @JSExport('ts_rebuild')
-  int tsRebuild(
+  @JSExport('stage_ts_rebuild')
+  void stageTsRebuild(
     JSUint8Array inputJs,
     JSUint32Array resultsJs,
     int inputLen,
   ) {
-    _inBuf = inputJs.toDart;
-    final results = resultsJs.toDart;
+    final src = inputJs.toDart;
+    final n = src.length;
+    _inBuf = Uint8List(n)..setRange(0, n, src);
+    _inputLen = inputLen;
+  }
+
+  @JSExport('ts_rebuild_staged')
+  int tsRebuildStaged() {
+    final results = _results;
+    final inputLen = _inputLen;
     _outPos = 0;
 
     if (inputLen < 8 || inputLen > _maxInput) return _failZero(results);
@@ -625,6 +635,21 @@ class TsRebuildKernels {
     results[4] = _outPos;
     results[5] = bundleHash;
     return _outPos;
+  }
+
+  @JSExport('ts_rebuild_out')
+  int tsRebuildOut(int i) => _results[i];
+
+  @JSExport('ts_rebuild')
+  int tsRebuild(
+    JSUint8Array inputJs,
+    JSUint32Array resultsJs,
+    int inputLen,
+  ) {
+    stageTsRebuild(inputJs, resultsJs, inputLen);
+    final outPos = tsRebuildStaged();
+    resultsJs.toDart.setRange(0, 6, _results);
+    return outPos;
   }
 }
 

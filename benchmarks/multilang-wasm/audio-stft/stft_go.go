@@ -12,11 +12,15 @@ import (
 var (
 	uint8ArrayCtor js.Value
 
-	inputBuf   []float32
-	windowBuf  []float32
-	twiddleBuf []float32
-	scratchBuf []float32
-	specBuf    []float32
+	// The staged input, and the arrays the kernel writes.
+	stftInput     []float32
+	stftInputLen  int
+	stftFrameSize int
+	stftHopSize   int
+	stftWindow    []float32
+	stftTwiddle   []float32
+	stftScratch   []float32
+	stftSpec      []float32
 )
 
 func asUint8Array(ta js.Value) js.Value {
@@ -76,7 +80,12 @@ func fftRadix2(data []float32, n int, twiddle []float32) {
 	}
 }
 
-func stft(
+// stageStft copies the three inputs into Go memory, remembers the sizes and
+// allocates the scratch and spectrogram arrays. The harness calls it once,
+// before timing, the way it writes the inputs into a linear-memory module and
+// lays out that module's scratch and spectrogram regions. Of the scratch and
+// spectrogram arguments only the lengths are used.
+func stageStft(
 	inputJs js.Value,
 	inputLen int,
 	frameSize int,
@@ -86,41 +95,70 @@ func stft(
 	scratchJs js.Value,
 	spectrogramJs js.Value,
 ) {
+	stftInput = make([]float32, inputJs.Length())
+	stftWindow = make([]float32, windowJs.Length())
+	stftTwiddle = make([]float32, twiddleJs.Length())
+	stftScratch = make([]float32, scratchJs.Length())
+	stftSpec = make([]float32, spectrogramJs.Length())
+	stftInputLen = inputLen
+	stftFrameSize = frameSize
+	stftHopSize = hopSize
+
+	if len(stftInput) > 0 {
+		js.CopyBytesToGo(f32AsBytes(stftInput), asUint8Array(inputJs))
+	}
+	if len(stftWindow) > 0 {
+		js.CopyBytesToGo(f32AsBytes(stftWindow), asUint8Array(windowJs))
+	}
+	if len(stftTwiddle) > 0 {
+		js.CopyBytesToGo(f32AsBytes(stftTwiddle), asUint8Array(twiddleJs))
+	}
+}
+
+// stftStaged is the timed entry point: the kernel on the staged data. It is
+// a Wasm export, which the page calls directly, like a C export. A function
+// published through js.FuncOf is dispatched through wasm_exec.js and the Go
+// scheduler on every call; only the entry points that run once go that way.
+// The kernel does not modify its inputs, so nothing is restored.
+//
+//go:wasmexport stft_staged
+func stftStaged() {
+	stft(
+		stftInput,
+		stftInputLen,
+		stftFrameSize,
+		stftHopSize,
+		stftWindow,
+		stftTwiddle,
+		stftScratch,
+		stftSpec,
+	)
+}
+
+// readStftOut copies the spectrogram of the last run to the caller, for the
+// output check.
+func readStftOut(spectrogramJs js.Value) {
+	if len(stftSpec) > 0 {
+		js.CopyBytesToJS(asUint8Array(spectrogramJs), f32AsBytes(stftSpec))
+	}
+}
+
+// stft is the kernel, a mirror of stft.c.
+func stft(
+	input []float32,
+	inputLen int,
+	frameSize int,
+	hopSize int,
+	window []float32,
+	twiddle []float32,
+	scratch []float32,
+	spectrogram []float32,
+) {
 	if inputLen < frameSize || frameSize <= 0 || hopSize <= 0 {
 		return
 	}
 	numFrames := 1 + (inputLen-frameSize)/hopSize
-	twiddleLen := twiddleJs.Length()
 	frameFloats := frameSize * 2
-	specFloats := numFrames * frameFloats
-
-	if cap(inputBuf) < inputLen {
-		inputBuf = make([]float32, inputLen)
-	}
-	if cap(windowBuf) < frameSize {
-		windowBuf = make([]float32, frameSize)
-	}
-	if cap(twiddleBuf) < twiddleLen {
-		twiddleBuf = make([]float32, twiddleLen)
-	}
-	if cap(scratchBuf) < frameFloats {
-		scratchBuf = make([]float32, frameFloats)
-	}
-	if cap(specBuf) < specFloats {
-		specBuf = make([]float32, specFloats)
-	}
-
-	input := inputBuf[:inputLen]
-	window := windowBuf[:frameSize]
-	twiddle := twiddleBuf[:twiddleLen]
-	scratch := scratchBuf[:frameFloats]
-	spec := specBuf[:specFloats]
-
-	js.CopyBytesToGo(f32AsBytes(input), asUint8Array(inputJs))
-	js.CopyBytesToGo(f32AsBytes(window), asUint8Array(windowJs))
-	if twiddleLen > 0 {
-		js.CopyBytesToGo(f32AsBytes(twiddle), asUint8Array(twiddleJs))
-	}
 
 	for frame := 0; frame < numFrames; frame++ {
 		offset := frame * hopSize
@@ -130,13 +168,8 @@ func stft(
 		}
 		fftRadix2(scratch, frameSize, twiddle)
 		specOffset := frame * frameFloats
-		copy(spec[specOffset:specOffset+frameFloats], scratch)
+		copy(spectrogram[specOffset:specOffset+frameFloats], scratch)
 	}
-
-	if scratchJs.Length() >= frameFloats {
-		js.CopyBytesToJS(asUint8Array(scratchJs), f32AsBytes(scratch))
-	}
-	js.CopyBytesToJS(asUint8Array(spectrogramJs), f32AsBytes(spec))
 }
 
 func main() {
@@ -144,8 +177,8 @@ func main() {
 	done := make(chan struct{})
 	closed := false
 
-	stftFn := js.FuncOf(func(this js.Value, args []js.Value) any {
-		stft(
+	stage := func(args []js.Value) {
+		stageStft(
 			args[0],
 			args[1].Int(),
 			args[2].Int(),
@@ -155,6 +188,22 @@ func main() {
 			args[6],
 			args[7],
 		)
+	}
+
+	// stft stages, runs and reads back in one call, for callers that pass
+	// their arrays along. Nothing times it.
+	stftFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stage(args)
+		stftStaged()
+		readStftOut(args[7])
+		return nil
+	})
+	stageStftFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stage(args)
+		return nil
+	})
+	readStftOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readStftOut(args[0])
 		return nil
 	})
 	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
@@ -167,10 +216,14 @@ func main() {
 
 	obj := js.Global().Get("Object").New()
 	obj.Set("stft", stftFn)
+	obj.Set("stage_stft", stageStftFn)
+	obj.Set("read_stft_out", readStftOutFn)
 	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done
 	stftFn.Release()
+	stageStftFn.Release()
+	readStftOutFn.Release()
 	disposeFn.Release()
 }

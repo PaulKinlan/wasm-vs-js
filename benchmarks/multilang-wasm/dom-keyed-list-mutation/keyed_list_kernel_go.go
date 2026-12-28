@@ -60,7 +60,9 @@ func (k *keyedListKernels) randNext() float64 {
 	return float64(k.seed) / 4294967296.0
 }
 
-func (k *keyedListKernels) keyedListTrace(_ js.Value, args []js.Value) any {
+var globalKernel = &keyedListKernels{}
+
+func (k *keyedListKernels) runKeyedListTrace() uint32 {
 	count := initialItems
 	for i := 0; i < initialItems; i++ {
 		k.items[i] = int32(i)
@@ -150,21 +152,47 @@ func (k *keyedListKernels) keyedListTrace(_ js.Value, args []js.Value) any {
 	k.results[1] = textMutations
 	k.results[2] = uint32(count)
 	k.results[3] = keySum
+	return keySum
+}
+
+//go:wasmexport keyed_list_trace_staged
+func keyedListTraceStaged() uint32 {
+	return globalKernel.runKeyedListTrace()
+}
+
+//go:wasmexport keyed_list_trace_out
+func keyedListTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func stageKeyedListTrace(_ js.Value, _ []js.Value) any {
+	return nil
+}
+
+func (k *keyedListKernels) keyedListTrace(_ js.Value, args []js.Value) any {
+	keySum := k.runKeyedListTrace()
 	copyU32ToJS(args[0], k.results[:])
 	return keySum
 }
 
 func main() {
-	k := &keyedListKernels{}
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("keyed_list_trace", js.FuncOf(k.keyedListTrace))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageFn := js.FuncOf(stageKeyedListTrace)
+	legacyFn := js.FuncOf(globalKernel.keyedListTrace)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		closeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_keyed_list_trace", stageFn)
+	obj.Set("keyed_list_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

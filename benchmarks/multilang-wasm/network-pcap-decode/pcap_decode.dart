@@ -4,7 +4,12 @@
 // + HTTP prefix check / DNS pointer validation), aggregates into a 16-slot
 // open-addressed flow table, sorts active flows canonically, and emits the
 // little-endian binary summary (16 header u32 words + count * 9 flow u32
-// words) into a caller-owned Uint8Array.
+// words).
+//
+// The capture is copied into a Dart Uint8List before timing
+// (stage_pcap_decode), as the linear-memory variants run on a copy in their
+// memory; the harness then times pcap_decode_staged and reads the summary
+// back with read_pcap_decode_out.
 //
 // Dart ints are 64-bit signed, so u32 hashes and TCP sequence wraparounds are
 // masked explicitly with `& 0xFFFFFFFF`.
@@ -53,23 +58,84 @@ class _Flow {
 
 @JSExport()
 class PcapDecodeKernels {
-  final Uint8List _inputBuf = Uint8List(_maxInput);
-  final Uint8List _outputBuf = Uint8List(_maxOutput);
-  late final Uint32List _output32 = Uint32List.view(_outputBuf.buffer);
-  final List<_Flow> _flows = List<_Flow>.generate(_maxFlows, (_) => _Flow());
-  final List<_Flow?> _ordered = List<_Flow?>.filled(_maxFlows, null);
+  // The staged capture and its length, and the lists the kernel writes and
+  // works on.
+  static Uint8List _inputBuf = Uint8List(0);
+  static int _length = 0;
+  static Uint8List _outputBuf = Uint8List(0);
+  static Uint32List _output32 = Uint32List.view(Uint8List(0).buffer);
+  static List<_Flow> _flows = <_Flow>[];
+  static List<_Flow?> _ordered = List<_Flow?>.filled(0, null);
 
-  int _dnsPointers = 0;
+  // What the last run returned.
+  static int _resultLen = 0;
 
-  int _be16(Uint8List b, int p) => (b[p] << 8) | b[p + 1];
+  static int _dnsPointers = 0;
 
-  int _be32(Uint8List b, int p) =>
+  /// Copies the capture into a Dart list and allocates the output and the
+  /// flow table. The harness calls this once, before timing, the way it
+  /// writes the capture into a linear-memory module. The lists have the fixed
+  /// sizes of input_buffer and output_buffer in pcap_decode.c, so the output
+  /// argument is not used. A length the kernel rejects is remembered without
+  /// a copy.
+  @JSExport('stage_pcap_decode')
+  void stagePcapDecode(JSUint8Array inputJs, int length, JSUint8Array outJs) {
+    final input = Uint8List(_maxInput);
+    if (length >= 0 && length <= _maxInput) {
+      input.setRange(0, length, inputJs.toDart);
+    }
+    final output = Uint8List(_maxOutput);
+    _inputBuf = input;
+    _length = length;
+    _outputBuf = output;
+    _output32 = Uint32List.view(output.buffer);
+    _flows = List<_Flow>.generate(_maxFlows, (_) => _Flow());
+    _ordered = List<_Flow?>.filled(_maxFlows, null);
+  }
+
+  /// The timed kernel: decodes the staged capture and returns the length of
+  /// the summary. The kernel does not modify its input, so nothing is
+  /// restored.
+  @JSExport('pcap_decode_staged')
+  int pcapDecodeStaged() {
+    final bytes = _inputBuf;
+    final length = _length;
+    final out32 = _output32;
+    final flows = _flows;
+    final ordered = _ordered;
+    final resultLen = _pcapDecode(bytes, length, out32, flows, ordered);
+    _resultLen = resultLen;
+    return resultLen;
+  }
+
+  /// Copies the summary of the last run to the caller, for the output check.
+  @JSExport('read_pcap_decode_out')
+  void readPcapDecodeOut(JSUint8Array outJs) {
+    final resultLen = _resultLen;
+    if (resultLen > 0) {
+      outJs.toDart.setRange(0, resultLen, _outputBuf);
+    }
+  }
+
+  /// Stages, decodes and reads back in one call, for callers that pass the
+  /// arrays along.
+  @JSExport('pcap_decode')
+  int pcap_decode(JSUint8Array inputJs, int length, JSUint8Array outJs) {
+    stagePcapDecode(inputJs, length, outJs);
+    final resultLen = pcapDecodeStaged();
+    readPcapDecodeOut(outJs);
+    return resultLen;
+  }
+
+  static int _be16(Uint8List b, int p) => (b[p] << 8) | b[p + 1];
+
+  static int _be32(Uint8List b, int p) =>
       ((b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3]) & _u32;
 
-  int _le32(Uint8List b, int p) =>
+  static int _le32(Uint8List b, int p) =>
       (b[p] | (b[p + 1] << 8) | (b[p + 2] << 16) | (b[p + 3] << 24)) & _u32;
 
-  int _keyHash(int protocol, int src, int dst, int sp, int dp) {
+  static int _keyHash(int protocol, int src, int dst, int sp, int dp) {
     var h = 2166136261;
     h = ((h ^ protocol) * 16777619) & _u32;
     h = ((h ^ src) * 16777619) & _u32;
@@ -79,14 +145,14 @@ class PcapDecodeKernels {
     return h;
   }
 
-  bool _sameFlow(_Flow f, int protocol, int src, int dst, int sp, int dp) =>
+  static bool _sameFlow(_Flow f, int protocol, int src, int dst, int sp, int dp) =>
       f.protocol == protocol &&
       f.src == src &&
       f.dst == dst &&
       f.srcPort == sp &&
       f.dstPort == dp;
 
-  bool _startsWith(Uint8List bytes, int len, String text) {
+  static bool _startsWith(Uint8List bytes, int len, String text) {
     if (len < text.length) return false;
     for (var i = 0; i < text.length; i++) {
       if (bytes[i] != text.codeUnitAt(i)) return false;
@@ -94,7 +160,7 @@ class PcapDecodeKernels {
     return true;
   }
 
-  bool _dnsValid(Uint8List bytes, int base, int len) {
+  static bool _dnsValid(Uint8List bytes, int base, int len) {
     if (len < 12) return false;
     final qd = _be16(bytes, base + 4);
     final an = _be16(bytes, base + 6);
@@ -134,7 +200,7 @@ class PcapDecodeKernels {
     return o == len;
   }
 
-  bool _flowLess(_Flow a, _Flow b) {
+  static bool _flowLess(_Flow a, _Flow b) {
     if (a.protocol != b.protocol) return a.protocol < b.protocol;
     if (a.src != b.src) return a.src < b.src;
     if (a.dst != b.dst) return a.dst < b.dst;
@@ -142,10 +208,16 @@ class PcapDecodeKernels {
     return a.dstPort < b.dstPort;
   }
 
-  @JSExport('pcap_decode')
-  int pcap_decode(JSUint8Array inputJs, int length, JSUint8Array outJs) {
+  /// The kernel, a mirror of run() in pcap_decode.c.
+  static int _pcapDecode(
+    Uint8List bytes,
+    int length,
+    Uint32List out32,
+    List<_Flow> flows,
+    List<_Flow?> ordered,
+  ) {
     for (var i = 0; i < _maxFlows; i++) {
-      _flows[i].reset();
+      flows[i].reset();
     }
     var packetRecords = 0;
     var ethernetHeaders = 0;
@@ -161,8 +233,6 @@ class PcapDecodeKernels {
     var packetBytes = 0;
 
     if (length < 0 || length > _maxInput) return -5;
-    _inputBuf.setRange(0, length, inputJs.toDart);
-    final bytes = _inputBuf;
 
     if (length < 24 ||
         _le32(bytes, 0) != 0xa1b2c3d4 ||
@@ -268,7 +338,7 @@ class PcapDecodeKernels {
       _Flow? f;
       for (var attempt = 0; attempt < _maxFlows; attempt++) {
         probes++;
-        final cand = _flows[slot];
+        final cand = flows[slot];
         if (cand.used == 0) {
           cand.used = 1;
           cand.protocol = protocol;
@@ -316,7 +386,7 @@ class PcapDecodeKernels {
 
     var count = 0;
     for (var i = 0; i < _maxFlows; i++) {
-      final f = _flows[i];
+      final f = flows[i];
       if (f.used == 0) continue;
       if (f.protocol == 6) {
         if (_startsWith(f.reassembly, f.reassemblyLen, 'GET ') ||
@@ -328,23 +398,22 @@ class PcapDecodeKernels {
           malformed++;
         }
       }
-      _ordered[count++] = f;
+      ordered[count++] = f;
     }
 
     for (var i = 1; i < count; i++) {
-      final value = _ordered[i]!;
+      final value = ordered[i]!;
       var j = i;
-      while (j > 0 && _flowLess(value, _ordered[j - 1]!)) {
-        _ordered[j] = _ordered[j - 1];
+      while (j > 0 && _flowLess(value, ordered[j - 1]!)) {
+        ordered[j] = ordered[j - 1];
         j--;
       }
-      _ordered[j] = value;
+      ordered[j] = value;
     }
 
     final resultLen = (_headerWords + count * _flowWords) * 4;
     if (resultLen > _maxOutput) return -6;
 
-    final out32 = _output32;
     out32[0] = _resultMagic;
     out32[1] = 1;
     out32[2] = packetRecords;
@@ -363,7 +432,7 @@ class PcapDecodeKernels {
     out32[15] = _headerWords + count * _flowWords;
 
     for (var i = 0; i < count; i++) {
-      final f = _ordered[i]!;
+      final f = ordered[i]!;
       final r = _headerWords + i * _flowWords;
       out32[r] = f.protocol;
       out32[r + 1] = f.src;
@@ -376,7 +445,6 @@ class PcapDecodeKernels {
       out32[r + 8] = f.appMessages;
     }
 
-    outJs.toDart.setRange(0, resultLen, _outputBuf);
     return resultLen;
   }
 }

@@ -2,6 +2,11 @@
 // exact mirror of mlp_forward.c and mlp_forward.dart: strict f32 linear layers
 // (f32.mul + f32.add) and the frozen f64 GELU-tanh activation with exponent-bit
 // pow2 scaling and +0.0 signed-zero normalization.
+//
+// The harness calls stage_mlp_forward(...) once and times
+// mlp_forward_staged(): the kernel runs on Go slices the inputs were copied
+// into before timing, as the linear-memory C/C++/Rust variants run on a copy
+// in their memory.
 
 package main
 
@@ -66,13 +71,20 @@ func geluFrozenF64(p float64) float64 {
 
 type mlpState struct {
 	u8Ctor js.Value
-	x      []float32
-	w      []float32
-	bias   []float32
-	sA     []float32
-	sB     []float32
-	y      []float32
+
+	// The staged inputs and dimensions, and the scratch and output arrays.
+	x            []float32
+	w            []float32
+	bias         []float32
+	sA           []float32
+	sB           []float32
+	y            []float32
+	batch        int
+	width        int
+	hiddenLayers int
 }
+
+var state mlpState
 
 func (s *mlpState) asUint8View(v js.Value) js.Value {
 	return s.u8Ctor.New(v.Get("buffer"), v.Get("byteOffset"), v.Get("byteLength"))
@@ -101,12 +113,12 @@ func copyF32ToJS(dstView js.Value, src []float32) {
 	js.CopyBytesToJS(dstView, srcBytes)
 }
 
-func (s *mlpState) mlpForward(
-	xJs, wJs, biasJs, scratchAJs, scratchBJs, yJs js.Value,
-	batch, width, hiddenLayers int,
-) {
+// stage copies the inputs into Go memory and allocates the scratch and
+// output arrays. The harness calls it once, before timing, the way it writes
+// the inputs into a linear-memory module.
+func (s *mlpState) stage(xJs, wJs, biasJs js.Value, batch, width, hiddenLayers int) {
 	if batch <= 0 || width <= 0 || hiddenLayers < 0 {
-		return
+		batch, width, hiddenLayers = 0, 0, 0
 	}
 	layers := hiddenLayers + 1
 	actLen := batch * width
@@ -119,23 +131,49 @@ func (s *mlpState) mlpForward(
 	s.sA = ensureF32(s.sA, actLen)
 	s.sB = ensureF32(s.sB, actLen)
 	s.y = ensureF32(s.y, actLen)
+	s.batch, s.width, s.hiddenLayers = batch, width, hiddenLayers
 
 	copyF32FromJS(s.x, s.asUint8View(xJs))
 	copyF32FromJS(s.w, s.asUint8View(wJs))
 	copyF32FromJS(s.bias, s.asUint8View(biasJs))
+}
 
-	w := s.w
-	bias := s.bias
-	input := s.x
+// mlpForwardStaged is the timed entry point: the kernel on the staged inputs.
+// It is a Wasm export, which the page calls directly, like a C export. A
+// function published through js.FuncOf is dispatched through wasm_exec.js and
+// the Go scheduler on every call; only the entry points that run once go that
+// way.
+//
+//go:wasmexport mlp_forward_staged
+func mlpForwardStaged() {
+	mlpForward(
+		state.x, state.w, state.bias, state.sA, state.sB, state.y,
+		state.batch, state.width, state.hiddenLayers,
+	)
+}
+
+// readOut copies the last result to the caller, for the output check.
+func (s *mlpState) readOut(yJs js.Value) {
+	copyF32ToJS(s.asUint8View(yJs), s.y)
+}
+
+// mlpForward is the kernel, a mirror of mlp_forward.c.
+func mlpForward(
+	x, w, bias, scratchA, scratchB, y []float32,
+	batch, width, hiddenLayers int,
+) {
+	layers := hiddenLayers + 1
+	actLen := batch * width
+	input := x
 
 	for layer := 0; layer < layers; layer++ {
 		var out []float32
 		if layer == layers-1 {
-			out = s.y
+			out = y
 		} else if layer%2 == 0 {
-			out = s.sA
+			out = scratchA
 		} else {
-			out = s.sB
+			out = scratchB
 		}
 
 		wOff := layer * width * width
@@ -164,29 +202,46 @@ func (s *mlpState) mlpForward(
 		}
 		input = out
 	}
-
-	copyF32ToJS(s.asUint8View(yJs), s.y)
 }
 
 func main() {
-	state := &mlpState{
-		u8Ctor: js.Global().Get("Uint8Array"),
-	}
+	state.u8Ctor = js.Global().Get("Uint8Array")
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("mlp_forward", js.FuncOf(func(this js.Value, args []js.Value) any {
-		state.mlpForward(
-			args[0], args[1], args[2], args[3], args[4], args[5],
-			args[6].Int(), args[7].Int(), args[8].Int(),
-		)
+	// mlp_forward stages, runs and reads back in one call, for callers that
+	// pass their arrays along. Nothing times it. The scratch and output arrays
+	// in the argument list of mlp_forward and stage_mlp_forward are not read;
+	// the output array is only written by read_mlp_forward_out.
+	mlpForwardFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		state.stage(args[0], args[1], args[2], args[6].Int(), args[7].Int(), args[8].Int())
+		mlpForwardStaged()
+		state.readOut(args[5])
 		return nil
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	})
+	stageFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		state.stage(args[0], args[1], args[2], args[6].Int(), args[7].Int(), args[8].Int())
+		return nil
+	})
+	readOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		state.readOut(args[0])
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("mlp_forward", mlpForwardFn)
+	obj.Set("stage_mlp_forward", stageFn)
+	obj.Set("read_mlp_forward_out", readOutFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
+
 	<-done
+	mlpForwardFn.Release()
+	stageFn.Release()
+	readOutFn.Release()
+	disposeFn.Release()
 }

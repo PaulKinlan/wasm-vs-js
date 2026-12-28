@@ -73,7 +73,9 @@ func (k *gridMovementKernels) generateActions() {
 	}
 }
 
-func (k *gridMovementKernels) gridTrace(_ js.Value, args []js.Value) any {
+var globalKernel = &gridMovementKernels{}
+
+func (k *gridMovementKernels) runGridTrace() uint32 {
 	for i := int32(0); i < gridEntities; i++ {
 		k.coords[i*2] = (i * 3) % gridW
 		k.coords[i*2+1] = (i * 3) / gridW
@@ -131,21 +133,47 @@ func (k *gridMovementKernels) gridTrace(_ js.Value, args []js.Value) any {
 	k.results[0] = totalMoves
 	k.results[1] = collisions
 	k.results[2] = finalPosSum
+	return finalPosSum
+}
+
+//go:wasmexport grid_trace_staged
+func gridTraceStaged() uint32 {
+	return globalKernel.runGridTrace()
+}
+
+//go:wasmexport grid_trace_out
+func gridTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func stageGridTrace(_ js.Value, _ []js.Value) any {
+	return nil
+}
+
+func (k *gridMovementKernels) gridTrace(_ js.Value, args []js.Value) any {
+	finalPosSum := k.runGridTrace()
 	copyU32ToJS(args[0], k.results[:])
 	return finalPosSum
 }
 
 func main() {
-	k := &gridMovementKernels{}
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("grid_trace", js.FuncOf(k.gridTrace))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageFn := js.FuncOf(stageGridTrace)
+	legacyFn := js.FuncOf(globalKernel.gridTrace)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		closeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_grid_trace", stageFn)
+	obj.Set("grid_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

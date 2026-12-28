@@ -12,6 +12,7 @@ const int _frames = 48000;
 const int _blockFrames = 128;
 const int _irLength = 16;
 const int _outputFrames = 48015;
+const int _resultWords = 5;
 const int _u32 = 0xFFFFFFFF;
 
 final Float32List _ir = Float32List.fromList(<double>[
@@ -51,7 +52,6 @@ class _ChannelState {
 
 @JSExport()
 class AudioDspKernels {
-  final Float32List _f32Buf = Float32List(1);
   final Float32List _leftIn = Float32List(_frames);
   final Float32List _rightIn = Float32List(_frames);
   final Float32List _leftOut = Float32List(_outputFrames);
@@ -77,10 +77,8 @@ class AudioDspKernels {
   late final double _low = _f32(_threshold - _half);
   late final double _high = _f32(_threshold + _half);
 
-  double _f32(double v) {
-    _f32Buf[0] = v;
-    return _f32Buf[0];
-  }
+  @pragma('wasm:prefer-inline')
+  double _f32(double v) => Float32x4.splat(v).x;
 
   double _compressorGain(double envelope) {
     if (envelope <= _low) return 1.0;
@@ -139,9 +137,43 @@ class AudioDspKernels {
     }
   }
 
+  /// The staged array the kernel writes its four counters and the digest to.
+  static Uint32List _results = Uint32List(0);
+
+  /// Allocates the array the kernel writes its counters and the digest to.
+  /// The harness calls this once, before timing, the way a linear-memory
+  /// module has that block laid out in its memory. The kernel has no input
+  /// array (it generates the fixture itself on every call), so nothing is
+  /// copied in, and nothing of the argument is used: the block always holds
+  /// [_resultWords] entries.
+  @JSExport('stage_audio_dsp')
+  void stageAudioDsp(JSUint32Array resultsJs) {
+    _results = Uint32List(_resultWords);
+  }
+
+  /// Copies the counters and the digest of the last run to the caller, for
+  /// the output check.
+  @JSExport('read_audio_dsp_out')
+  void readAudioDspOut(JSUint32Array resultsJs) {
+    final results = _results;
+    resultsJs.toDart.setRange(0, results.length, results);
+  }
+
+  /// Stages, runs and reads back in one call, for callers that pass their
+  /// array along. Nothing times it.
   @JSExport('audio_dsp')
   int audioDsp(JSUint32Array resultsJs) {
-    final results = resultsJs.toDart;
+    stageAudioDsp(resultsJs);
+    final fnv = audioDspStaged();
+    readAudioDspOut(resultsJs);
+    return fnv;
+  }
+
+  /// The timed kernel, on the staged counter block. It regenerates its input
+  /// and resets its state on every call, so nothing is restored.
+  @JSExport('audio_dsp_staged')
+  int audioDspStaged() {
+    final results = _results;
     var blockInvocations = 0;
     var stateCarryBoundaries = 0;
     var tailFlushInvocations = 0;

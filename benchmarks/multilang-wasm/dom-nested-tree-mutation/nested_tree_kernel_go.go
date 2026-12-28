@@ -63,7 +63,9 @@ func (k *nestedTreeKernels) randNext() float64 {
 	return float64(k.seed) / 4294967296.0
 }
 
-func (k *nestedTreeKernels) nestedTreeTrace(_ js.Value, args []js.Value) any {
+var globalKernel = &nestedTreeKernels{}
+
+func (k *nestedTreeKernels) runNestedTreeTrace() uint32 {
 	for i := 0; i < maxNodes; i++ {
 		k.parent[i] = parentMissing
 	}
@@ -130,21 +132,47 @@ func (k *nestedTreeKernels) nestedTreeTrace(_ js.Value, args []js.Value) any {
 	k.results[1] = attrUpdates
 	k.results[2] = nodeCount
 	k.results[3] = idSum
+	return idSum
+}
+
+//go:wasmexport nested_tree_trace_staged
+func nestedTreeTraceStaged() uint32 {
+	return globalKernel.runNestedTreeTrace()
+}
+
+//go:wasmexport nested_tree_trace_out
+func nestedTreeTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func stageNestedTreeTrace(_ js.Value, _ []js.Value) any {
+	return nil
+}
+
+func (k *nestedTreeKernels) nestedTreeTrace(_ js.Value, args []js.Value) any {
+	idSum := k.runNestedTreeTrace()
 	copyU32ToJS(args[0], k.results[:])
 	return idSum
 }
 
 func main() {
-	k := &nestedTreeKernels{}
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("nested_tree_trace", js.FuncOf(k.nestedTreeTrace))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageFn := js.FuncOf(stageNestedTreeTrace)
+	legacyFn := js.FuncOf(globalKernel.nestedTreeTrace)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		closeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_nested_tree_trace", stageFn)
+	obj.Set("nested_tree_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

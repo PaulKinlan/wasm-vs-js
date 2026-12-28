@@ -281,7 +281,10 @@
       "kind": "dart",
       "file": "gemm_dart.wasm",
       "glue": "gemm_dart.mjs",
-      "source": "benchmarks/multilang-wasm/ml-gemm/gemm.dart"
+      "source": "benchmarks/multilang-wasm/ml-gemm/gemm.dart",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "dart-o2",
@@ -294,7 +297,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLog": "-O2: -O1 plus minification; documented safe for all programs. Bit-identical to the pinned strict-f32 oracle.",
-      "optimizationLevel": "2"
+      "optimizationLevel": "2",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "dart-o3",
@@ -307,7 +313,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLog": "-O3: -O2 plus omits implicit type checks. Non-default diagnostic mode. Bit-identical to the pinned strict-f32 oracle.",
-      "optimizationLevel": "3"
+      "optimizationLevel": "3",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "dart-o4",
@@ -320,7 +329,10 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLog": "-O4: more aggressive than -O3 under the same assumptions, input-data sensitive. Non-default diagnostic mode. Bit-identical to the pinned strict-f32 oracle.",
-      "optimizationLevel": "4"
+      "optimizationLevel": "4",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "js-opt",

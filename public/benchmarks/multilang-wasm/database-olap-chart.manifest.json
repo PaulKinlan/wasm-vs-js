@@ -159,7 +159,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-call boxed List<int> allocations with reusable Uint32List/Int64List buffers, packs (sortKey, rowIndex) into 64-bit Int64List entries during filtering, and runs a ping-pong bottom-up merge sort with single integer compares and zero indirect column gathers. Bit-identical output (0x56304683) and comparison counts. Measured 6.73x over Dart Track A in Node v25.3.0 (6.22 ms -> 0.92 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces per-call boxed List<int> allocations with reusable Uint32List/Int64List buffers, packs (sortKey, rowIndex) into 64-bit Int64List entries during filtering, and runs a ping-pong bottom-up merge sort with single integer compares and zero indirect column gathers. Bit-identical output (0x56304683) and comparison counts."
     },
     {
       "key": "cpp-simd",

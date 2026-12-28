@@ -412,15 +412,31 @@ class MarkdownCmsKernels {
     }
   }
 
-  @JSExport('markdown_cms_render')
-  int markdownCmsRender(
+  Uint8List _stagedFixture = Uint8List(0);
+  int _stagedFixtureLen = 0;
+  final Uint32List _stagedResults = Uint32List(10);
+
+  @JSExport('stage_markdown_cms_render')
+  void stageMarkdownCmsRender(
     JSUint8Array fixtureJs,
     JSUint32Array resultsJs,
     int fixtureLen,
   ) {
-    _fixture = fixtureJs.toDart;
-    final results = resultsJs.toDart;
+    final raw = fixtureJs.toDart;
+    final n = fixtureLen > 0 ? fixtureLen : 0;
+    if (_stagedFixture.length < n) {
+      _stagedFixture = Uint8List(n);
+    }
+    for (var i = 0; i < n; i++) {
+      _stagedFixture[i] = raw[i];
+    }
+    _fixture = _stagedFixture;
+    _stagedFixtureLen = fixtureLen;
+  }
 
+  @JSExport('markdown_cms_render_staged')
+  int markdownCmsRenderStaged() {
+    final fixtureLen = _stagedFixtureLen;
     _outAt = 0;
     if (fixtureLen < 8) return -1;
     if (_readU32Le(0) != _fixtureMagic) return -2;
@@ -464,17 +480,39 @@ class MarkdownCmsKernels {
       fnv = ((fnv ^ _out[i]) * 0x01000193) & _u32;
     }
 
-    results[0] = cDocs;
-    results[1] = cInputBytes;
-    results[2] = cTokens;
-    results[3] = cAstNodes;
-    results[4] = cTransforms;
-    results[5] = cSanitizer;
-    results[6] = _outAt;
-    results[7] = cRejected;
-    results[8] = fnv;
-    results[9] = 0;
+    _stagedResults[0] = cDocs;
+    _stagedResults[1] = cInputBytes;
+    _stagedResults[2] = cTokens;
+    _stagedResults[3] = cAstNodes;
+    _stagedResults[4] = cTransforms;
+    _stagedResults[5] = cSanitizer;
+    _stagedResults[6] = _outAt;
+    _stagedResults[7] = cRejected;
+    _stagedResults[8] = fnv;
+    _stagedResults[9] = 0;
     return 0;
+  }
+
+  @JSExport('read_markdown_cms_render_out')
+  void readMarkdownCmsRenderOut(JSUint32Array resultsJs) {
+    final results = resultsJs.toDart;
+    for (var i = 0; i < 10; i++) {
+      results[i] = _stagedResults[i];
+    }
+  }
+
+  @JSExport('markdown_cms_render')
+  int markdownCmsRender(
+    JSUint8Array fixtureJs,
+    JSUint32Array resultsJs,
+    int fixtureLen,
+  ) {
+    stageMarkdownCmsRender(fixtureJs, resultsJs, fixtureLen);
+    final ret = markdownCmsRenderStaged();
+    if (ret == 0) {
+      readMarkdownCmsRenderOut(resultsJs);
+    }
+    return ret;
   }
 }
 

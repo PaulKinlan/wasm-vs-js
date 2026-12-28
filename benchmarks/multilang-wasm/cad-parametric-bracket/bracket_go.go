@@ -2,7 +2,11 @@
 
 // cad-parametric-bracket Go (GOOS=js GOARCH=wasm) Track A kernel — exact
 // mirror of bracket_c.c / bracket.dart.
-// ABI: bracket(inputBytes: Uint8Array, outputBytes: Uint8Array) -> outputBytes.
+// ABI: stage_bracket(inputBytes: Uint8Array, outputBytes: Uint8Array) copies
+// the input into Go memory and allocates the output buffer, before timing;
+// bracket_staged() -> outputBytes is the timed Wasm export;
+// read_bracket_out(outputBytes: Uint8Array) copies the last output out.
+// bracket(inputBytes, outputBytes) -> outputBytes is the three in sequence.
 package main
 
 import (
@@ -59,6 +63,13 @@ var (
 
 	uint8ArrayCtor js.Value
 	ws             bracketWorkspace
+
+	// The staged input, and the buffer the kernel writes its output to.
+	bracketIn  []byte
+	bracketOut []byte
+
+	// What the last run returned.
+	bracketCount int
 )
 
 type p2 struct {
@@ -153,8 +164,6 @@ type bracketWorkspace struct {
 	hits         [maxSegments]hit
 	brep         brepSolid
 	cylinderTool brepSolid
-	inBuf        [inputBytes]byte
-	outBuf       []byte
 }
 
 func asUint8Array(ta js.Value) js.Value {
@@ -828,12 +837,42 @@ func (w *bracketWorkspace) tessellateFaces(loopCount int, depth float64, bands, 
 	return triCount
 }
 
-func (w *bracketWorkspace) run(inputJs, outputJs js.Value) int {
-	if inputJs.Length() < inputBytes {
+// stageBracket copies the input into Go memory and allocates the output
+// buffer. The harness calls it once, before timing, the way it writes the
+// input into a linear-memory module, whose output region is part of its
+// memory. Of the output argument only the length is used.
+func stageBracket(inputJs, outputJs js.Value) {
+	bracketIn = make([]byte, inputJs.Length())
+	js.CopyBytesToGo(bracketIn, asUint8Array(inputJs))
+	bracketOut = make([]byte, outputJs.Length())
+	bracketCount = 0
+}
+
+// bracketStaged is the timed entry point: the kernel on the staged data. It
+// is a Wasm export, which the page calls directly, like a C export. A
+// function published through js.FuncOf is dispatched through wasm_exec.js and
+// the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel does not modify its input, so nothing is restored.
+//
+//go:wasmexport bracket_staged
+func bracketStaged() uint32 {
+	bracketCount = ws.run(bracketIn, bracketOut)
+	return uint32(bracketCount)
+}
+
+// readBracketOut copies the output bytes of the last run to the caller, for
+// the output check.
+func readBracketOut(outputJs js.Value) {
+	js.CopyBytesToJS(asUint8Array(outputJs), bracketOut[:bracketCount])
+}
+
+// run is the kernel, a mirror of run() in bracket_c.c. It reads the input
+// bytes from in, writes the output bytes to out and returns their count.
+func (w *bracketWorkspace) run(in, out []byte) int {
+	if len(in) < inputBytes {
 		return 0
 	}
-	js.CopyBytesToGo(w.inBuf[:], asUint8Array(inputJs))
-	in := w.inBuf[:]
+	in = in[:inputBytes]
 
 	if readU32LE(in, 0) != inputMagic || readU32LE(in, 4) != 1 || readU32LE(in, 8) > 2 ||
 		readU32LE(in, 12) != 8 || readU32LE(in, 16) != 32 {
@@ -902,14 +941,11 @@ func (w *bracketWorkspace) run(inputJs, outputJs js.Value) int {
 		loopValues += w.loopLengths[l] * 2
 	}
 	outputBytes := headerBytes + loopValues*8 + triangleCount*72
-	if outputBytes > outputCapacity || outputBytes > outputJs.Length() {
+	if outputBytes > outputCapacity || outputBytes > len(out) {
 		return 0
 	}
 
-	if cap(w.outBuf) < outputBytes {
-		w.outBuf = make([]byte, outputBytes)
-	}
-	out := w.outBuf[:outputBytes]
+	out = out[:outputBytes]
 	clear(out[:headerBytes])
 
 	writeU32LE(out, 0, outputMagic)
@@ -962,7 +998,6 @@ func (w *bracketWorkspace) run(inputJs, outputJs js.Value) int {
 		off += 8
 	}
 
-	js.CopyBytesToJS(asUint8Array(outputJs), out)
 	return outputBytes
 }
 
@@ -971,8 +1006,21 @@ func main() {
 	done := make(chan struct{})
 	closed := false
 
+	// bracket stages, runs and reads back in one call, for callers that pass
+	// their arrays along. Nothing times it.
 	bracketFn := js.FuncOf(func(this js.Value, args []js.Value) any {
-		return ws.run(args[0], args[1])
+		stageBracket(args[0], args[1])
+		count := bracketStaged()
+		readBracketOut(args[1])
+		return count
+	})
+	stageBracketFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageBracket(args[0], args[1])
+		return nil
+	})
+	readBracketOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readBracketOut(args[0])
+		return nil
 	})
 	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !closed {
@@ -984,10 +1032,14 @@ func main() {
 
 	obj := js.Global().Get("Object").New()
 	obj.Set("bracket", bracketFn)
+	obj.Set("stage_bracket", stageBracketFn)
+	obj.Set("read_bracket_out", readBracketOutFn)
 	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done
 	bracketFn.Release()
+	stageBracketFn.Release()
+	readBracketOutFn.Release()
 	disposeFn.Release()
 }

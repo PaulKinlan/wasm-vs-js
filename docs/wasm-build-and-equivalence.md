@@ -11,14 +11,15 @@ export WASM_VS_JS_TOOL_PATH="/opt/homebrew/opt/llvm@22/bin:$HOME/.cargo/bin:$HOM
 deno run --allow-read --allow-run --allow-env scripts/toolchain-fingerprint.ts
 ```
 
-| Compiler / Assembler / Linker       | Target / Invocation                                                             | Pinned Distribution (`toolchain-pin.json` / `deno.lock`)                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `wabt` (npm package in `deno.lock`) | WebAssembly Text (`.wat`) → `.wasm`                                             | `1.0.37` (`npm:wabt@1.0.37`)                                                                                 |
-| `clang` / `clang++` + `wasm-ld`     | `--target=wasm32 -O3 -nostdlib -ffreestanding -ffp-contract=off -Wl,--no-entry` | LLVM `22.1.8` (`sha256:f260f4f7c0d4…` macOS ARM64 / `Homebrew clang version 22.1.8` + `Homebrew LLD 22.1.8`) |
-| `rustc`                             | `--target wasm32-unknown-unknown -O --crate-type cdylib`                        | `1.97.1 (8bab26f4f 2026-07-14)` (channel manifest `sha256:03569b1886ce…`, LLVM `22.1.6`)                     |
-| `asc` (AssemblyScript)              | `npx --yes -p assemblyscript asc -O3 --runtime stub`                            | `0.28.20` (`sha512-5PM7GZpvcLyp…`)                                                                           |
-| `dart compile wasm`                 | `dart compile wasm --no-source-maps` (Track B also tests `-O2`, `-O3`, `-O4`)   | Dart SDK `3.12.2` (`sha256:cd8753928e77…` macOS ARM64)                                                       |
-| Kotlin/Wasm (`wasmJs`)              | Gradle `wasmJsBrowserDistribution` (`text.gc-document-edit.v1`)                 | Gradle `9.6.1` + OpenJDK `26.0.1`                                                                            |
+| Compiler / Assembler / Linker       | Target / Invocation                                                             | Pinned Distribution (`toolchain-pin.json` / `deno.lock`)                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `wabt` (npm package in `deno.lock`) | WebAssembly Text (`.wat`) → `.wasm`                                             | `1.0.37` (`npm:wabt@1.0.37`)                                                                                            |
+| `clang` / `clang++` + `wasm-ld`     | `--target=wasm32 -O3 -nostdlib -ffreestanding -ffp-contract=off -Wl,--no-entry` | LLVM `22.1.8` (`sha256:f260f4f7c0d4…` macOS ARM64 / `Homebrew clang version 22.1.8` + `Homebrew LLD 22.1.8`)            |
+| `rustc`                             | `--target wasm32-unknown-unknown -O --crate-type cdylib`                        | `1.97.1 (8bab26f4f 2026-07-14)` (channel manifest `sha256:03569b1886ce…`, LLVM `22.1.6`)                                |
+| `asc` (AssemblyScript)              | `npx --yes -p assemblyscript asc -O3 --runtime stub`                            | `0.28.20` (`sha512-5PM7GZpvcLyp…`)                                                                                      |
+| `dart compile wasm`                 | `dart compile wasm -O2 --no-source-maps` (Track B also tests `-O3`, `-O4`)      | Dart SDK `3.15.0-253.0.dev` (`sha256:ca6110f729f4…` macOS ARM64; dev SDK for dart2wasm `-O2` typed-data / WasmGC fixes) |
+| `GOOS=js GOARCH=wasm go build`      | `go build -trimpath -ldflags="-s -w"`                                           | Go `1.27.4` (`sha256:7226736c2339…` linux-amd64)                                                                        |
+| Kotlin/Wasm (`wasmJs`)              | Gradle `wasmJsBrowserDistribution` (`text.gc-document-edit.v1`)                 | Gradle `9.6.1` + OpenJDK `26.0.1`                                                                                       |
 
 Exact build and host infrastructure is logged across four machine-readable ledgers:
 

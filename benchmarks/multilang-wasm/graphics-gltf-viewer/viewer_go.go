@@ -7,6 +7,11 @@
 // length/FNV-1a check), runs the 600-frame fixed-point animation, triangle
 // picking, and 96x96 software rasterization, and writes the 22,137,712-byte
 // controlled output block into an internal buffer exposed via `output_bytes()`.
+//
+// The JSON, the mesh, the texture and the animation table are copied into Go
+// memory before timing (stage_validate_gltf, stage_run), as the linear-memory
+// variants run on a copy in their memory; the harness then times the Wasm
+// exports validate_gltf_staged and run_staged, which take no arguments.
 
 package main
 
@@ -78,13 +83,6 @@ type viewerKernel struct {
 	jend    int
 	jdepth  int
 
-	pos     []int32
-	norm    []int32
-	uv      []int32
-	ind     []uint32
-	texture [64 * 64 * 4]byte
-	anim    [viewerFrames * 3]int32
-
 	sx          []int32
 	sy          []int32
 	sz          []int32
@@ -96,10 +94,34 @@ type viewerKernel struct {
 
 func newViewerKernel() *viewerKernel {
 	return &viewerKernel{
-		jsonBuf: make([]byte, 4096),
-		out:     make([]byte, viewerOutputBytes),
+		out: make([]byte, viewerOutputBytes),
 	}
 }
+
+var (
+	// What the entry points work on besides their inputs, as viewer.c has it
+	// at fixed places in its heap: the parser state, the scratch arrays and
+	// the output block.
+	viewer = newViewerKernel()
+
+	// The staged JSON and the length validate_gltf was given.
+	viewerGltf    = make([]byte, 4096)
+	viewerGltfLen int
+
+	// The staged mesh, texture and animation table, and the numbers run was
+	// given.
+	viewerPos                []int32
+	viewerNorm               []int32
+	viewerUv                 []int32
+	viewerInd                []uint32
+	viewerTexture            [64 * 64 * 4]byte
+	viewerAnim               [viewerFrames * 3]int32
+	viewerVertexCount        int
+	viewerIndexCount         int
+	viewerDecoderAllocations uint32
+	viewerDecoderApiCalls    uint32
+	viewerDecoderBoundaries  uint32
+)
 
 // --- RFC 8259 JSON validator (mirrors viewer.dart / viewer.c) --------------
 
@@ -320,18 +342,42 @@ func (k *viewerKernel) jsonValue() bool {
 	return k.jsonNumber()
 }
 
-func (k *viewerKernel) validateGltf(this js.Value, args []js.Value) any {
-	gltfJs := args[0]
-	length := args[1].Int()
+// stageValidateGltf copies the JSON into Go memory and remembers its length.
+// The harness calls it once, before timing, the way it writes the JSON into a
+// linear-memory module.
+func stageValidateGltf(gltfJs js.Value, length int) {
+	viewerGltfLen = length
+	if length < 0 {
+		return
+	}
+	if len(viewerGltf) < length {
+		viewerGltf = make([]byte, length)
+	}
+	if length > 0 {
+		js.CopyBytesToGo(viewerGltf[:length], gltfJs)
+	}
+}
+
+// validateGltfStaged and runStaged are the timed entry points: the kernel on
+// the staged data. They are Wasm exports, which the page calls directly and
+// in the same sequence as the exports of a linear-memory module: validate,
+// then run. A function published through js.FuncOf is dispatched through
+// wasm_exec.js and the Go scheduler on every call; only the entry points that
+// run once go that way. The kernel does not modify its inputs, so nothing is
+// restored.
+//
+//go:wasmexport validate_gltf_staged
+func validateGltfStaged() int32 {
+	return viewer.validateGltf(viewerGltf, viewerGltfLen)
+}
+
+// validateGltf is the kernel's validate_gltf, a mirror of viewer.c: the slice
+// and the length are the JSON pointer and its length.
+func (k *viewerKernel) validateGltf(json []byte, length int) int32 {
 	if length < 0 {
 		return -1
 	}
-	if len(k.jsonBuf) < length {
-		k.jsonBuf = make([]byte, length)
-	}
-	if length > 0 {
-		js.CopyBytesToGo(k.jsonBuf[:length], gltfJs)
-	}
+	k.jsonBuf = json
 	k.jp = 0
 	k.jend = length
 	k.jdepth = 0
@@ -358,7 +404,11 @@ func (k *viewerKernel) outputBytes(this js.Value, args []js.Value) any {
 	return outJs
 }
 
-func (k *viewerKernel) run(this js.Value, args []js.Value) any {
+// stageRun copies the mesh, the texture and the animation table into Go
+// memory, remembers the numbers and allocates the per-vertex scratch arrays.
+// The harness calls it once, before timing, the way it writes the inputs into
+// a linear-memory module. args is the argument list of run.
+func stageRun(args []js.Value) {
 	posJs := args[0]
 	normJs := args[1]
 	uvJs := args[2]
@@ -371,36 +421,71 @@ func (k *viewerKernel) run(this js.Value, args []js.Value) any {
 	decoderApiCalls := uint32(args[9].Int())
 	decoderBoundaries := uint32(args[10].Int())
 
-	if len(k.pos) < vertexCount*3 {
-		k.pos = make([]int32, vertexCount*3)
-		k.norm = make([]int32, vertexCount*3)
-		k.uv = make([]int32, vertexCount*2)
+	k := viewer
+	if len(viewerPos) < vertexCount*3 {
+		viewerPos = make([]int32, vertexCount*3)
+		viewerNorm = make([]int32, vertexCount*3)
+		viewerUv = make([]int32, vertexCount*2)
 		k.sx = make([]int32, vertexCount)
 		k.sy = make([]int32, vertexCount)
 		k.sz = make([]int32, vertexCount)
 		k.rny = make([]int32, vertexCount)
 	}
-	if len(k.ind) < indexCount {
-		k.ind = make([]uint32, indexCount)
+	if len(viewerInd) < indexCount {
+		viewerInd = make([]uint32, indexCount)
 	}
 
 	if vertexCount > 0 {
-		js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&k.pos[0])), vertexCount*3*4), asUint8Array(posJs))
-		js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&k.norm[0])), vertexCount*3*4), asUint8Array(normJs))
-		js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&k.uv[0])), vertexCount*2*4), asUint8Array(uvJs))
+		js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&viewerPos[0])), vertexCount*3*4), asUint8Array(posJs))
+		js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&viewerNorm[0])), vertexCount*3*4), asUint8Array(normJs))
+		js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&viewerUv[0])), vertexCount*2*4), asUint8Array(uvJs))
 	}
 	if indexCount > 0 {
-		js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&k.ind[0])), indexCount*4), asUint8Array(indJs))
+		js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&viewerInd[0])), indexCount*4), asUint8Array(indJs))
 	}
-	js.CopyBytesToGo(k.texture[:], textureJs)
-	js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&k.anim[0])), len(k.anim)*4), asUint8Array(animJs))
+	js.CopyBytesToGo(viewerTexture[:], textureJs)
+	js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&viewerAnim[0])), len(viewerAnim)*4), asUint8Array(animJs))
 
-	pos := k.pos
-	norm := k.norm
-	uv := k.uv
-	ind := k.ind
-	texture := &k.texture
-	anim := &k.anim
+	viewerVertexCount = vertexCount
+	viewerIndexCount = indexCount
+	viewerDecoderAllocations = decoderAllocations
+	viewerDecoderApiCalls = decoderApiCalls
+	viewerDecoderBoundaries = decoderBoundaries
+}
+
+//go:wasmexport run_staged
+func runStaged() int32 {
+	return viewer.run(
+		viewerPos,
+		viewerNorm,
+		viewerUv,
+		viewerInd,
+		&viewerTexture,
+		&viewerAnim,
+		viewerVertexCount,
+		viewerIndexCount,
+		viewerDecoderAllocations,
+		viewerDecoderApiCalls,
+		viewerDecoderBoundaries,
+	)
+}
+
+// run is the kernel's run, a mirror of viewer.c: the slices and the two array
+// pointers are the input pointers. The scratch arrays and the output block
+// are the kernel's own.
+func (k *viewerKernel) run(
+	pos []int32,
+	norm []int32,
+	uv []int32,
+	ind []uint32,
+	texture *[64 * 64 * 4]byte,
+	anim *[viewerFrames * 3]int32,
+	vertexCount int,
+	indexCount int,
+	decoderAllocations uint32,
+	decoderApiCalls uint32,
+	decoderBoundaries uint32,
+) int32 {
 	sx := k.sx
 	sy := k.sy
 	sz := k.sz
@@ -638,18 +723,46 @@ func main() {
 	done := make(chan struct{})
 	disposed := false
 
-	kernel := newViewerKernel()
-	obj := js.Global().Get("Object").New()
-	obj.Set("validate_gltf", js.FuncOf(kernel.validateGltf))
-	obj.Set("output_bytes", js.FuncOf(kernel.outputBytes))
-	obj.Set("run", js.FuncOf(kernel.run))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	// validate_gltf and run stage and run in one call, for callers that pass
+	// their arrays along. Nothing times them.
+	validateFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageValidateGltf(args[0], args[1].Int())
+		return validateGltfStaged()
+	})
+	stageValidateFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageValidateGltf(args[0], args[1].Int())
+		return nil
+	})
+	outputBytesFn := js.FuncOf(viewer.outputBytes)
+	runFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageRun(args)
+		return runStaged()
+	})
+	stageRunFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageRun(args)
+		return nil
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("validate_gltf", validateFn)
+	obj.Set("stage_validate_gltf", stageValidateFn)
+	obj.Set("output_bytes", outputBytesFn)
+	obj.Set("run", runFn)
+	obj.Set("stage_run", stageRunFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
+	validateFn.Release()
+	stageValidateFn.Release()
+	outputBytesFn.Release()
+	runFn.Release()
+	stageRunFn.Release()
+	disposeFn.Release()
 }

@@ -26,12 +26,8 @@ const int _kStateValues = _kBodies * 6;
 const double _kPI = 3.1415927410125732;
 const double _kTAU = 6.2831854820251465;
 
-final Float32List _f32Buf = Float32List(1);
-
-double _f32(double v) {
-  _f32Buf[0] = v;
-  return _f32Buf[0];
-}
+@pragma('wasm:prefer-inline')
+double _f32(double v) => Float32x4.splat(v).x;
 
 final double _cSin1 = _f32(-1.0 / 6.0);
 final double _cSin2 = _f32(1.0 / 120.0);
@@ -81,20 +77,20 @@ int _jA = 0, _jB = 0;
 double _jRax = 0.0, _jRay = 0.0, _jRbx = 0.0, _jRby = 0.0, _jLen = 0.0, _jNx = 0.0, _jNy = 0.0;
 
 double _wrap(double a) {
-  final f = _f32Buf;
+  double f0 = 0.0;
   while (a > _kPI) {
-    f[0] = a - _kTAU;
-    a = f[0];
+    f0 = _f32(a - _kTAU);
+    a = f0;
   }
   while (a < -_kPI) {
-    f[0] = a + _kTAU;
-    a = f[0];
+    f0 = _f32(a + _kTAU);
+    a = f0;
   }
   return a;
 }
 
 void _updateBasis() {
-  final f = _f32Buf;
+  double f0 = 0.0;
   final angle = _angle;
   final cosine = _cosine;
   final sine = _sine;
@@ -110,30 +106,30 @@ void _updateBasis() {
 
   for (int i = 0; i < _kBodies; i++) {
     double a = angle[i];
-    while (a > _kPI) { f[0] = a - _kTAU; a = f[0]; }
-    while (a < -_kPI) { f[0] = a + _kTAU; a = f[0]; }
+    while (a > _kPI) { f0 = _f32(a - _kTAU); a = f0; }
+    while (a < -_kPI) { f0 = _f32(a + _kTAU); a = f0; }
 
-    f[0] = a * a;
-    final x2 = f[0];
+    f0 = _f32(a * a);
+    final x2 = f0;
 
     // cosApprox: 1.0 + x2 * (cCos1 + x2 * (cCos2 + x2 * cCos3))
-    f[0] = x2 * cCos3;
-    f[0] = cCos2 + f[0];
-    f[0] = x2 * f[0];
-    f[0] = cCos1 + f[0];
-    f[0] = x2 * f[0];
-    cosine[i] = 1.0 + f[0];
+    f0 = _f32(x2 * cCos3);
+    f0 = _f32(cCos2 + f0);
+    f0 = _f32(x2 * f0);
+    f0 = _f32(cCos1 + f0);
+    f0 = _f32(x2 * f0);
+    cosine[i] = 1.0 + f0;
     final c = cosine[i];
 
     // sinApprox: a + (a * x2) * (cSin1 + x2 * (cSin2 + x2 * cSin3))
-    f[0] = a * x2;
-    final ax2 = f[0];
-    f[0] = x2 * cSin3;
-    f[0] = cSin2 + f[0];
-    f[0] = x2 * f[0];
-    f[0] = cSin1 + f[0];
-    f[0] = ax2 * f[0];
-    sine[i] = a + f[0];
+    f0 = _f32(a * x2);
+    final ax2 = f0;
+    f0 = _f32(x2 * cSin3);
+    f0 = _f32(cSin2 + f0);
+    f0 = _f32(x2 * f0);
+    f0 = _f32(cSin1 + f0);
+    f0 = _f32(ax2 * f0);
+    sine[i] = a + f0;
     final s = sine[i];
 
     final ac = c < 0.0 ? -c : c;
@@ -141,13 +137,13 @@ void _updateBasis() {
     final hx = halfX[i];
     final hy = halfY[i];
 
-    f[0] = ac * hx; final t0 = f[0];
-    f[0] = as_ * hy; final t1 = f[0];
+    f0 = _f32(ac * hx); final t0 = f0;
+    f0 = _f32(as_ * hy); final t1 = f0;
     extentX[i] = t0 + t1;
     final ex = extentX[i];
 
-    f[0] = as_ * hx; final t2 = f[0];
-    f[0] = ac * hy; final t3 = f[0];
+    f0 = _f32(as_ * hx); final t2 = f0;
+    f0 = _f32(ac * hy); final t3 = f0;
     extentY[i] = t2 + t3;
 
     final xi = xArr[i];
@@ -157,11 +153,11 @@ void _updateBasis() {
 }
 
 bool _sat(int a, int b) {
-  final f = _f32Buf;
+  double f0 = 0.0;
   final xa = _x[a], ya = _y[a];
   final xb = _x[b], yb = _y[b];
-  f[0] = xb - xa; final dx = f[0];
-  f[0] = yb - ya; final dy = f[0];
+  f0 = _f32(xb - xa); final dx = f0;
+  f0 = _f32(yb - ya); final dy = f0;
 
   final ca = _cosine[a], sa = _sine[a], nsa = -sa;
   final cb = _cosine[b], sb = _sine[b], nsb = -sb;
@@ -185,103 +181,103 @@ bool _sat(int a, int b) {
       ax = nsb; ay = cb;
     }
 
-    f[0] = dx * ax; final d0 = f[0];
-    f[0] = dy * ay; final d1 = f[0];
-    f[0] = d0 + d1; final d = f[0];
+    f0 = _f32(dx * ax); final d0 = f0;
+    f0 = _f32(dy * ay); final d1 = f0;
+    f0 = _f32(d0 + d1); final d = f0;
 
-    f[0] = ax * ca; final au0 = f[0];
-    f[0] = ay * sa; final au1 = f[0];
-    f[0] = au0 + au1; final auRaw = f[0];
+    f0 = _f32(ax * ca); final au0 = f0;
+    f0 = _f32(ay * sa); final au1 = f0;
+    f0 = _f32(au0 + au1); final auRaw = f0;
     final au = auRaw < 0.0 ? -auRaw : auRaw;
 
-    f[0] = ax * nsa; final av0 = f[0];
-    f[0] = ay * ca; final av1 = f[0];
-    f[0] = av0 + av1; final avRaw = f[0];
+    f0 = _f32(ax * nsa); final av0 = f0;
+    f0 = _f32(ay * ca); final av1 = f0;
+    f0 = _f32(av0 + av1); final avRaw = f0;
     final av = avRaw < 0.0 ? -avRaw : avRaw;
 
-    f[0] = ax * cb; final bu0 = f[0];
-    f[0] = ay * sb; final bu1 = f[0];
-    f[0] = bu0 + bu1; final buRaw = f[0];
+    f0 = _f32(ax * cb); final bu0 = f0;
+    f0 = _f32(ay * sb); final bu1 = f0;
+    f0 = _f32(bu0 + bu1); final buRaw = f0;
     final bu = buRaw < 0.0 ? -buRaw : buRaw;
 
-    f[0] = ax * nsb; final bv0 = f[0];
-    f[0] = ay * cb; final bv1 = f[0];
-    f[0] = bv0 + bv1; final bvRaw = f[0];
+    f0 = _f32(ax * nsb); final bv0 = f0;
+    f0 = _f32(ay * cb); final bv1 = f0;
+    f0 = _f32(bv0 + bv1); final bvRaw = f0;
     final bv = bvRaw < 0.0 ? -bvRaw : bvRaw;
 
-    f[0] = hxa * au; final r0 = f[0];
-    f[0] = hya * av; final r1 = f[0];
-    f[0] = r0 + r1; final r01 = f[0];
-    f[0] = hxb * bu; final r2 = f[0];
-    f[0] = r01 + r2; final r012 = f[0];
-    f[0] = hyb * bv; final r3 = f[0];
-    f[0] = r012 + r3; final radius = f[0];
+    f0 = _f32(hxa * au); final r0 = f0;
+    f0 = _f32(hya * av); final r1 = f0;
+    f0 = _f32(r0 + r1); final r01 = f0;
+    f0 = _f32(hxb * bu); final r2 = f0;
+    f0 = _f32(r01 + r2); final r012 = f0;
+    f0 = _f32(hyb * bv); final r3 = f0;
+    f0 = _f32(r012 + r3); final radius = f0;
 
     final ad = d < 0.0 ? -d : d;
-    f[0] = radius - ad;
-    final overlap = f[0];
+    f0 = _f32(radius - ad);
+    final overlap = f0;
     if (overlap <= 0.0) {
       return false;
     }
     if (overlap < minimum) {
       minimum = overlap;
       final sign = d < 0.0 ? -1.0 : 1.0;
-      f[0] = ax * sign; nx = f[0];
-      f[0] = ay * sign; ny = f[0];
+      f0 = _f32(ax * sign); nx = f0;
+      f0 = _f32(ay * sign); ny = f0;
     }
   }
 
-  f[0] = nx * ca; final p0 = f[0];
-  f[0] = ny * sa; final p1 = f[0];
-  f[0] = p0 + p1; final sau = f[0] < 0.0 ? -1.0 : 1.0;
+  f0 = _f32(nx * ca); final p0 = f0;
+  f0 = _f32(ny * sa); final p1 = f0;
+  f0 = _f32(p0 + p1); final sau = f0 < 0.0 ? -1.0 : 1.0;
 
-  f[0] = nx * nsa; final p2 = f[0];
-  f[0] = ny * ca; final p3 = f[0];
-  f[0] = p2 + p3; final sav = f[0] < 0.0 ? -1.0 : 1.0;
+  f0 = _f32(nx * nsa); final p2 = f0;
+  f0 = _f32(ny * ca); final p3 = f0;
+  f0 = _f32(p2 + p3); final sav = f0 < 0.0 ? -1.0 : 1.0;
 
   final nnx = -nx, nny = -ny;
-  f[0] = nnx * cb; final p4 = f[0];
-  f[0] = nny * sb; final p5 = f[0];
-  f[0] = p4 + p5; final sbu = f[0] < 0.0 ? -1.0 : 1.0;
+  f0 = _f32(nnx * cb); final p4 = f0;
+  f0 = _f32(nny * sb); final p5 = f0;
+  f0 = _f32(p4 + p5); final sbu = f0 < 0.0 ? -1.0 : 1.0;
 
-  f[0] = nnx * nsb; final p6 = f[0];
-  f[0] = nny * cb; final p7 = f[0];
-  f[0] = p6 + p7; final sbv = f[0] < 0.0 ? -1.0 : 1.0;
+  f0 = _f32(nnx * nsb); final p6 = f0;
+  f0 = _f32(nny * cb); final p7 = f0;
+  f0 = _f32(p6 + p7); final sbv = f0 < 0.0 ? -1.0 : 1.0;
 
-  f[0] = sau * hxa; final saU = f[0];
-  f[0] = sav * hya; final saV = f[0];
-  f[0] = saU * ca; final sax0 = f[0];
-  f[0] = xa + sax0; final sax1 = f[0];
-  f[0] = saV * nsa; final sax2 = f[0];
-  f[0] = sax1 + sax2; final sax = f[0];
+  f0 = _f32(sau * hxa); final saU = f0;
+  f0 = _f32(sav * hya); final saV = f0;
+  f0 = _f32(saU * ca); final sax0 = f0;
+  f0 = _f32(xa + sax0); final sax1 = f0;
+  f0 = _f32(saV * nsa); final sax2 = f0;
+  f0 = _f32(sax1 + sax2); final sax = f0;
 
-  f[0] = saU * sa; final say0 = f[0];
-  f[0] = ya + say0; final say1 = f[0];
-  f[0] = saV * ca; final say2 = f[0];
-  f[0] = say1 + say2; final say = f[0];
+  f0 = _f32(saU * sa); final say0 = f0;
+  f0 = _f32(ya + say0); final say1 = f0;
+  f0 = _f32(saV * ca); final say2 = f0;
+  f0 = _f32(say1 + say2); final say = f0;
 
-  f[0] = sbu * hxb; final sbU = f[0];
-  f[0] = sbv * hyb; final sbV = f[0];
-  f[0] = sbU * cb; final sbx0 = f[0];
-  f[0] = xb + sbx0; final sbx1 = f[0];
-  f[0] = sbV * nsb; final sbx2 = f[0];
-  f[0] = sbx1 + sbx2; final sbx = f[0];
+  f0 = _f32(sbu * hxb); final sbU = f0;
+  f0 = _f32(sbv * hyb); final sbV = f0;
+  f0 = _f32(sbU * cb); final sbx0 = f0;
+  f0 = _f32(xb + sbx0); final sbx1 = f0;
+  f0 = _f32(sbV * nsb); final sbx2 = f0;
+  f0 = _f32(sbx1 + sbx2); final sbx = f0;
 
-  f[0] = sbU * sb; final sby0 = f[0];
-  f[0] = yb + sby0; final sby1 = f[0];
-  f[0] = sbV * cb; final sby2 = f[0];
-  f[0] = sby1 + sby2; final sby = f[0];
+  f0 = _f32(sbU * sb); final sby0 = f0;
+  f0 = _f32(yb + sby0); final sby1 = f0;
+  f0 = _f32(sbV * cb); final sby2 = f0;
+  f0 = _f32(sby1 + sby2); final sby = f0;
 
   _mNx = nx;
   _mNy = ny;
   _mPenetration = minimum;
-  f[0] = sax + sbx; f[0] = f[0] * 0.5; _mCx = f[0];
-  f[0] = say + sby; f[0] = f[0] * 0.5; _mCy = f[0];
+  f0 = _f32(sax + sbx); f0 = _f32(f0 * 0.5); _mCx = f0;
+  f0 = _f32(say + sby); f0 = _f32(f0 * 0.5); _mCy = f0;
   return true;
 }
 
 bool _groundManifold(int i) {
-  final f = _f32Buf;
+  double f0 = 0.0;
   final s = _sine[i];
   final c = _cosine[i];
   final hx = _halfX[i];
@@ -289,22 +285,22 @@ bool _groundManifold(int i) {
   final su = s > 0.0 ? -1.0 : 1.0;
   final sv = c > 0.0 ? -1.0 : 1.0;
 
-  f[0] = su * hx; final shx = f[0];
-  f[0] = sv * hy; final shy = f[0];
-  f[0] = shx * s; final ry0 = f[0];
-  f[0] = shy * c; final ry1 = f[0];
-  f[0] = ry0 + ry1; final ry = f[0];
-  f[0] = _y[i] + ry; final lowest = f[0];
+  f0 = _f32(su * hx); final shx = f0;
+  f0 = _f32(sv * hy); final shy = f0;
+  f0 = _f32(shx * s); final ry0 = f0;
+  f0 = _f32(shy * c); final ry1 = f0;
+  f0 = _f32(ry0 + ry1); final ry = f0;
+  f0 = _f32(_y[i] + ry); final lowest = f0;
   if (lowest >= 0.0) {
     return false;
   }
-  f[0] = shx * c; final rx0 = f[0];
-  f[0] = shy * (-s); final rx1 = f[0];
-  f[0] = rx0 + rx1; final rx = f[0];
+  f0 = _f32(shx * c); final rx0 = f0;
+  f0 = _f32(shy * (-s)); final rx1 = f0;
+  f0 = _f32(rx0 + rx1); final rx = f0;
   _mNx = 0.0;
   _mNy = -1.0;
   _mPenetration = -lowest;
-  f[0] = _x[i] + rx; _mCx = f[0];
+  f0 = _f32(_x[i] + rx); _mCx = f0;
   _mCy = 0.0;
   return true;
 }
@@ -318,7 +314,7 @@ int _buildPairs() {
   final extY = _extentY;
   final pairA = _pairA;
   final pairB = _pairB;
-  final f = _f32Buf;
+  double f0 = 0.0;
 
   for (int k = 1; k < _kBodies; k++) {
     final id = order[k];
@@ -349,9 +345,9 @@ int _buildPairs() {
         break;
       }
       c1++;
-      f[0] = yArr[b] - ya; final dy = f[0];
+      f0 = _f32(yArr[b] - ya); final dy = f0;
       final ady = dy < 0.0 ? -dy : dy;
-      f[0] = eya + extY[b]; final sy = f[0];
+      f0 = _f32(eya + extY[b]); final sy = f0;
       if (ady <= sy) {
         if (count >= _kMaxPairs) {
           _counters[1] += c1;
@@ -368,15 +364,15 @@ int _buildPairs() {
 }
 
 void _contactVelocity(int a, int b, double restitution, double friction) {
-  final f = _f32Buf;
+  double f0 = 0.0;
   final mCx = _mCx, mCy = _mCy, mNx = _mNx, mNy = _mNy;
-  f[0] = mCx - _x[a]; final rax = f[0];
-  f[0] = mCy - _y[a]; final ray = f[0];
+  f0 = _f32(mCx - _x[a]); final rax = f0;
+  f0 = _f32(mCy - _y[a]); final ray = f0;
   final oa = _omega[a];
-  f[0] = oa * ray; final vax0 = f[0];
-  f[0] = _vx[a] - vax0; final vax = f[0];
-  f[0] = oa * rax; final vay0 = f[0];
-  f[0] = _vy[a] + vay0; final vay = f[0];
+  f0 = _f32(oa * ray); final vax0 = f0;
+  f0 = _f32(_vx[a] - vax0); final vax = f0;
+  f0 = _f32(oa * rax); final vay0 = f0;
+  f0 = _f32(_vy[a] + vay0); final vay = f0;
 
   final ima = _invMass[a];
   final iia = _invInertia[a];
@@ -386,52 +382,52 @@ void _contactVelocity(int a, int b, double restitution, double friction) {
   if (b >= 0) {
     imb = _invMass[b];
     iib = _invInertia[b];
-    f[0] = mCx - _x[b]; rbx = f[0];
-    f[0] = mCy - _y[b]; rby = f[0];
+    f0 = _f32(mCx - _x[b]); rbx = f0;
+    f0 = _f32(mCy - _y[b]); rby = f0;
     final ob = _omega[b];
-    f[0] = ob * rby; final t0 = f[0];
-    f[0] = _vx[b] - t0; vbx = f[0];
-    f[0] = ob * rbx; final t1 = f[0];
-    f[0] = _vy[b] + t1; vby = f[0];
-    f[0] = inverse + imb; inverse = f[0];
+    f0 = _f32(ob * rby); final t0 = f0;
+    f0 = _f32(_vx[b] - t0); vbx = f0;
+    f0 = _f32(ob * rbx); final t1 = f0;
+    f0 = _f32(_vy[b] + t1); vby = f0;
+    f0 = _f32(inverse + imb); inverse = f0;
   }
 
-  f[0] = rax * mNy; final cr0 = f[0];
-  f[0] = ray * mNx; final cr1 = f[0];
-  f[0] = cr0 - cr1; final rna = f[0];
+  f0 = _f32(rax * mNy); final cr0 = f0;
+  f0 = _f32(ray * mNx); final cr1 = f0;
+  f0 = _f32(cr0 - cr1); final rna = f0;
 
-  f[0] = rna * rna; f[0] = f[0] * iia; f[0] = inverse + f[0];
-  double denom = f[0];
+  f0 = _f32(rna * rna); f0 = _f32(f0 * iia); f0 = _f32(inverse + f0);
+  double denom = f0;
   double rnb = 0.0;
   if (b >= 0) {
-    f[0] = rbx * mNy; final c0 = f[0];
-    f[0] = rby * mNx; final c1 = f[0];
-    f[0] = c0 - c1; rnb = f[0];
-    f[0] = rnb * rnb; f[0] = f[0] * iib; f[0] = denom + f[0];
-    denom = f[0];
+    f0 = _f32(rbx * mNy); final c0 = f0;
+    f0 = _f32(rby * mNx); final c1 = f0;
+    f0 = _f32(c0 - c1); rnb = f0;
+    f0 = _f32(rnb * rnb); f0 = _f32(f0 * iib); f0 = _f32(denom + f0);
+    denom = f0;
   }
 
-  f[0] = vbx - vax; final relx = f[0];
-  f[0] = vby - vay; final rely = f[0];
-  f[0] = relx * mNx; final nv0 = f[0];
-  f[0] = rely * mNy; final nv1 = f[0];
-  f[0] = nv0 + nv1; final nv = f[0];
+  f0 = _f32(vbx - vax); final relx = f0;
+  f0 = _f32(vby - vay); final rely = f0;
+  f0 = _f32(relx * mNx); final nv0 = f0;
+  f0 = _f32(rely * mNy); final nv1 = f0;
+  f0 = _f32(nv0 + nv1); final nv = f0;
   if (nv >= 0.0 || denom <= 0.0) {
     return;
   }
 
-  f[0] = 1.0 + restitution; f[0] = (-f[0]) * nv; f[0] = f[0] / denom;
-  final impulse = f[0];
-  f[0] = impulse * mNx; final ix = f[0];
-  f[0] = impulse * mNy; final iy = f[0];
+  f0 = _f32(1.0 + restitution); f0 = _f32((-f0) * nv); f0 = _f32(f0 / denom);
+  final impulse = f0;
+  f0 = _f32(impulse * mNx); final ix = f0;
+  f0 = _f32(impulse * mNy); final iy = f0;
 
-  f[0] = ix * ima; _vx[a] = _vx[a] - f[0];
-  f[0] = iy * ima; _vy[a] = _vy[a] - f[0];
-  f[0] = rna * impulse; f[0] = f[0] * iia; _omega[a] = _omega[a] - f[0];
+  f0 = _f32(ix * ima); _vx[a] = _vx[a] - f0;
+  f0 = _f32(iy * ima); _vy[a] = _vy[a] - f0;
+  f0 = _f32(rna * impulse); f0 = _f32(f0 * iia); _omega[a] = _omega[a] - f0;
   if (b >= 0) {
-    f[0] = ix * imb; _vx[b] = _vx[b] + f[0];
-    f[0] = iy * imb; _vy[b] = _vy[b] + f[0];
-    f[0] = rnb * impulse; f[0] = f[0] * iib; _omega[b] = _omega[b] + f[0];
+    f0 = _f32(ix * imb); _vx[b] = _vx[b] + f0;
+    f0 = _f32(iy * imb); _vy[b] = _vy[b] + f0;
+    f0 = _f32(rnb * impulse); f0 = _f32(f0 * iib); _omega[b] = _omega[b] + f0;
   }
   _counters[5]++;
   if (rna != 0.0) _counters[7]++;
@@ -439,48 +435,48 @@ void _contactVelocity(int a, int b, double restitution, double friction) {
 
   final tx = -mNy;
   final ty = mNx;
-  f[0] = rax * ty; final rt0 = f[0];
-  f[0] = ray * tx; final rt1 = f[0];
-  f[0] = rt0 - rt1; final rta = f[0];
+  f0 = _f32(rax * ty); final rt0 = f0;
+  f0 = _f32(ray * tx); final rt1 = f0;
+  f0 = _f32(rt0 - rt1); final rta = f0;
 
-  f[0] = rta * rta; f[0] = f[0] * iia; f[0] = inverse + f[0];
-  double tden = f[0];
+  f0 = _f32(rta * rta); f0 = _f32(f0 * iia); f0 = _f32(inverse + f0);
+  double tden = f0;
   double rtb = 0.0;
   if (b >= 0) {
-    f[0] = rbx * ty; final t0 = f[0];
-    f[0] = rby * tx; final t1 = f[0];
-    f[0] = t0 - t1; rtb = f[0];
-    f[0] = rtb * rtb; f[0] = f[0] * iib; f[0] = tden + f[0];
-    tden = f[0];
+    f0 = _f32(rbx * ty); final t0 = f0;
+    f0 = _f32(rby * tx); final t1 = f0;
+    f0 = _f32(t0 - t1); rtb = f0;
+    f0 = _f32(rtb * rtb); f0 = _f32(f0 * iib); f0 = _f32(tden + f0);
+    tden = f0;
   }
 
-  f[0] = relx * tx; final tv0 = f[0];
-  f[0] = rely * ty; final tv1 = f[0];
-  f[0] = tv0 + tv1;
-  f[0] = (-f[0]) / tden;
-  double ti = f[0];
-  f[0] = (-friction) * impulse; final lo = f[0];
-  f[0] = friction * impulse; final hi = f[0];
+  f0 = _f32(relx * tx); final tv0 = f0;
+  f0 = _f32(rely * ty); final tv1 = f0;
+  f0 = _f32(tv0 + tv1);
+  f0 = _f32((-f0) / tden);
+  double ti = f0;
+  f0 = _f32((-friction) * impulse); final lo = f0;
+  f0 = _f32(friction * impulse); final hi = f0;
   if (ti < lo) ti = lo;
   else if (ti > hi) ti = hi;
 
-  f[0] = ti * tx; final fx = f[0];
-  f[0] = ti * ty; final fy = f[0];
-  f[0] = fx * ima; _vx[a] = _vx[a] - f[0];
-  f[0] = fy * ima; _vy[a] = _vy[a] - f[0];
-  f[0] = rta * ti; f[0] = f[0] * iia; _omega[a] = _omega[a] - f[0];
+  f0 = _f32(ti * tx); final fx = f0;
+  f0 = _f32(ti * ty); final fy = f0;
+  f0 = _f32(fx * ima); _vx[a] = _vx[a] - f0;
+  f0 = _f32(fy * ima); _vy[a] = _vy[a] - f0;
+  f0 = _f32(rta * ti); f0 = _f32(f0 * iia); _omega[a] = _omega[a] - f0;
   if (b >= 0) {
-    f[0] = fx * imb; _vx[b] = _vx[b] + f[0];
-    f[0] = fy * imb; _vy[b] = _vy[b] + f[0];
-    f[0] = rtb * ti; f[0] = f[0] * iib; _omega[b] = _omega[b] + f[0];
+    f0 = _f32(fx * imb); _vx[b] = _vx[b] + f0;
+    f0 = _f32(fy * imb); _vy[b] = _vy[b] + f0;
+    f0 = _f32(rtb * ti); f0 = _f32(f0 * iib); _omega[b] = _omega[b] + f0;
   }
   _counters[6]++;
 }
 
 void _contactPosition(int a, int b) {
-  final f = _f32Buf;
-  f[0] = _mPenetration - 0.001;
-  final depth = f[0];
+  double f0 = 0.0;
+  f0 = _f32(_mPenetration - 0.001);
+  final depth = f0;
   if (depth <= 0.0) return;
 
   final ima = _invMass[a];
@@ -488,60 +484,60 @@ void _contactPosition(int a, int b) {
   double imb = 0.0;
   if (b >= 0) {
     imb = _invMass[b];
-    f[0] = den + imb;
-    den = f[0];
+    f0 = _f32(den + imb);
+    den = f0;
   }
   if (den <= 0.0) return;
 
   final num = b < 0 ? depth : (depth < 0.05 ? depth : 0.05);
-  f[0] = num / den; final imp = f[0];
-  f[0] = imp * _mNx; final ix = f[0];
-  f[0] = imp * _mNy; final iy = f[0];
-  f[0] = ix * ima; _x[a] = _x[a] - f[0];
-  f[0] = iy * ima; _y[a] = _y[a] - f[0];
+  f0 = _f32(num / den); final imp = f0;
+  f0 = _f32(imp * _mNx); final ix = f0;
+  f0 = _f32(imp * _mNy); final iy = f0;
+  f0 = _f32(ix * ima); _x[a] = _x[a] - f0;
+  f0 = _f32(iy * ima); _y[a] = _y[a] - f0;
   if (b >= 0) {
-    f[0] = ix * imb; _x[b] = _x[b] + f[0];
-    f[0] = iy * imb; _y[b] = _y[b] + f[0];
+    f0 = _f32(ix * imb); _x[b] = _x[b] + f0;
+    f0 = _f32(iy * imb); _y[b] = _y[b] + f0;
   }
 }
 
 void _jointGeometry(int j) {
-  final f = _f32Buf;
+  double f0 = 0.0;
   final a = _jointA[j], b = _jointB[j];
   final ca = _cosine[a], sa = _sine[a];
   final cb = _cosine[b], sb = _sine[b];
   final lax = _localAx[j], lay = _localAy[j];
   final lbx = _localBx[j], lby = _localBy[j];
 
-  f[0] = lax * ca; final t0 = f[0];
-  f[0] = lay * (-sa); final t1 = f[0];
-  f[0] = t0 + t1; final rax = f[0];
+  f0 = _f32(lax * ca); final t0 = f0;
+  f0 = _f32(lay * (-sa)); final t1 = f0;
+  f0 = _f32(t0 + t1); final rax = f0;
 
-  f[0] = lax * sa; final t2 = f[0];
-  f[0] = lay * ca; final t3 = f[0];
-  f[0] = t2 + t3; final ray = f[0];
+  f0 = _f32(lax * sa); final t2 = f0;
+  f0 = _f32(lay * ca); final t3 = f0;
+  f0 = _f32(t2 + t3); final ray = f0;
 
-  f[0] = lbx * cb; final t4 = f[0];
-  f[0] = lby * (-sb); final t5 = f[0];
-  f[0] = t4 + t5; final rbx = f[0];
+  f0 = _f32(lbx * cb); final t4 = f0;
+  f0 = _f32(lby * (-sb)); final t5 = f0;
+  f0 = _f32(t4 + t5); final rbx = f0;
 
-  f[0] = lbx * sb; final t6 = f[0];
-  f[0] = lby * cb; final t7 = f[0];
-  f[0] = t6 + t7; final rby = f[0];
+  f0 = _f32(lbx * sb); final t6 = f0;
+  f0 = _f32(lby * cb); final t7 = f0;
+  f0 = _f32(t6 + t7); final rby = f0;
 
-  f[0] = _x[b] + rbx; final pxb = f[0];
-  f[0] = _x[a] + rax; final pxa = f[0];
-  f[0] = pxb - pxa; final dx = f[0];
+  f0 = _f32(_x[b] + rbx); final pxb = f0;
+  f0 = _f32(_x[a] + rax); final pxa = f0;
+  f0 = _f32(pxb - pxa); final dx = f0;
 
-  f[0] = _y[b] + rby; final pyb = f[0];
-  f[0] = _y[a] + ray; final pya = f[0];
-  f[0] = pyb - pya; final dy = f[0];
+  f0 = _f32(_y[b] + rby); final pyb = f0;
+  f0 = _f32(_y[a] + ray); final pya = f0;
+  f0 = _f32(pyb - pya); final dy = f0;
 
-  f[0] = dx * dx; final dx2 = f[0];
-  f[0] = dy * dy; final dy2 = f[0];
-  f[0] = dx2 + dy2;
-  f[0] = math.sqrt(f[0]);
-  final len = f[0];
+  f0 = _f32(dx * dx); final dx2 = f0;
+  f0 = _f32(dy * dy); final dy2 = f0;
+  f0 = _f32(dx2 + dy2);
+  f0 = _f32(math.sqrt(f0));
+  final len = f0;
 
   _jA = a;
   _jB = b;
@@ -551,8 +547,8 @@ void _jointGeometry(int j) {
   _jRby = rby;
   _jLen = len;
   if (len > 0.000001) {
-    f[0] = dx / len; _jNx = f[0];
-    f[0] = dy / len; _jNy = f[0];
+    f0 = _f32(dx / len); _jNx = f0;
+    f0 = _f32(dy / len); _jNy = f0;
   } else {
     _jNx = 1.0;
     _jNy = 0.0;
@@ -561,101 +557,101 @@ void _jointGeometry(int j) {
 
 void _jointVelocity(int j) {
   _jointGeometry(j);
-  final f = _f32Buf;
+  double f0 = 0.0;
   final a = _jA, b = _jB;
   final jRax = _jRax, jRay = _jRay, jRbx = _jRbx, jRby = _jRby;
   final jNx = _jNx, jNy = _jNy;
   final oa = _omega[a], ob = _omega[b];
 
-  f[0] = oa * jRay; f[0] = _vx[a] - f[0]; final vax = f[0];
-  f[0] = oa * jRax; f[0] = _vy[a] + f[0]; final vay = f[0];
-  f[0] = ob * jRby; f[0] = _vx[b] - f[0]; final vbx = f[0];
-  f[0] = ob * jRbx; f[0] = _vy[b] + f[0]; final vby = f[0];
+  f0 = _f32(oa * jRay); f0 = _f32(_vx[a] - f0); final vax = f0;
+  f0 = _f32(oa * jRax); f0 = _f32(_vy[a] + f0); final vay = f0;
+  f0 = _f32(ob * jRby); f0 = _f32(_vx[b] - f0); final vbx = f0;
+  f0 = _f32(ob * jRbx); f0 = _f32(_vy[b] + f0); final vby = f0;
 
-  f[0] = jRax * jNy; final c0 = f[0];
-  f[0] = jRay * jNx; final c1 = f[0];
-  f[0] = c0 - c1; final rna = f[0];
+  f0 = _f32(jRax * jNy); final c0 = f0;
+  f0 = _f32(jRay * jNx); final c1 = f0;
+  f0 = _f32(c0 - c1); final rna = f0;
 
-  f[0] = jRbx * jNy; final c2 = f[0];
-  f[0] = jRby * jNx; final c3 = f[0];
-  f[0] = c2 - c3; final rnb = f[0];
+  f0 = _f32(jRbx * jNy); final c2 = f0;
+  f0 = _f32(jRby * jNx); final c3 = f0;
+  f0 = _f32(c2 - c3); final rnb = f0;
 
   final ima = _invMass[a], imb = _invMass[b];
   final iia = _invInertia[a], iib = _invInertia[b];
-  f[0] = ima + imb; final d0 = f[0];
-  f[0] = rna * rna; f[0] = f[0] * iia; f[0] = d0 + f[0]; final d1 = f[0];
-  f[0] = rnb * rnb; f[0] = f[0] * iib; f[0] = d1 + f[0]; final den = f[0];
+  f0 = _f32(ima + imb); final d0 = f0;
+  f0 = _f32(rna * rna); f0 = _f32(f0 * iia); f0 = _f32(d0 + f0); final d1 = f0;
+  f0 = _f32(rnb * rnb); f0 = _f32(f0 * iib); f0 = _f32(d1 + f0); final den = f0;
   if (den <= 0.0) return;
 
-  f[0] = vbx - vax; f[0] = f[0] * jNx; final n0 = f[0];
-  f[0] = vby - vay; f[0] = f[0] * jNy; final n1 = f[0];
-  f[0] = n0 + n1; f[0] = (-f[0]) / den; final imp = f[0];
-  f[0] = imp * jNx; final ix = f[0];
-  f[0] = imp * jNy; final iy = f[0];
+  f0 = _f32(vbx - vax); f0 = _f32(f0 * jNx); final n0 = f0;
+  f0 = _f32(vby - vay); f0 = _f32(f0 * jNy); final n1 = f0;
+  f0 = _f32(n0 + n1); f0 = _f32((-f0) / den); final imp = f0;
+  f0 = _f32(imp * jNx); final ix = f0;
+  f0 = _f32(imp * jNy); final iy = f0;
 
-  f[0] = ix * ima; _vx[a] = _vx[a] - f[0];
-  f[0] = iy * ima; _vy[a] = _vy[a] - f[0];
-  f[0] = rna * imp; f[0] = f[0] * iia; _omega[a] = _omega[a] - f[0];
-  f[0] = ix * imb; _vx[b] = _vx[b] + f[0];
-  f[0] = iy * imb; _vy[b] = _vy[b] + f[0];
-  f[0] = rnb * imp; f[0] = f[0] * iib; _omega[b] = _omega[b] + f[0];
+  f0 = _f32(ix * ima); _vx[a] = _vx[a] - f0;
+  f0 = _f32(iy * ima); _vy[a] = _vy[a] - f0;
+  f0 = _f32(rna * imp); f0 = _f32(f0 * iia); _omega[a] = _omega[a] - f0;
+  f0 = _f32(ix * imb); _vx[b] = _vx[b] + f0;
+  f0 = _f32(iy * imb); _vy[b] = _vy[b] + f0;
+  f0 = _f32(rnb * imp); f0 = _f32(f0 * iib); _omega[b] = _omega[b] + f0;
   _counters[8]++;
 }
 
 void _jointPosition(int j) {
   _jointGeometry(j);
-  final f = _f32Buf;
+  double f0 = 0.0;
   final a = _jA, b = _jB;
   final ima = _invMass[a], imb = _invMass[b];
-  f[0] = ima + imb; final den = f[0];
+  f0 = _f32(ima + imb); final den = f0;
   if (den <= 0.0) return;
 
-  f[0] = _jLen - _jointRest[j];
-  double cl = f[0];
+  f0 = _f32(_jLen - _jointRest[j]);
+  double cl = f0;
   if (cl < -0.05) cl = -0.05;
   else if (cl > 0.05) cl = 0.05;
-  f[0] = cl * _jointStiffness[j];
-  f[0] = f[0] / den;
-  final imp = f[0];
-  f[0] = imp * _jNx; final ix = f[0];
-  f[0] = imp * _jNy; final iy = f[0];
+  f0 = _f32(cl * _jointStiffness[j]);
+  f0 = _f32(f0 / den);
+  final imp = f0;
+  f0 = _f32(imp * _jNx); final ix = f0;
+  f0 = _f32(imp * _jNy); final iy = f0;
 
-  f[0] = ix * ima; _x[a] = _x[a] + f[0];
-  f[0] = iy * ima; _y[a] = _y[a] + f[0];
-  f[0] = ix * imb; _x[b] = _x[b] - f[0];
-  f[0] = iy * imb; _y[b] = _y[b] - f[0];
+  f0 = _f32(ix * ima); _x[a] = _x[a] + f0;
+  f0 = _f32(iy * ima); _y[a] = _y[a] + f0;
+  f0 = _f32(ix * imb); _x[b] = _x[b] - f0;
+  f0 = _f32(iy * imb); _y[b] = _y[b] - f0;
   _counters[8]++;
 }
 
 void _quantizeState() {
-  final f = _f32Buf;
+  double f0 = 0.0;
   final x = _x, y = _y, angle = _angle, vx = _vx, vy = _vy, omega = _omega;
   for (int i = 0; i < _kBodies; i++) {
-    f[0] = x[i] * 1000.0;
-    double s = f[0];
+    f0 = _f32(x[i] * 1000.0);
+    double s = f0;
     x[i] = (s < 0.0 ? (s - 0.5).truncateToDouble() : (s + 0.5).truncateToDouble()) / 1000.0;
 
-    f[0] = y[i] * 1000.0;
-    s = f[0];
+    f0 = _f32(y[i] * 1000.0);
+    s = f0;
     y[i] = (s < 0.0 ? (s - 0.5).truncateToDouble() : (s + 0.5).truncateToDouble()) / 1000.0;
 
     double a = angle[i];
-    while (a > _kPI) { f[0] = a - _kTAU; a = f[0]; }
-    while (a < -_kPI) { f[0] = a + _kTAU; a = f[0]; }
-    f[0] = a * 1000.0;
-    s = f[0];
+    while (a > _kPI) { f0 = _f32(a - _kTAU); a = f0; }
+    while (a < -_kPI) { f0 = _f32(a + _kTAU); a = f0; }
+    f0 = _f32(a * 1000.0);
+    s = f0;
     angle[i] = (s < 0.0 ? (s - 0.5).truncateToDouble() : (s + 0.5).truncateToDouble()) / 1000.0;
 
-    f[0] = vx[i] * 1000.0;
-    s = f[0];
+    f0 = _f32(vx[i] * 1000.0);
+    s = f0;
     vx[i] = (s < 0.0 ? (s - 0.5).truncateToDouble() : (s + 0.5).truncateToDouble()) / 1000.0;
 
-    f[0] = vy[i] * 1000.0;
-    s = f[0];
+    f0 = _f32(vy[i] * 1000.0);
+    s = f0;
     vy[i] = (s < 0.0 ? (s - 0.5).truncateToDouble() : (s + 0.5).truncateToDouble()) / 1000.0;
 
-    f[0] = omega[i] * 1000.0;
-    s = f[0];
+    f0 = _f32(omega[i] * 1000.0);
+    s = f0;
     omega[i] = (s < 0.0 ? (s - 0.5).truncateToDouble() : (s + 0.5).truncateToDouble()) / 1000.0;
   }
 }
@@ -674,8 +670,11 @@ void _snapshot(int cp) {
 
 @JSExport()
 class RigidEngine {
-  @JSExport('run')
-  int run(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
+  int _stagedSteps = 0;
+  int _stagedEvery = 0;
+
+  @JSExport('stage_run')
+  void stageRun(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
     final fixtureRaw = fixtureJs.toDart;
     final flen = fixtureRaw.length;
     if (_fixture.length < flen) {
@@ -685,6 +684,20 @@ class RigidEngine {
     for (int i = 0; i < flen; i++) {
       _fixture[i] = fixtureRaw[i];
     }
+    _stagedSteps = timesteps;
+    _stagedEvery = checkpointEvery;
+  }
+
+  @JSExport('run')
+  int run(JSUint8Array fixtureJs, int timesteps, int checkpointEvery) {
+    stageRun(fixtureJs, timesteps, checkpointEvery);
+    return runStaged();
+  }
+
+  @JSExport('run_staged')
+  int runStaged() {
+    final timesteps = _stagedSteps;
+    final checkpointEvery = _stagedEvery;
     final bd = _fixtureBd;
     int u32(int o) => bd.getUint32(o, Endian.little);
     double f32at(int o) => bd.getFloat32(o, Endian.little);
@@ -742,25 +755,25 @@ class RigidEngine {
       _jointStiffness[j] = f32at(o + 28);
     }
 
-    final f = _f32Buf;
+    double f0 = 0.0;
     int cp = 0;
     for (int step = 0; step < timesteps; step++) {
       final applyTorque = step < torqueSteps;
       for (int i = 0; i < _kBodies; i++) {
         _vy[i] = _vy[i] + gravDt;
         if (applyTorque && _torque[i] != 0.0) {
-          f[0] = _torque[i] * _invInertia[i];
-          f[0] = f[0] * dt;
-          _omega[i] = _omega[i] + f[0];
+          f0 = _f32(_torque[i] * _invInertia[i]);
+          f0 = _f32(f0 * dt);
+          _omega[i] = _omega[i] + f0;
           _counters[9]++;
         }
         _vx[i] = _vx[i] * linearDamping;
         _vy[i] = _vy[i] * linearDamping;
         _omega[i] = _omega[i] * angularDamping;
-        f[0] = _vx[i] * dt; _x[i] = _x[i] + f[0];
-        f[0] = _vy[i] * dt; _y[i] = _y[i] + f[0];
-        f[0] = _omega[i] * dt; f[0] = _angle[i] + f[0];
-        _angle[i] = _wrap(f[0]);
+        f0 = _f32(_vx[i] * dt); _x[i] = _x[i] + f0;
+        f0 = _f32(_vy[i] * dt); _y[i] = _y[i] + f0;
+        f0 = _f32(_omega[i] * dt); f0 = _f32(_angle[i] + f0);
+        _angle[i] = _wrap(f0);
       }
       _quantizeState();
       int pairs = _buildPairs();

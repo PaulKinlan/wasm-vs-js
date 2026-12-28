@@ -253,29 +253,103 @@ void _aeadTag(
   _store32(tag, 12, f3 & _m32);
 }
 
+class _CryptoSlot {
+  Uint8List key = Uint8List(32);
+  Uint8List nonce = Uint8List(12);
+  Uint8List aad = Uint8List(0);
+  int aadLen = 0;
+  Uint8List plain = Uint8List(0);
+  Uint8List ct = Uint8List(0);
+  Uint8List tag = Uint8List(16);
+  Uint8List out = Uint8List(0);
+  int len = 0;
+}
+
+const int _maxSlots = 8;
+const int _legacySlot = 7;
+
 @JSExport()
 class CryptoKernels {
-  @JSExport('seal')
-  int seal(
+  static final List<_CryptoSlot> _slots =
+      List<_CryptoSlot>.generate(_maxSlots, (_) => _CryptoSlot());
+
+  @JSExport('stage_seal')
+  void stageSeal(
+    int slot,
     JSUint8Array keyJs, JSUint8Array nonceJs, JSUint8Array aadJs, int aadLen,
     JSUint8Array plainJs, int len, JSUint8Array outJs, JSUint8Array tagJs,
   ) {
-    final key = keyJs.toDart;
-    final nonce = nonceJs.toDart;
-    final aad = aadJs.toDart;
-    final plain = plainJs.toDart;
-    final out = outJs.toDart;
-    final tag = tagJs.toDart;
+    final s = _slots[slot];
+    s.key = Uint8List(32)..setRange(0, 32, keyJs.toDart);
+    s.nonce = Uint8List(12)..setRange(0, 12, nonceJs.toDart);
+    s.aad = Uint8List(aadLen)..setRange(0, aadLen, aadJs.toDart);
+    s.aadLen = aadLen;
+    s.plain = Uint8List(len)..setRange(0, len, plainJs.toDart);
+    s.ct = Uint8List(len);
+    s.tag = Uint8List(16);
+    s.out = Uint8List(len);
+    s.len = len;
+  }
 
+  @JSExport('seal_staged')
+  int sealStaged(int slot) {
+    final s = _slots[slot];
+    final key = s.key;
+    final nonce = s.nonce;
     final k0 = _load32(key, 0), k1 = _load32(key, 4);
     final k2 = _load32(key, 8), k3 = _load32(key, 12);
     final k4 = _load32(key, 16), k5 = _load32(key, 20);
     final k6 = _load32(key, 24), k7 = _load32(key, 28);
     final n0 = _load32(nonce, 0), n1 = _load32(nonce, 4), n2 = _load32(nonce, 8);
+    _streamXor(k0, k1, k2, k3, k4, k5, k6, k7, n0, n1, n2, s.plain, s.len, s.ct);
+    _aeadTag(k0, k1, k2, k3, k4, k5, k6, k7, n0, n1, n2, s.aad, s.aadLen, s.ct, s.len, s.tag);
+    return s.len;
+  }
 
-    _streamXor(k0, k1, k2, k3, k4, k5, k6, k7, n0, n1, n2, plain, len, out);
-    _aeadTag(k0, k1, k2, k3, k4, k5, k6, k7, n0, n1, n2, aad, aadLen, out, len, tag);
-    return len;
+  @JSExport('open_staged')
+  int openStaged(int slot) {
+    final s = _slots[slot];
+    final key = s.key;
+    final nonce = s.nonce;
+    final k0 = _load32(key, 0), k1 = _load32(key, 4);
+    final k2 = _load32(key, 8), k3 = _load32(key, 12);
+    final k4 = _load32(key, 16), k5 = _load32(key, 20);
+    final k6 = _load32(key, 24), k7 = _load32(key, 28);
+    final n0 = _load32(nonce, 0), n1 = _load32(nonce, 4), n2 = _load32(nonce, 8);
+    final expected = _expectedTag;
+    _aeadTag(k0, k1, k2, k3, k4, k5, k6, k7, n0, n1, n2, s.aad, s.aadLen, s.ct, s.len, expected);
+    var diff = 0;
+    final tag = s.tag;
+    for (int i = 0; i < 16; i++) {
+      diff |= tag[i] ^ expected[i];
+    }
+    if (diff != 0) return -1;
+    _streamXor(k0, k1, k2, k3, k4, k5, k6, k7, n0, n1, n2, s.ct, s.len, s.out);
+    return s.len;
+  }
+
+  @JSExport('read_seal_out')
+  void readSealOut(int slot, JSUint8Array outJs, JSUint8Array tagJs) {
+    final s = _slots[slot];
+    if (s.len > 0) outJs.toDart.setRange(0, s.len, s.ct);
+    tagJs.toDart.setRange(0, 16, s.tag);
+  }
+
+  @JSExport('read_open_out')
+  void readOpenOut(int slot, JSUint8Array outJs) {
+    final s = _slots[slot];
+    if (s.len > 0) outJs.toDart.setRange(0, s.len, s.out);
+  }
+
+  @JSExport('seal')
+  int seal(
+    JSUint8Array keyJs, JSUint8Array nonceJs, JSUint8Array aadJs, int aadLen,
+    JSUint8Array plainJs, int len, JSUint8Array outJs, JSUint8Array tagJs,
+  ) {
+    stageSeal(_legacySlot, keyJs, nonceJs, aadJs, aadLen, plainJs, len, outJs, tagJs);
+    final ret = sealStaged(_legacySlot);
+    readSealOut(_legacySlot, outJs, tagJs);
+    return ret;
   }
 
   @JSExport('open')
@@ -283,28 +357,18 @@ class CryptoKernels {
     JSUint8Array keyJs, JSUint8Array nonceJs, JSUint8Array aadJs, int aadLen,
     JSUint8Array ctJs, int len, JSUint8Array tagJs, JSUint8Array outJs,
   ) {
-    final key = keyJs.toDart;
-    final nonce = nonceJs.toDart;
-    final aad = aadJs.toDart;
-    final ct = ctJs.toDart;
-    final tag = tagJs.toDart;
-    final out = outJs.toDart;
-
-    final k0 = _load32(key, 0), k1 = _load32(key, 4);
-    final k2 = _load32(key, 8), k3 = _load32(key, 12);
-    final k4 = _load32(key, 16), k5 = _load32(key, 20);
-    final k6 = _load32(key, 24), k7 = _load32(key, 28);
-    final n0 = _load32(nonce, 0), n1 = _load32(nonce, 4), n2 = _load32(nonce, 8);
-
-    final expected = _expectedTag;
-    _aeadTag(k0, k1, k2, k3, k4, k5, k6, k7, n0, n1, n2, aad, aadLen, ct, len, expected);
-    var diff = 0;
-    for (int i = 0; i < 16; i++) {
-      diff |= tag[i] ^ expected[i];
-    }
-    if (diff != 0) return -1;
-    _streamXor(k0, k1, k2, k3, k4, k5, k6, k7, n0, n1, n2, ct, len, out);
-    return len;
+    final s = _slots[_legacySlot];
+    s.key = Uint8List(32)..setRange(0, 32, keyJs.toDart);
+    s.nonce = Uint8List(12)..setRange(0, 12, nonceJs.toDart);
+    s.aad = Uint8List(aadLen)..setRange(0, aadLen, aadJs.toDart);
+    s.aadLen = aadLen;
+    s.ct = Uint8List(len)..setRange(0, len, ctJs.toDart);
+    s.tag = Uint8List(16)..setRange(0, 16, tagJs.toDart);
+    s.out = Uint8List(len);
+    s.len = len;
+    final ret = openStaged(_legacySlot);
+    if (ret >= 0) readOpenOut(_legacySlot, outJs);
+    return ret;
   }
 }
 

@@ -16,6 +16,7 @@ const int _u32 = 0xFFFFFFFF;
 @JSExport()
 class KeyedListKernels {
   final Int32List _items = Int32List(_itemsMax);
+  final Uint32List _results = Uint32List(4);
   int _seed = 0x1a2b3c4d;
 
   double _randNext() {
@@ -25,9 +26,11 @@ class KeyedListKernels {
     return _seed / 4294967296.0;
   }
 
-  @JSExport('keyed_list_trace')
-  int keyedListTrace(JSUint32Array resultsJs) {
-    final results = resultsJs.toDart;
+  @JSExport('stage_keyed_list_trace')
+  void stageKeyedListTrace(JSUint32Array resultsJs) {}
+
+  @JSExport('keyed_list_trace_staged')
+  int keyedListTraceStaged() {
     var count = _initialItems;
     for (var i = 0; i < _initialItems; i++) {
       _items[i] = i;
@@ -112,10 +115,21 @@ class KeyedListKernels {
     for (var i = 0; i < count; i++) {
       keySum = (keySum + _items[i]) & _u32;
     }
-    results[0] = patches;
-    results[1] = textMutations;
-    results[2] = count;
-    results[3] = keySum;
+    _results[0] = patches;
+    _results[1] = textMutations;
+    _results[2] = count;
+    _results[3] = keySum;
+    return keySum;
+  }
+
+  @JSExport('keyed_list_trace_out')
+  int keyedListTraceOut(int i) => _results[i];
+
+  @JSExport('keyed_list_trace')
+  int keyedListTrace(JSUint32Array resultsJs) {
+    stageKeyedListTrace(resultsJs);
+    final keySum = keyedListTraceStaged();
+    resultsJs.toDart.setRange(0, 4, _results);
     return keySum;
   }
 }

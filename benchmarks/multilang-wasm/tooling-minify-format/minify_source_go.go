@@ -104,7 +104,11 @@ type minifySourceKernel struct {
 	outPos           int
 	commentsStripped int
 	tokenCount       int
+	inputLen         int
+	results          [5]uint32
 }
+
+var globalMinify *minifySourceKernel
 
 func newMinifySourceKernel() *minifySourceKernel {
 	return &minifySourceKernel{
@@ -421,28 +425,29 @@ func (k *minifySourceKernel) minifyHtml(src []byte, start, end int) {
 	}
 }
 
-func (k *minifySourceKernel) minifySource(
-	inputJs js.Value,
-	resultsJs js.Value,
-	inputLen int,
-) int {
+func (k *minifySourceKernel) stageMinifySource(inputJs js.Value, inputLen int) {
+	k.inputLen = inputLen
+	if inputLen >= 4 && inputLen <= maxInput {
+		js.CopyBytesToGo(k.inBuf[:inputLen], inputJs)
+	}
+}
+
+func (k *minifySourceKernel) runMinifySource() int32 {
 	k.outPos = 0
 	k.commentsStripped = 0
 	k.tokenCount = 0
+	inputLen := k.inputLen
 
 	if inputLen < 4 || inputLen > maxInput {
-		var zeros [5]uint32
-		copyU32ToJS(resultsJs, zeros[:])
+		k.results = [5]uint32{}
 		return 0
 	}
 
 	inputBuf := k.inBuf[:inputLen]
-	js.CopyBytesToGo(inputBuf, inputJs)
 
 	numFiles := int(readLe32(inputBuf, 0))
 	if numFiles > (inputLen-4)/12 {
-		var zeros [5]uint32
-		copyU32ToJS(resultsJs, zeros[:])
+		k.results = [5]uint32{}
 		return 0
 	}
 
@@ -473,33 +478,62 @@ func (k *minifySourceKernel) minifySource(
 		hash = (hash ^ uint32(out[i])) * 0x01000193
 	}
 
-	results := [5]uint32{
-		uint32(inputLen),
-		uint32(k.outPos),
-		uint32(k.commentsStripped),
-		uint32(k.tokenCount),
-		hash,
-	}
-	copyU32ToJS(resultsJs, results[:])
-	return k.outPos
+	k.results[0] = uint32(inputLen)
+	k.results[1] = uint32(k.outPos)
+	k.results[2] = uint32(k.commentsStripped)
+	k.results[3] = uint32(k.tokenCount)
+	k.results[4] = hash
+	return int32(k.outPos)
+}
+
+//go:wasmexport minify_source_staged
+func minifySourceStaged() int32 {
+	return globalMinify.runMinifySource()
+}
+
+//go:wasmexport minify_source_out
+func minifySourceOut(i uint32) uint32 {
+	return globalMinify.results[i]
+}
+
+func (k *minifySourceKernel) minifySource(
+	inputJs js.Value,
+	resultsJs js.Value,
+	inputLen int,
+) int {
+	k.stageMinifySource(inputJs, inputLen)
+	outPos := k.runMinifySource()
+	copyU32ToJS(resultsJs, k.results[:])
+	return int(outPos)
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := newMinifySourceKernel()
+	globalMinify = newMinifySourceKernel()
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("minify_source", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return kernel.minifySource(args[0], args[1], args[2].Int())
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		globalMinify.stageMinifySource(args[0], args[2].Int())
+		return nil
+	})
+	legacyFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		return globalMinify.minifySource(args[0], args[1], args[2].Int())
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_minify_source", stageFn)
+	obj.Set("minify_source", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

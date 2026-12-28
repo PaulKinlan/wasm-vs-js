@@ -171,7 +171,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Stages Float64Arrays into reusable native WasmGC Float64Lists via manual loops, hoists alpha * a[i,k] and row offsets, keeps Cholesky inner reductions in scalar registers, and unrolls GEMM and Jacobi2D inner loops 4x in exact IEEE-754 f64 order. Bit-identical across all 4 kernels (0x2676e855). Measured 2.28x over Dart Track A in Node v25.3.0 (0.2176 ms -> 0.0952 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Hoists alpha * a[i,k] and row offsets, keeps Cholesky inner reductions in scalar registers, and unrolls GEMM and Jacobi2D inner loops 4x in exact IEEE-754 f64 order. Bit-identical across all 4 kernels (0x2676e855)."
     },
     {
       "key": "cpp-simd",

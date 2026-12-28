@@ -90,7 +90,10 @@
       "lang": "dart",
       "file": "spectral_filter_kernel_dart.wasm",
       "glue": "spectral_filter_kernel_dart.mjs",
-      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.dart"
+      "source": "benchmarks/multilang-wasm/numeric-fft-spectral-filter/spectral_filter_kernel.dart",
+      "targetFeatures": [
+        "simd128"
+      ]
     },
     {
       "key": "js-opt",

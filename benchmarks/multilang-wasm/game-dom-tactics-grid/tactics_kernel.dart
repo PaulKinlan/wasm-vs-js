@@ -36,7 +36,9 @@ class TacticsKernels {
   final Uint8List _team = Uint8List(_units);
   final Uint16List _position = Uint16List(_units);
 
-  late Uint8List _fixture;
+  Uint8List _fixture = Uint8List(0);
+  int _fixtureLen = 0;
+  final Uint32List _results = Uint32List(13);
   int _stamp = 0;
   int _state = 0;
   int _expanded = 0;
@@ -119,11 +121,18 @@ class TacticsKernels {
     }
   }
 
-  @JSExport('tactics_trace')
-  int tactics_trace(JSUint8Array fixtureJs, JSUint32Array resultsJs, int fixtureLen) {
-    _fixture = fixtureJs.toDart;
-    final results = resultsJs.toDart;
-    if (fixtureLen != _fixtureBytes) return 1;
+  @JSExport('stage_tactics_trace')
+  void stageTacticsTrace(
+      JSUint8Array fixtureJs, JSUint32Array resultsJs, int fixtureLen) {
+    final src = fixtureJs.toDart;
+    final n = src.length;
+    _fixture = Uint8List(n)..setRange(0, n, src);
+    _fixtureLen = fixtureLen;
+  }
+
+  @JSExport('tactics_trace_staged')
+  int tacticsTraceStaged() {
+    if (_fixtureLen != _fixtureBytes) return 1;
     if (_read32(0) != 64 || _read32(8) != 128) return 2;
 
     for (var cell = 0; cell < _gridCells; cell++) {
@@ -262,20 +271,38 @@ class TacticsKernels {
       }
     }
 
-    results[0] = _state;
-    results[1] = finalUnit;
-    results[2] = finalOccupancy;
-    results[3] = finalInitiative;
-    results[4] = finalObjective;
-    results[5] = finalDom;
-    results[6] = finalFocus;
-    results[7] = finalAccessibility;
-    results[8] = turns;
-    results[9] = _expanded;
-    results[10] = _los;
-    results[11] = updates;
-    results[12] = mutations;
+    _results[0] = _state;
+    _results[1] = finalUnit;
+    _results[2] = finalOccupancy;
+    _results[3] = finalInitiative;
+    _results[4] = finalObjective;
+    _results[5] = finalDom;
+    _results[6] = finalFocus;
+    _results[7] = finalAccessibility;
+    _results[8] = turns;
+    _results[9] = _expanded;
+    _results[10] = _los;
+    _results[11] = updates;
+    _results[12] = mutations;
     return 0;
+  }
+
+  @JSExport('tactics_trace_out')
+  int tacticsTraceOut(int i) => _results[i];
+
+  @JSExport('read_tactics_trace_out')
+  void readTacticsTraceOut(JSUint32Array resultsJs) {
+    resultsJs.toDart.setRange(0, 13, _results);
+  }
+
+  @JSExport('tactics_trace')
+  int tactics_trace(JSUint8Array fixtureJs, JSUint32Array resultsJs, int fixtureLen) {
+    stageTacticsTrace(fixtureJs, resultsJs, fixtureLen);
+    final status = tacticsTraceStaged();
+    if (status == 0) {
+      readTacticsTraceOut(resultsJs);
+    }
+    return status;
   }
 }
 

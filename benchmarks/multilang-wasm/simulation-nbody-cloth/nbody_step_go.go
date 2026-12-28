@@ -16,6 +16,12 @@ var (
 	uint8ArrayCtor js.Value
 
 	massBuf []float64
+	px0Buf  []float64
+	py0Buf  []float64
+	pz0Buf  []float64
+	vx0Buf  []float64
+	vy0Buf  []float64
+	vz0Buf  []float64
 	pxBuf   []float64
 	pyBuf   []float64
 	pzBuf   []float64
@@ -26,6 +32,12 @@ var (
 	ayBuf   []float64
 	azBuf   []float64
 	outBuf  []float64
+
+	stagedN       int
+	stagedSteps   int
+	stagedDt      float64
+	stagedGravity float64
+	stagedSoft2   float64
 )
 
 func ensureF64(buf *[]float64, n int) []float64 {
@@ -57,36 +69,71 @@ func copyF64ToJS(dst js.Value, src []float64) {
 	js.CopyBytesToJS(asUint8Array(dst), raw)
 }
 
-func nbodyStep(_ js.Value, args []js.Value) any {
+func stageNbodyStep(_ js.Value, args []js.Value) any {
 	n := args[11].Int()
-	steps := args[12].Int()
-	dt := args[13].Float()
-	gravity := args[14].Float()
-	soft2 := args[15].Float()
-
+	stagedN = n
+	stagedSteps = args[12].Int()
+	stagedDt = args[13].Float()
+	stagedGravity = args[14].Float()
+	stagedSoft2 = args[15].Float()
 	if n <= 0 {
 		return nil
 	}
-
 	mass := ensureF64(&massBuf, n)
-	px := ensureF64(&pxBuf, n)
-	py := ensureF64(&pyBuf, n)
-	pz := ensureF64(&pzBuf, n)
-	vx := ensureF64(&vxBuf, n)
-	vy := ensureF64(&vyBuf, n)
-	vz := ensureF64(&vzBuf, n)
-	ax := ensureF64(&axBuf, n)
-	ay := ensureF64(&ayBuf, n)
-	az := ensureF64(&azBuf, n)
-	out := ensureF64(&outBuf, n*6)
+	px0 := ensureF64(&px0Buf, n)
+	py0 := ensureF64(&py0Buf, n)
+	pz0 := ensureF64(&pz0Buf, n)
+	vx0 := ensureF64(&vx0Buf, n)
+	vy0 := ensureF64(&vy0Buf, n)
+	vz0 := ensureF64(&vz0Buf, n)
+	ensureF64(&pxBuf, n)
+	ensureF64(&pyBuf, n)
+	ensureF64(&pzBuf, n)
+	ensureF64(&vxBuf, n)
+	ensureF64(&vyBuf, n)
+	ensureF64(&vzBuf, n)
+	ensureF64(&axBuf, n)
+	ensureF64(&ayBuf, n)
+	ensureF64(&azBuf, n)
+	ensureF64(&outBuf, n*6)
 
 	copyF64FromJS(mass, args[0])
-	copyF64FromJS(px, args[1])
-	copyF64FromJS(py, args[2])
-	copyF64FromJS(pz, args[3])
-	copyF64FromJS(vx, args[4])
-	copyF64FromJS(vy, args[5])
-	copyF64FromJS(vz, args[6])
+	copyF64FromJS(px0, args[1])
+	copyF64FromJS(py0, args[2])
+	copyF64FromJS(pz0, args[3])
+	copyF64FromJS(vx0, args[4])
+	copyF64FromJS(vy0, args[5])
+	copyF64FromJS(vz0, args[6])
+	return nil
+}
+
+//go:wasmexport nbody_step_staged
+func nbodyStepStaged() {
+	n := stagedN
+	if n <= 0 {
+		return
+	}
+	steps := stagedSteps
+	dt := stagedDt
+	gravity := stagedGravity
+	soft2 := stagedSoft2
+	mass := massBuf[:n]
+	px := pxBuf[:n]
+	py := pyBuf[:n]
+	pz := pzBuf[:n]
+	vx := vxBuf[:n]
+	vy := vyBuf[:n]
+	vz := vzBuf[:n]
+	ax := axBuf[:n]
+	ay := ayBuf[:n]
+	az := azBuf[:n]
+
+	copy(px, px0Buf[:n])
+	copy(py, py0Buf[:n])
+	copy(pz, pz0Buf[:n])
+	copy(vx, vx0Buf[:n])
+	copy(vy, vy0Buf[:n])
+	copy(vz, vz0Buf[:n])
 
 	accelerations := func() {
 		for i := 0; i < n; i++ {
@@ -128,24 +175,39 @@ func nbodyStep(_ js.Value, args []js.Value) any {
 			vz[i] += az[i] * dt * 0.5
 		}
 	}
-
+	out := outBuf[:n*6]
 	copy(out[0:n], px)
 	copy(out[n:2*n], py)
 	copy(out[2*n:3*n], pz)
 	copy(out[3*n:4*n], vx)
 	copy(out[4*n:5*n], vy)
 	copy(out[5*n:6*n], vz)
+}
 
-	copyF64ToJS(args[1], px)
-	copyF64ToJS(args[2], py)
-	copyF64ToJS(args[3], pz)
-	copyF64ToJS(args[4], vx)
-	copyF64ToJS(args[5], vy)
-	copyF64ToJS(args[6], vz)
-	copyF64ToJS(args[7], ax)
-	copyF64ToJS(args[8], ay)
-	copyF64ToJS(args[9], az)
-	copyF64ToJS(args[10], out)
+func readNbodyStepOut(_ js.Value, args []js.Value) any {
+	n := stagedN
+	if n <= 0 {
+		return nil
+	}
+	copyF64ToJS(args[0], pxBuf[:n])
+	copyF64ToJS(args[1], pyBuf[:n])
+	copyF64ToJS(args[2], pzBuf[:n])
+	copyF64ToJS(args[3], vxBuf[:n])
+	copyF64ToJS(args[4], vyBuf[:n])
+	copyF64ToJS(args[5], vzBuf[:n])
+	copyF64ToJS(args[6], outBuf[:n*6])
+	return nil
+}
+
+func nbodyStep(this js.Value, args []js.Value) any {
+	stageNbodyStep(this, args)
+	nbodyStepStaged()
+	if stagedN > 0 {
+		readNbodyStepOut(this, []js.Value{args[1], args[2], args[3], args[4], args[5], args[6], args[10]})
+		copyF64ToJS(args[7], axBuf[:stagedN])
+		copyF64ToJS(args[8], ayBuf[:stagedN])
+		copyF64ToJS(args[9], azBuf[:stagedN])
+	}
 	return nil
 }
 
@@ -155,6 +217,8 @@ func main() {
 	var disposeOnce sync.Once
 
 	obj := js.Global().Get("Object").New()
+	obj.Set("stage_nbody_step", js.FuncOf(stageNbodyStep))
+	obj.Set("read_nbody_step_out", js.FuncOf(readNbodyStepOut))
 	obj.Set("nbody_step", js.FuncOf(nbodyStep))
 	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		disposeOnce.Do(func() { close(done) })

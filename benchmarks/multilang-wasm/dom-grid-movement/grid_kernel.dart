@@ -18,6 +18,7 @@ const int _u32 = 0xFFFFFFFF;
 class GridMovementKernels {
   final Int32List _coords = Int32List(_entities * 2);
   final Uint32List _actionBuf = Uint32List(_actions);
+  final Uint32List _results = Uint32List(3);
 
   int _seed = 0xc001d00d;
 
@@ -39,9 +40,11 @@ class GridMovementKernels {
     }
   }
 
-  @JSExport('grid_trace')
-  int gridTrace(JSUint32Array resultsJs) {
-    final results = resultsJs.toDart;
+  @JSExport('stage_grid_trace')
+  void stageGridTrace(JSUint32Array resultsJs) {}
+
+  @JSExport('grid_trace_staged')
+  int gridTraceStaged() {
     for (var i = 0; i < _entities; i++) {
       _coords[i * 2] = (i * 3) % _gridW;
       _coords[i * 2 + 1] = (i * 3) ~/ _gridW;
@@ -90,9 +93,20 @@ class GridMovementKernels {
     for (var i = 0; i < _entities; i++) {
       finalPosSum += _coords[i * 2] + _coords[i * 2 + 1] * _gridW;
     }
-    results[0] = totalMoves;
-    results[1] = collisions;
-    results[2] = finalPosSum;
+    _results[0] = totalMoves;
+    _results[1] = collisions;
+    _results[2] = finalPosSum;
+    return finalPosSum;
+  }
+
+  @JSExport('grid_trace_out')
+  int gridTraceOut(int i) => _results[i];
+
+  @JSExport('grid_trace')
+  int gridTrace(JSUint32Array resultsJs) {
+    stageGridTrace(resultsJs);
+    final finalPosSum = gridTraceStaged();
+    resultsJs.toDart.setRange(0, 3, _results);
     return finalPosSum;
   }
 }

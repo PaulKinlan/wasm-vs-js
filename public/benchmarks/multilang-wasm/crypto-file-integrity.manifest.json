@@ -152,7 +152,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> state/block/schedule arrays with reusable native Uint32List/Uint8List buffers (zero per-block allocations), compresses full 64-byte input blocks directly without staging copies, and unrolls the 64-round compression 8x. Bit-identical FIPS-180-4 digest. Measured 1.64x over Dart Track A in Node v25.3.0 (11.72 ms -> 7.16 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces boxed List<int> state/block/schedule arrays with reusable native Uint32List/Uint8List buffers (zero per-block allocations), compresses full 64-byte input blocks directly without staging copies, and unrolls the 64-round compression 8x. Bit-identical FIPS-180-4 digest."
     },
     {
       "key": "cpp-simd",

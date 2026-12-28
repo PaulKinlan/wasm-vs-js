@@ -44,12 +44,16 @@ type docNode struct {
 }
 
 type gcDocumentKernel struct {
-	fixture []byte
-	off     int
-	end     int
-	fnv     uint32
-	slots   [maxSlots]*docNode
+	fixture    []byte
+	off        int
+	end        int
+	fnv        uint32
+	slots      [maxSlots]*docNode
+	fixtureLen int
+	results    [8]uint32
 }
+
+var globalKernel = &gcDocumentKernel{}
 
 func (k *gcDocumentKernel) fnvMixByte(b byte) {
 	k.fnv = (k.fnv ^ uint32(b)) * 0x01000193
@@ -188,11 +192,7 @@ func (k *gcDocumentKernel) dfsMix(node *docNode) {
 	}
 }
 
-func (k *gcDocumentKernel) gcDocumentEditTrace(
-	fixtureJs js.Value,
-	fixtureLen int,
-	outJs js.Value,
-) int {
+func (k *gcDocumentKernel) stageGcDocumentEditTrace(fixtureJs js.Value, fixtureLen int) {
 	if fixtureLen < 0 {
 		fixtureLen = 0
 	}
@@ -204,8 +204,12 @@ func (k *gcDocumentKernel) gcDocumentEditTrace(
 	if fixtureLen > 0 {
 		js.CopyBytesToGo(k.fixture, fixtureJs)
 	}
+	k.fixtureLen = fixtureLen
+}
+
+func (k *gcDocumentKernel) runGcDocumentEditTrace() int32 {
 	k.off = 0
-	k.end = fixtureLen
+	k.end = k.fixtureLen
 
 	// Drop every node from any previous run so the whole previous graph becomes garbage.
 	clear(k.slots[:])
@@ -321,36 +325,64 @@ func (k *gcDocumentKernel) gcDocumentEditTrace(
 	k.fnv = 0x811c9dc5
 	k.dfsMix(k.slots[0])
 
-	out := [8]uint32{
-		uint32(inserts),
-		uint32(deletes),
-		uint32(reparents),
-		uint32(nodeCount),
-		uint32(childInsertions),
-		uint32(childRemovals),
-		uint32(parentWrites),
-		k.fnv,
-	}
-	copyU32ToJS(outJs, out[:])
-	return nodeCount
+	k.results[0] = uint32(inserts)
+	k.results[1] = uint32(deletes)
+	k.results[2] = uint32(reparents)
+	k.results[3] = uint32(nodeCount)
+	k.results[4] = uint32(childInsertions)
+	k.results[5] = uint32(childRemovals)
+	k.results[6] = uint32(parentWrites)
+	k.results[7] = k.fnv
+	return int32(nodeCount)
+}
+
+//go:wasmexport gc_document_edit_trace_staged
+func gcDocumentEditTraceStaged() int32 {
+	return globalKernel.runGcDocumentEditTrace()
+}
+
+//go:wasmexport gc_document_edit_trace_out
+func gcDocumentEditTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func (k *gcDocumentKernel) gcDocumentEditTrace(
+	fixtureJs js.Value,
+	fixtureLen int,
+	outJs js.Value,
+) int {
+	k.stageGcDocumentEditTrace(fixtureJs, fixtureLen)
+	nodeCount := k.runGcDocumentEditTrace()
+	copyU32ToJS(outJs, k.results[:])
+	return int(nodeCount)
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := &gcDocumentKernel{}
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("gc_document_edit_trace", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return kernel.gcDocumentEditTrace(args[0], args[1].Int(), args[2])
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		globalKernel.stageGcDocumentEditTrace(args[0], args[1].Int())
+		return nil
+	})
+	legacyFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		return globalKernel.gcDocumentEditTrace(args[0], args[1].Int(), args[2])
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_gc_document_edit_trace", stageFn)
+	obj.Set("gc_document_edit_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

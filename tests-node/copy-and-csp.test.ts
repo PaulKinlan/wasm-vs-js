@@ -501,7 +501,7 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(coverage.summary.fullyCovered).toBe(57);
   });
 
-  it("verifies Wasm memory & GC binary audit (0 linear memory in Dart WasmGC, 54 Go bundled-GC, 8 AS-GC)", async () => {
+  it("verifies Wasm memory & GC binary audit (Dart WasmGC with or without interop memory, 54 Go bundled-GC, 8 AS-GC)", async () => {
     const { buildWasmBinaryAudit } = await import("../scripts/build-wasm-inspect.mjs");
     const built = buildWasmBinaryAudit();
     const committed = JSON.parse(
@@ -510,10 +510,48 @@ describe("Copy quality, accessibility, and CSP guardrails", () => {
     expect(committed).toEqual(built);
     expect(committed.summary.allValid).toBe(true);
     expect(committed.summary.dartTrackA.count).toBe(54);
-    expect(committed.summary.dartTrackA.withLinearMemory).toBe(0);
     expect(committed.summary.dartTrackA.withWasmGcTypes).toBe(54);
-    expect(committed.summary.dartTrackB.withLinearMemory).toBe(0);
     expect(committed.summary.dartTrackB.withWasmGcTypes).toBe(committed.summary.dartTrackB.count);
+    // dart2wasm gives some modules one fixed page of linear memory for
+    // typed-array interop. Such a module is WasmGC + interop memory; a Dart
+    // module without it is pure WasmGC. Nothing else is allowed.
+    const dart = committed.binaries.filter((b: { kind: string }) => b.kind === "dart");
+    expect(dart.length).toBe(
+      committed.summary.dartTrackA.count + committed.summary.dartTrackB.count,
+    );
+    for (const b of dart) {
+      expect(b.hasWasmGcTypes).toBe(true);
+      expect(b.importsLinearMemory).toBe(false);
+      expect(b.memoryModel).toBe(b.hasLinearMemory ? "wasmgc-hybrid" : "wasmgc-host-gc");
+      if (b.hasLinearMemory) {
+        // Enforce the "one fixed 64 KiB page" claim: memory section (id 5) must
+        // declare exactly 1 memory with limits flags=1 (has max), min=1, max=1.
+        const wasmBytes = readFileSync(join(REPO_ROOT, "public", b.url));
+        let pos = 8;
+        let memSection: Uint8Array | null = null;
+        while (pos < wasmBytes.length) {
+          const sid = wasmBytes[pos++];
+          let slen = 0;
+          let shift = 0;
+          while (pos < wasmBytes.length) {
+            const byte = wasmBytes[pos++];
+            slen |= (byte & 0x7f) << shift;
+            if ((byte & 0x80) === 0) break;
+            shift += 7;
+          }
+          if (sid === 5) {
+            memSection = wasmBytes.subarray(pos, pos + slen);
+            break;
+          }
+          pos += slen;
+        }
+        expect(memSection, `${b.url}: missing memory section`).not.toBeNull();
+        expect([...memSection!], `${b.url}: expected single fixed 1-page memory`).toEqual([1, 1, 1, 1]);
+      }
+    }
+    expect(
+      committed.summary.dartTrackA.withLinearMemory + committed.summary.dartTrackB.withLinearMemory,
+    ).toBe(dart.filter((b: { hasLinearMemory: boolean }) => b.hasLinearMemory).length);
     expect(committed.summary.go.count).toBe(54);
     expect(committed.summary.go.withLinearMemory).toBe(54);
     expect(committed.summary.byModel.linearBundledGcAsc.count).toBe(8);

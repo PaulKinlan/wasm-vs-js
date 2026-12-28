@@ -16,11 +16,13 @@ import (
 var (
 	uint8ArrayCtor js.Value
 
+	// The staged input, and the array the kernel writes.
 	signalBuf   []float32
 	windowBuf   []float32
 	twiddlesBuf []float32
 	gainsBuf    []float32
 	dataBuf     []float32
+	stagedN     int
 )
 
 func ensureF32(buf *[]float32, n int) []float32 {
@@ -96,22 +98,58 @@ func fftRadix2F32(data []float32, n int, twiddles []float32) {
 	}
 }
 
-func spectralFilter(_ js.Value, args []js.Value) any {
-	n := args[5].Int()
+// stageSpectralFilter copies the four inputs into Go memory, allocates the
+// output array and remembers n. The harness calls it once, before timing, the
+// way it writes the inputs into a linear-memory module. Of the output argument
+// nothing is used; the output holds 2n values.
+func stageSpectralFilter(
+	signalJs js.Value,
+	windowJs js.Value,
+	twiddlesJs js.Value,
+	gainsJs js.Value,
+	_ js.Value, // dataJs
+	n int,
+) {
+	stagedN = n
+	count, twiddleCount := n, (n-1)*2
 	if n <= 0 {
-		return uint32(0)
+		count, twiddleCount = 0, 0
 	}
 
-	signal := ensureF32(&signalBuf, n)
-	window := ensureF32(&windowBuf, n)
-	twiddles := ensureF32(&twiddlesBuf, (n-1)*2)
-	gains := ensureF32(&gainsBuf, n)
-	data := ensureF32(&dataBuf, n*2)
+	signal := ensureF32(&signalBuf, count)
+	window := ensureF32(&windowBuf, count)
+	twiddles := ensureF32(&twiddlesBuf, twiddleCount)
+	gains := ensureF32(&gainsBuf, count)
+	ensureF32(&dataBuf, count*2)
 
-	copyF32FromJS(signal, args[0])
-	copyF32FromJS(window, args[1])
-	copyF32FromJS(twiddles, args[2])
-	copyF32FromJS(gains, args[3])
+	copyF32FromJS(signal, signalJs)
+	copyF32FromJS(window, windowJs)
+	copyF32FromJS(twiddles, twiddlesJs)
+	copyF32FromJS(gains, gainsJs)
+}
+
+// spectralFilterStaged is the timed entry point: the kernel on the staged
+// data. It is a Wasm export, which the page calls directly, like a C export.
+// A function published through js.FuncOf is dispatched through wasm_exec.js
+// and the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel does not modify its inputs, so nothing is restored.
+//
+//go:wasmexport spectral_filter_staged
+func spectralFilterStaged() uint32 {
+	return spectralFilter(signalBuf, windowBuf, twiddlesBuf, gainsBuf, dataBuf, stagedN)
+}
+
+// readSpectralFilterOut copies the last result to the caller, for the output
+// check.
+func readSpectralFilterOut(dataJs js.Value) {
+	copyF32ToJS(dataJs, dataBuf)
+}
+
+// spectralFilter is the kernel, a mirror of spectral_filter_kernel.c.
+func spectralFilter(signal, window, twiddles, gains, data []float32, n int) uint32 {
+	if n <= 0 {
+		return 0
+	}
 
 	for i := 0; i < n; i++ {
 		idx := i << 1
@@ -137,7 +175,6 @@ func spectralFilter(_ js.Value, args []js.Value) any {
 		data[idx+1] = (-data[idx+1]) * scale
 	}
 
-	copyF32ToJS(args[4], data)
 	return uint32(n << 1)
 }
 
@@ -146,13 +183,41 @@ func main() {
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("spectral_filter", js.FuncOf(spectralFilter))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stage := func(args []js.Value) {
+		stageSpectralFilter(args[0], args[1], args[2], args[3], args[4], args[5].Int())
+	}
+
+	// spectral_filter stages, runs and reads back in one call, for callers
+	// that pass their arrays along. Nothing times it.
+	spectralFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		stage(args)
+		count := spectralFilterStaged()
+		readSpectralFilterOut(args[4])
+		return count
+	})
+	stageSpectralFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		stage(args)
+		return nil
+	})
+	readSpectralOutFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		readSpectralFilterOut(args[0])
+		return nil
+	})
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("spectral_filter", spectralFn)
+	obj.Set("stage_spectral_filter", stageSpectralFn)
+	obj.Set("read_spectral_filter_out", readSpectralOutFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done
+	spectralFn.Release()
+	stageSpectralFn.Release()
+	readSpectralOutFn.Release()
+	disposeFn.Release()
 }

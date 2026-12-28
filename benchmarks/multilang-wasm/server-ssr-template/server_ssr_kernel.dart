@@ -58,7 +58,9 @@ class ServerSsrKernels {
   final Uint8List _out = Uint8List(_maxOutputBytes);
   final Uint8List _digits = Uint8List(10);
 
-  late Uint8List _fixture;
+  Uint8List _fixture = Uint8List(0);
+  int _fixtureLen = 0;
+  final Uint32List _results = Uint32List(12);
 
   int _outAt = 0;
   bool _outFailed = false;
@@ -319,14 +321,21 @@ class ServerSsrKernels {
     return !_outFailed;
   }
 
-  @JSExport('ssr_render')
-  int ssrRender(
+  @JSExport('stage_ssr_render')
+  void stageSsrRender(
     JSUint8Array fixtureJs,
     JSUint32Array resultsJs,
     int fixtureLen,
   ) {
-    _fixture = fixtureJs.toDart;
-    final results = resultsJs.toDart;
+    final src = fixtureJs.toDart;
+    final n = src.length;
+    _fixture = Uint8List(n)..setRange(0, n, src);
+    _fixtureLen = fixtureLen;
+  }
+
+  @JSExport('ssr_render_staged')
+  int ssrRenderStaged() {
+    final fixtureLen = _fixtureLen;
 
     _outAt = 0;
     _outFailed = false;
@@ -391,19 +400,36 @@ class ServerSsrKernels {
       fnv = ((fnv ^ _out[i]) * 0x01000193) & _u32;
     }
 
-    results[0] = _records;
-    results[1] = _records * 7;
-    results[2] = _records * _tokensPerResponse;
-    results[3] = _cTextEscapes;
-    results[4] = _cAttributeEscapes;
-    results[5] = _cUrlEscapes;
-    results[6] = _cIntegerFormats;
-    results[7] = _cDateFormats;
-    results[8] = fixtureLen;
-    results[9] = _outAt;
-    results[10] = fnv;
-    results[11] = 0;
+    _results[0] = _records;
+    _results[1] = _records * 7;
+    _results[2] = _records * _tokensPerResponse;
+    _results[3] = _cTextEscapes;
+    _results[4] = _cAttributeEscapes;
+    _results[5] = _cUrlEscapes;
+    _results[6] = _cIntegerFormats;
+    _results[7] = _cDateFormats;
+    _results[8] = fixtureLen;
+    _results[9] = _outAt;
+    _results[10] = fnv;
+    _results[11] = 0;
     return 0;
+  }
+
+  @JSExport('ssr_render_out')
+  int ssrRenderOut(int i) => _results[i];
+
+  @JSExport('ssr_render')
+  int ssrRender(
+    JSUint8Array fixtureJs,
+    JSUint32Array resultsJs,
+    int fixtureLen,
+  ) {
+    stageSsrRender(fixtureJs, resultsJs, fixtureLen);
+    final status = ssrRenderStaged();
+    if (status == 0) {
+      resultsJs.toDart.setRange(0, 12, _results);
+    }
+    return status;
   }
 }
 

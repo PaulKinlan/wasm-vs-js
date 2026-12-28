@@ -21,6 +21,7 @@ class FormValidateKernels {
   final Uint8List _fieldBuf = Uint8List(_fields * _fieldCap);
   final Uint8List _val = Uint8List(_fieldCap);
   final Uint8List _digits = Uint8List(8);
+  final Uint32List _results = Uint32List(3);
 
   int _seed = 0;
 
@@ -132,9 +133,11 @@ class FormValidateKernels {
     return errs;
   }
 
-  @JSExport('form_validate_trace')
-  int formValidateTrace(JSUint32Array resultsJs) {
-    final results = resultsJs.toDart;
+  @JSExport('stage_form_validate_trace')
+  void stageFormValidateTrace(JSUint32Array resultsJs) {}
+
+  @JSExport('form_validate_trace_staged')
+  int formValidateTraceStaged() {
     _fieldBuf.fillRange(0, _fields * _fieldCap, 0);
 
     _seed = 0x2468ace0;
@@ -201,9 +204,20 @@ class FormValidateKernels {
     }
 
     final active = _validate();
-    results[0] = totalErrors;
-    results[1] = active;
-    results[2] = totalValidations;
+    _results[0] = totalErrors;
+    _results[1] = active;
+    _results[2] = totalValidations;
+    return totalErrors;
+  }
+
+  @JSExport('form_validate_trace_out')
+  int formValidateTraceOut(int i) => _results[i];
+
+  @JSExport('form_validate_trace')
+  int formValidateTrace(JSUint32Array resultsJs) {
+    stageFormValidateTrace(resultsJs);
+    final totalErrors = formValidateTraceStaged();
+    resultsJs.toDart.setRange(0, 3, _results);
     return totalErrors;
   }
 }

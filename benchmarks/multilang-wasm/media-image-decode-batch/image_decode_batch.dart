@@ -1,5 +1,7 @@
 // media-image-decode-batch Dart WasmGC kernel — exact mirror of
-// image_decode_batch.c.
+// image_decode_batch.c. The batch is copied into a Dart list before timing
+// (stage_image_decode_batch), as the linear-memory variants run on a copy in
+// their memory.
 //
 // Decodes the packed batch of 25 binary images (PNG with CRC-32 + DEFLATE +
 // Adler-32 + 5 scanline filters, QOI with 64-entry index, and JBLK 8x8 DPCM +
@@ -106,7 +108,10 @@ class ImageDecodeBatchKernels {
   final Uint16List _distBaseTable = Uint16List.fromList(_distBase);
   final Uint8List _distExtraTable = Uint8List.fromList(_distExtra);
 
-  Uint8List _input = Uint8List(0);
+  // The staged batch, and the length the caller gave for it.
+  static Uint8List _input = Uint8List(0);
+  static int _inputLen = 0;
+
   final Uint8List _idatBuf = Uint8List(_maxIdatBytes);
   final Uint8List _inflateBuf = Uint8List(_maxInflateBytes);
   final Uint8List _rgbaBuf = Uint8List(_maxRgbaBytes);
@@ -596,12 +601,25 @@ class ImageDecodeBatchKernels {
     return 0;
   }
 
-  @JSExport('image_decode_batch')
-  int image_decode_batch(JSUint8Array inputJs, int inputLen) {
-    if (inputLen < 8 || inputLen > _maxInputBytes) return 0;
-    if (_input.length < inputLen) _input = Uint8List(inputLen);
-    _input.setRange(0, inputLen, inputJs.toDart);
+  /// Copies the batch into a Dart list and remembers its length. The harness
+  /// calls this once, before timing, the way it writes the batch into a
+  /// linear-memory module. A length the input buffer of image_decode_batch.c
+  /// could not hold is remembered but stages no bytes; the kernel rejects
+  /// that length.
+  @JSExport('stage_image_decode_batch')
+  void stageImageDecodeBatch(JSUint8Array inputJs, int inputLen) {
+    final n = (inputLen < 0 || inputLen > _maxInputBytes) ? 0 : inputLen;
+    _input = Uint8List(n)..setRange(0, n, inputJs.toDart);
+    _inputLen = inputLen;
+  }
+
+  /// The timed kernel: decodes the staged batch. The kernel does not modify
+  /// its input, so nothing is restored.
+  @JSExport('image_decode_batch_staged')
+  int imageDecodeBatchStaged() {
     final src = _input;
+    final inputLen = _inputLen;
+    if (inputLen < 8 || inputLen > _maxInputBytes) return 0;
 
     if (_readU32Le(src, 0) != _batchMagic) return 0;
     final count = _readU32Le(src, 4);
@@ -638,6 +656,13 @@ class ImageDecodeBatchKernels {
     }
 
     return rgbaHash;
+  }
+
+  /// Stages and decodes in one call, for callers that pass the batch along.
+  @JSExport('image_decode_batch')
+  int image_decode_batch(JSUint8Array inputJs, int inputLen) {
+    stageImageDecodeBatch(inputJs, inputLen);
+    return imageDecodeBatchStaged();
   }
 }
 

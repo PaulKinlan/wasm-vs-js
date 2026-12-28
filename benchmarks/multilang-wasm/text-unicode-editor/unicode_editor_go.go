@@ -676,7 +676,11 @@ type unicodeEditorKernel struct {
 	incbBuf    []uint8
 	extPictBuf []uint8
 	h          uint32
+	cpLen      int
+	results    [6]uint32
 }
+
+var globalUnicode *unicodeEditorKernel
 
 func newUnicodeEditorKernel() *unicodeEditorKernel {
 	return &unicodeEditorKernel{
@@ -719,11 +723,7 @@ func (k *unicodeEditorKernel) searchNeedle(foldedLen int, needle []uint32, needl
 	return hits
 }
 
-func (k *unicodeEditorKernel) unicodeEditor(
-	inputJs js.Value,
-	resultsJs js.Value,
-	cpLen int,
-) uint32 {
+func (k *unicodeEditorKernel) stageUnicodeEditor(inputJs js.Value, cpLen int) {
 	n := cpLen
 	if n < 0 {
 		n = 0
@@ -734,6 +734,11 @@ func (k *unicodeEditorKernel) unicodeEditor(
 	if n > 0 {
 		copyU32FromJS(k.inputBuf[:n], inputJs)
 	}
+	k.cpLen = n
+}
+
+func (k *unicodeEditorKernel) runUnicodeEditor() uint32 {
+	n := k.cpLen
 
 	inputBuf := k.inputBuf
 	nfdBuf := k.nfdBuf
@@ -981,34 +986,58 @@ func (k *unicodeEditorKernel) unicodeEditor(
 	searchHits += k.searchNeedle(foldedLen, needle3, 3)
 	h = fnvMixU32(k.h, uint32(searchHits))
 
-	results := [6]uint32{
-		uint32(nfdLen),
-		uint32(nfcLen),
-		uint32(graphemeCount),
-		uint32(foldedLen),
-		uint32(searchHits),
-		h,
-	}
-	copyU32ToJS(resultsJs, results[:])
+	k.results[0] = uint32(nfdLen)
+	k.results[1] = uint32(nfcLen)
+	k.results[2] = uint32(graphemeCount)
+	k.results[3] = uint32(foldedLen)
+	k.results[4] = uint32(searchHits)
+	k.results[5] = h
+	return h
+}
+
+//go:wasmexport unicode_editor_staged
+func unicodeEditorStaged() uint32 {
+	return globalUnicode.runUnicodeEditor()
+}
+
+func (k *unicodeEditorKernel) unicodeEditor(
+	inputJs js.Value,
+	resultsJs js.Value,
+	cpLen int,
+) uint32 {
+	k.stageUnicodeEditor(inputJs, cpLen)
+	h := k.runUnicodeEditor()
+	copyU32ToJS(resultsJs, k.results[:])
 	return h
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := newUnicodeEditorKernel()
+	globalUnicode = newUnicodeEditorKernel()
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("unicode_editor", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return kernel.unicodeEditor(args[0], args[1], args[2].Int())
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		globalUnicode.stageUnicodeEditor(args[0], args[2].Int())
+		return nil
+	})
+	legacyFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		return globalUnicode.unicodeEditor(args[0], args[1], args[2].Int())
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_unicode_editor", stageFn)
+	obj.Set("unicode_editor", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

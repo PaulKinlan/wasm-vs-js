@@ -63,7 +63,10 @@ type vdomKernel struct {
 	op1      int
 	op2      int
 	op6      int
+	results  [6]uint32
 }
+
+var globalKernel = &vdomKernel{}
 
 func (k *vdomKernel) nextUint32() uint32 {
 	k.smState += 0x9e3779b97f4a7c15
@@ -276,7 +279,7 @@ func (k *vdomKernel) diffAndMixPatchStream() {
 	k.op6 = op6
 }
 
-func (k *vdomKernel) vdomDiffTrace(resultsJs js.Value) int {
+func (k *vdomKernel) runVdomDiffTrace() uint32 {
 	// Phase 1: generate treeA and clone to treeB
 	k.smState = 3976273958
 	k.generateTreeA()
@@ -317,34 +320,56 @@ func (k *vdomKernel) vdomDiffTrace(resultsJs js.Value) int {
 	patchFnv := k.fnvState
 	patches := k.op1 + k.op2 + k.op6
 
-	results := [6]uint32{
-		uint32(patches),
-		uint32(k.op1),
-		uint32(k.op2),
-		uint32(k.op6),
-		treeBFnv,
-		patchFnv,
-	}
-	copyU32ToJS(resultsJs, results[:])
-	return patches
+	k.results[0] = uint32(patches)
+	k.results[1] = uint32(k.op1)
+	k.results[2] = uint32(k.op2)
+	k.results[3] = uint32(k.op6)
+	k.results[4] = treeBFnv
+	k.results[5] = patchFnv
+	return uint32(patches)
+}
+
+//go:wasmexport vdom_diff_trace_staged
+func vdomDiffTraceStaged() uint32 {
+	return globalKernel.runVdomDiffTrace()
+}
+
+//go:wasmexport vdom_diff_trace_out
+func vdomDiffTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func (k *vdomKernel) vdomDiffTrace(resultsJs js.Value) int {
+	patches := k.runVdomDiffTrace()
+	copyU32ToJS(resultsJs, k.results[:])
+	return int(patches)
 }
 
 func main() {
 	done := make(chan struct{})
 	disposed := false
-	kernel := &vdomKernel{}
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("vdom_diff_trace", js.FuncOf(func(this js.Value, args []js.Value) any {
-		return kernel.vdomDiffTrace(args[0])
-	}))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
+		return nil
+	})
+	legacyFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		return globalKernel.vdomDiffTrace(args[0])
+	})
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_vdom_diff_trace", stageFn)
+	obj.Set("vdom_diff_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

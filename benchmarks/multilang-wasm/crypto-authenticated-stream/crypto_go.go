@@ -125,9 +125,9 @@ func streamXor(key, nonce, in []byte, length int, out []byte) {
 }
 
 type polyState struct {
-	r0, r1, r2, r3, r4 uint32
-	s1, s2, s3, s4     uint32
-	h0, h1, h2, h3, h4 uint32
+	r0, r1, r2, r3, r4     uint32
+	s1, s2, s3, s4         uint32
+	h0, h1, h2, h3, h4     uint32
 	pad0, pad1, pad2, pad3 uint32
 }
 
@@ -285,101 +285,214 @@ func aeadTag(key, nonce, aad []byte, aadLen int, ct []byte, length int, tag []by
 	polyFinish(&st, tag)
 }
 
-type cryptoKernels struct {
+const (
+	maxCryptoSlots = 8
+	legacySlot     = 7
+)
+
+type cryptoSlot struct {
 	key      [32]byte
 	nonce    [12]byte
+	aad      []byte
+	aadLen   int
+	plain    []byte
+	ct       []byte
 	tag      [16]byte
 	expected [16]byte
-	aad      []byte
-	inBuf    []byte
-	outBuf   []byte
+	out      []byte
+	length   int
 }
 
-func (k *cryptoKernels) ensureBuffers(aadLen, length int) {
-	if cap(k.aad) < aadLen {
-		k.aad = make([]byte, aadLen)
+type cryptoKernels struct {
+	slots [maxCryptoSlots]cryptoSlot
+}
+
+var globalCrypto = &cryptoKernels{}
+
+func (s *cryptoSlot) ensureBuffers(aadLen, length int) {
+	if cap(s.aad) < aadLen {
+		s.aad = make([]byte, aadLen)
 	}
-	if cap(k.inBuf) < length {
-		k.inBuf = make([]byte, length)
+	if cap(s.plain) < length {
+		s.plain = make([]byte, length)
 	}
-	if cap(k.outBuf) < length {
-		k.outBuf = make([]byte, length)
+	if cap(s.ct) < length {
+		s.ct = make([]byte, length)
+	}
+	if cap(s.out) < length {
+		s.out = make([]byte, length)
 	}
 }
 
-func (k *cryptoKernels) seal(_ js.Value, args []js.Value) any {
-	aadLen := args[3].Int()
-	length := args[5].Int()
-	k.ensureBuffers(aadLen, length)
+func (k *cryptoKernels) stageSeal(_ js.Value, args []js.Value) any {
+	slotIdx := args[0].Int()
+	if slotIdx < 0 || slotIdx >= legacySlot {
+		return nil
+	}
+	s := &k.slots[slotIdx]
+	aadLen := args[4].Int()
+	length := args[6].Int()
+	s.ensureBuffers(aadLen, length)
+	s.aadLen = aadLen
+	s.length = length
 
-	copyBytesFromJS(k.key[:], args[0])
-	copyBytesFromJS(k.nonce[:], args[1])
-	aad := k.aad[:aadLen]
+	copyBytesFromJS(s.key[:], args[1])
+	copyBytesFromJS(s.nonce[:], args[2])
 	if aadLen > 0 {
-		copyBytesFromJS(aad, args[2])
+		copyBytesFromJS(s.aad[:aadLen], args[3])
 	}
-	plain := k.inBuf[:length]
-	out := k.outBuf[:length]
 	if length > 0 {
-		copyBytesFromJS(plain, args[4])
+		copyBytesFromJS(s.plain[:length], args[5])
 	}
-
-	streamXor(k.key[:], k.nonce[:], plain, length, out)
-	aeadTag(k.key[:], k.nonce[:], aad, aadLen, out, length, k.tag[:])
-
-	if length > 0 {
-		copyBytesToJS(args[6], out)
-	}
-	copyBytesToJS(args[7], k.tag[:])
-	return length
+	return nil
 }
 
-func (k *cryptoKernels) open(_ js.Value, args []js.Value) any {
-	aadLen := args[3].Int()
-	length := args[5].Int()
-	k.ensureBuffers(aadLen, length)
+func runSealSlot(s *cryptoSlot) int32 {
+	length := s.length
+	plain := s.plain[:length]
+	ct := s.ct[:length]
+	aad := s.aad[:s.aadLen]
+	streamXor(s.key[:], s.nonce[:], plain, length, ct)
+	aeadTag(s.key[:], s.nonce[:], aad, s.aadLen, ct, length, s.tag[:])
+	return int32(length)
+}
 
-	copyBytesFromJS(k.key[:], args[0])
-	copyBytesFromJS(k.nonce[:], args[1])
-	aad := k.aad[:aadLen]
-	if aadLen > 0 {
-		copyBytesFromJS(aad, args[2])
-	}
-	ct := k.inBuf[:length]
-	out := k.outBuf[:length]
-	if length > 0 {
-		copyBytesFromJS(ct, args[4])
-	}
-	copyBytesFromJS(k.tag[:], args[6])
-
-	aeadTag(k.key[:], k.nonce[:], aad, aadLen, ct, length, k.expected[:])
+func runOpenSlot(s *cryptoSlot) int32 {
+	length := s.length
+	ct := s.ct[:length]
+	out := s.out[:length]
+	aad := s.aad[:s.aadLen]
+	aeadTag(s.key[:], s.nonce[:], aad, s.aadLen, ct, length, s.expected[:])
 	var diff byte
 	for i := 0; i < 16; i++ {
-		diff |= k.tag[i] ^ k.expected[i]
+		diff |= s.tag[i] ^ s.expected[i]
 	}
 	if diff != 0 {
 		return -1
 	}
+	streamXor(s.key[:], s.nonce[:], ct, length, out)
+	return int32(length)
+}
 
-	streamXor(k.key[:], k.nonce[:], ct, length, out)
-	if length > 0 {
-		copyBytesToJS(args[7], out)
+//go:wasmexport seal_staged
+func sealStaged(slot uint32) int32 {
+	if slot >= legacySlot {
+		return -1
 	}
-	return length
+	return runSealSlot(&globalCrypto.slots[slot])
+}
+
+//go:wasmexport open_staged
+func openStaged(slot uint32) int32 {
+	if slot >= legacySlot {
+		return -1
+	}
+	return runOpenSlot(&globalCrypto.slots[slot])
+}
+
+func (k *cryptoKernels) readSealOut(_ js.Value, args []js.Value) any {
+	slotIdx := args[0].Int()
+	if slotIdx < 0 || slotIdx >= legacySlot {
+		return nil
+	}
+	s := &k.slots[slotIdx]
+	if s.length > 0 {
+		copyBytesToJS(args[1], s.ct[:s.length])
+	}
+	copyBytesToJS(args[2], s.tag[:])
+	return nil
+}
+
+func (k *cryptoKernels) readOpenOut(_ js.Value, args []js.Value) any {
+	slotIdx := args[0].Int()
+	if slotIdx < 0 || slotIdx >= legacySlot {
+		return nil
+	}
+	s := &k.slots[slotIdx]
+	if s.length > 0 {
+		copyBytesToJS(args[1], s.out[:s.length])
+	}
+	return nil
+}
+
+func (k *cryptoKernels) seal(_ js.Value, args []js.Value) any {
+	s := &k.slots[legacySlot]
+	aadLen := args[3].Int()
+	length := args[5].Int()
+	s.ensureBuffers(aadLen, length)
+	s.aadLen = aadLen
+	s.length = length
+
+	copyBytesFromJS(s.key[:], args[0])
+	copyBytesFromJS(s.nonce[:], args[1])
+	if aadLen > 0 {
+		copyBytesFromJS(s.aad[:aadLen], args[2])
+	}
+	if length > 0 {
+		copyBytesFromJS(s.plain[:length], args[4])
+	}
+
+	ret := runSealSlot(s)
+	if length > 0 {
+		copyBytesToJS(args[6], s.ct[:length])
+	}
+	copyBytesToJS(args[7], s.tag[:])
+	return int(ret)
+}
+
+func (k *cryptoKernels) open(_ js.Value, args []js.Value) any {
+	s := &k.slots[legacySlot]
+	aadLen := args[3].Int()
+	length := args[5].Int()
+	s.ensureBuffers(aadLen, length)
+	s.aadLen = aadLen
+	s.length = length
+
+	copyBytesFromJS(s.key[:], args[0])
+	copyBytesFromJS(s.nonce[:], args[1])
+	if aadLen > 0 {
+		copyBytesFromJS(s.aad[:aadLen], args[2])
+	}
+	if length > 0 {
+		copyBytesFromJS(s.ct[:length], args[4])
+	}
+	copyBytesFromJS(s.tag[:], args[6])
+
+	ret := runOpenSlot(s)
+	if ret >= 0 && length > 0 {
+		copyBytesToJS(args[7], s.out[:length])
+	}
+	return int(ret)
 }
 
 func main() {
-	k := &cryptoKernels{}
+	k := globalCrypto
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("seal", js.FuncOf(k.seal))
-	obj.Set("open", js.FuncOf(k.open))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageSealFn := js.FuncOf(k.stageSeal)
+	readSealOutFn := js.FuncOf(k.readSealOut)
+	readOpenOutFn := js.FuncOf(k.readOpenOut)
+	sealFn := js.FuncOf(k.seal)
+	openFn := js.FuncOf(k.open)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		closeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageSealFn.Release()
+	defer readSealOutFn.Release()
+	defer readOpenOutFn.Release()
+	defer sealFn.Release()
+	defer openFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_seal", stageSealFn)
+	obj.Set("read_seal_out", readSealOutFn)
+	obj.Set("read_open_out", readOpenOutFn)
+	obj.Set("seal", sealFn)
+	obj.Set("open", openFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

@@ -1,9 +1,12 @@
 // image-editing multilang kernels (Dart WasmGC) — exact mirror of the pinned
 // proposal WAT (benchmarks/image-editing/image-editing.wat) and
-// image_kernels.c. Integer-only, so Dart's arithmetic is natively identical;
-// the host passes typed-array views (source pre-loaded into output, mask
-// zeroed) exactly as the linear-memory host pre-stages the fixed offsets.
-// Counters are written into the supplied Uint32List in the canonical
+// image_kernels.c. Integer-only, so Dart's arithmetic is natively identical.
+// Both kernels run on Dart lists the images were copied into before timing
+// (stage_flood_fill, stage_luma_gaussian_pipeline), as the linear-memory
+// variants run on a copy in their memory; the host stages the source, the
+// output pre-loaded with the source and the zeroed mask exactly as the
+// linear-memory host pre-stages the fixed offsets.
+// Counters are written into a Uint32List in the canonical
 // COUNTER_NAMES order (operations … maxFrontier).
 
 import 'dart:js_interop';
@@ -16,8 +19,37 @@ int absdiff(int left, int right) => left >= right ? left - right : right - left;
 
 @JSExport()
 class ImageKernels {
-  @JSExport('flood_fill')
-  void floodFill(
+  // The staged flood_fill input, and the lists the kernel writes. The output
+  // image and the visited mask are in/out arguments: the caller passes the
+  // image and a zeroed mask, and the kernel overwrites both. A pristine copy
+  // of each is kept to restore from.
+  static Uint8List _floodSource = Uint8List(0);
+  static Uint8List _floodBaseOutput = Uint8List(0);
+  static Uint8List _floodBaseMask = Uint8List(0);
+  static Uint8List _floodOutput = Uint8List(0);
+  static Uint8List _floodMask = Uint8List(0);
+  static Uint32List _floodCounters = Uint32List(0);
+  static int _floodWidth = 0;
+  static int _floodHeight = 0;
+  static int _floodSeedX = 0;
+  static int _floodSeedY = 0;
+
+  // The staged luma_gaussian_pipeline input, and the lists the kernel writes.
+  static Uint8List _pipeSource = Uint8List(0);
+  static Uint8List _pipeOutput = Uint8List(0);
+  static Uint8List _pipeLuma = Uint8List(0);
+  static Uint16List _pipeHorizontal = Uint16List(0);
+  static Uint32List _pipeCounters = Uint32List(0);
+  static int _pipeWidth = 0;
+  static int _pipeHeight = 0;
+
+  /// Copies the image, the output image as passed (a copy of the image) and
+  /// the visited mask as passed (zeroed) into Dart lists, and allocates the
+  /// working output, the working mask and the counters. The harness calls
+  /// this once, before timing, the way it writes the image into a
+  /// linear-memory module. Of the counters argument only the length is used.
+  @JSExport('stage_flood_fill')
+  void stageFloodFill(
     JSUint8Array sourceJs,
     JSUint8Array outputJs,
     JSUint8Array maskJs,
@@ -30,7 +62,174 @@ class ImageKernels {
     final source = sourceJs.toDart;
     final output = outputJs.toDart;
     final mask = maskJs.toDart;
-    final counters = countersJs.toDart;
+    _floodSource = Uint8List(source.length)..setRange(0, source.length, source);
+    _floodBaseOutput = Uint8List(output.length)
+      ..setRange(0, output.length, output);
+    _floodBaseMask = Uint8List(mask.length)..setRange(0, mask.length, mask);
+    _floodOutput = Uint8List(output.length);
+    _floodMask = Uint8List(mask.length);
+    _floodCounters = Uint32List(countersJs.toDart.length);
+    _floodWidth = width;
+    _floodHeight = height;
+    _floodSeedX = seedX;
+    _floodSeedY = seedY;
+  }
+
+  /// The timed kernel. It overwrites the output image and the visited mask,
+  /// so each call first restores both, as the harness does for a
+  /// linear-memory module before it calls flood_fill.
+  @JSExport('flood_fill_staged')
+  void floodFillStaged() {
+    final source = _floodSource;
+    final output = _floodOutput;
+    final mask = _floodMask;
+    final counters = _floodCounters;
+    final width = _floodWidth;
+    final height = _floodHeight;
+    final seedX = _floodSeedX;
+    final seedY = _floodSeedY;
+    output.setRange(0, output.length, _floodBaseOutput);
+    mask.setRange(0, mask.length, _floodBaseMask);
+    _floodFill(source, output, mask, counters, width, height, seedX, seedY);
+  }
+
+  /// Copies the output image, the visited mask and the counters of the last
+  /// run to the caller, for the output check.
+  @JSExport('read_flood_fill_out')
+  void readFloodFillOut(
+    JSUint8Array outputJs,
+    JSUint8Array maskJs,
+    JSUint32Array countersJs,
+  ) {
+    outputJs.toDart.setRange(0, _floodOutput.length, _floodOutput);
+    maskJs.toDart.setRange(0, _floodMask.length, _floodMask);
+    countersJs.toDart.setRange(0, _floodCounters.length, _floodCounters);
+  }
+
+  /// Stages, fills and reads back in one call, for callers that pass the
+  /// arrays along.
+  @JSExport('flood_fill')
+  void floodFill(
+    JSUint8Array sourceJs,
+    JSUint8Array outputJs,
+    JSUint8Array maskJs,
+    JSUint32Array countersJs,
+    int width,
+    int height,
+    int seedX,
+    int seedY,
+  ) {
+    stageFloodFill(
+      sourceJs,
+      outputJs,
+      maskJs,
+      countersJs,
+      width,
+      height,
+      seedX,
+      seedY,
+    );
+    floodFillStaged();
+    readFloodFillOut(outputJs, maskJs, countersJs);
+  }
+
+  /// Copies the image into a Dart list and allocates the output image, the
+  /// luma and horizontal-blur planes and the counters. The harness calls this
+  /// once, before timing, the way it writes the image into a linear-memory
+  /// module. Of the output, luma, horizontal and counters arguments only the
+  /// lengths are used.
+  @JSExport('stage_luma_gaussian_pipeline')
+  void stageLumaGaussianPipeline(
+    JSUint8Array sourceJs,
+    JSUint8Array outputJs,
+    JSUint8Array lumaJs,
+    JSUint16Array horizontalJs,
+    JSUint32Array countersJs,
+    int width,
+    int height,
+  ) {
+    final source = sourceJs.toDart;
+    _pipeSource = Uint8List(source.length)..setRange(0, source.length, source);
+    _pipeOutput = Uint8List(outputJs.toDart.length);
+    _pipeLuma = Uint8List(lumaJs.toDart.length);
+    _pipeHorizontal = Uint16List(horizontalJs.toDart.length);
+    _pipeCounters = Uint32List(countersJs.toDart.length);
+    _pipeWidth = width;
+    _pipeHeight = height;
+  }
+
+  /// The timed kernel. It does not modify the image and overwrites all of its
+  /// outputs, so nothing is restored.
+  @JSExport('luma_gaussian_pipeline_staged')
+  void lumaGaussianPipelineStaged() {
+    final source = _pipeSource;
+    final output = _pipeOutput;
+    final luma = _pipeLuma;
+    final horizontal = _pipeHorizontal;
+    final counters = _pipeCounters;
+    final width = _pipeWidth;
+    final height = _pipeHeight;
+    _lumaGaussianPipeline(
+      source,
+      output,
+      luma,
+      horizontal,
+      counters,
+      width,
+      height,
+    );
+  }
+
+  /// Copies the output image, the two planes and the counters of the last run
+  /// to the caller, for the output check.
+  @JSExport('read_luma_gaussian_pipeline_out')
+  void readLumaGaussianPipelineOut(
+    JSUint8Array outputJs,
+    JSUint8Array lumaJs,
+    JSUint16Array horizontalJs,
+    JSUint32Array countersJs,
+  ) {
+    outputJs.toDart.setRange(0, _pipeOutput.length, _pipeOutput);
+    lumaJs.toDart.setRange(0, _pipeLuma.length, _pipeLuma);
+    horizontalJs.toDart.setRange(0, _pipeHorizontal.length, _pipeHorizontal);
+    countersJs.toDart.setRange(0, _pipeCounters.length, _pipeCounters);
+  }
+
+  /// Stages, runs the pipeline and reads back in one call, for callers that
+  /// pass the arrays along.
+  @JSExport('luma_gaussian_pipeline')
+  void lumaGaussianPipeline(
+    JSUint8Array sourceJs,
+    JSUint8Array outputJs,
+    JSUint8Array lumaJs,
+    JSUint16Array horizontalJs,
+    JSUint32Array countersJs,
+    int width,
+    int height,
+  ) {
+    stageLumaGaussianPipeline(
+      sourceJs,
+      outputJs,
+      lumaJs,
+      horizontalJs,
+      countersJs,
+      width,
+      height,
+    );
+    lumaGaussianPipelineStaged();
+    readLumaGaussianPipelineOut(outputJs, lumaJs, horizontalJs, countersJs);
+  }
+
+  static void _floodFill(
+    Uint8List source,
+    Uint8List output,
+    Uint8List mask,
+    Uint32List counters,
+    int width,
+    int height,
+    int seedX,
+    int seedY,
+  ) {
     for (int i = 0; i < 9; i++) {
       counters[i] = 0;
     }
@@ -114,21 +313,15 @@ class ImageKernels {
     counters[8] = maxFrontier;
   }
 
-  @JSExport('luma_gaussian_pipeline')
-  void lumaGaussianPipeline(
-    JSUint8Array sourceJs,
-    JSUint8Array outputJs,
-    JSUint8Array lumaJs,
-    JSUint16Array horizontalJs,
-    JSUint32Array countersJs,
+  static void _lumaGaussianPipeline(
+    Uint8List source,
+    Uint8List output,
+    Uint8List luma,
+    Uint16List horizontal,
+    Uint32List counters,
     int width,
     int height,
   ) {
-    final source = sourceJs.toDart;
-    final output = outputJs.toDart;
-    final luma = lumaJs.toDart;
-    final horizontal = horizontalJs.toDart;
-    final counters = countersJs.toDart;
     for (int i = 0; i < 9; i++) {
       counters[i] = 0;
     }

@@ -164,7 +164,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Replaces cross-interop setRange with manual copy, caches 9-bit FFT bit-reversal table, transposes conv0 and depthwise weights to accumulate all 8 channels in scalar registers (removing 8x redundant modulo and bounds checks), uses bit-shift Q24 requantization, unrolls 8-channel pointwise conv, and computes global average pooling once per hop instead of 12x. Bit-identical counters and FNV-1a digests (0x5d815c70). Measured 4.49x over Dart Track A in Node v25.3.0 (82.32 ms -> 18.32 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Caches 9-bit FFT bit-reversal table, transposes conv0 and depthwise weights to accumulate all 8 channels in scalar registers (removing 8x redundant modulo and bounds checks), uses bit-shift Q24 requantization, unrolls 8-channel pointwise conv, and computes global average pooling once per hop instead of 12x. Bit-identical counters and FNV-1a digests (0x5d815c70)."
     },
     {
       "key": "cpp-simd",

@@ -3,6 +3,10 @@
 // database-olap-chart Go / Wasm (Bundled GC) Track A kernel — exact mirror of
 // benchmarks/multilang-wasm/database-olap-chart/olap.c & olap.dart: u32/u64
 // OLAP aggregation over 10,000 rows × 5 queries with bottom-up stable merge sort.
+//
+// The input is copied into Go memory before timing (stage_run), as the
+// linear-memory variants run on a copy in their memory; the harness then
+// times run_staged and reads the output words back with read_run_out.
 
 package main
 
@@ -72,6 +76,18 @@ type olapKernels struct {
 	counters  [9]uint32
 }
 
+var (
+	// The arrays the kernel works on, as the statics of olap.c. The staged
+	// input is olap.input.
+	olap olapKernels
+
+	// The byte length staged with the input.
+	olapByteLength int
+
+	// What the last run returned.
+	olapWritten uint32
+)
+
 func (k *olapKernels) columnValue(column, row uint32) uint32 {
 	return k.input[header+column*rows+row]
 }
@@ -135,12 +151,39 @@ func (k *olapKernels) stableSort(length, column uint32, descending bool) {
 	}
 }
 
-func (k *olapKernels) run(_ js.Value, args []js.Value) any {
-	byteLength := args[2].Int()
+// stageRun copies the input into Go memory and remembers the byte length. The
+// harness calls it once, before timing, the way it writes the input into a
+// linear-memory module. The result argument is not used: the kernel writes
+// olap.result, which holds outputWords words, as result_words does in olap.c.
+func stageRun(inputJs js.Value, _ js.Value, byteLength int) {
+	copyU32ToGo(olap.input[:], inputJs)
+	olapByteLength = byteLength
+}
+
+// runStaged is the timed entry point: the kernel on the staged input. It is
+// a Wasm export, which the page calls directly, like a C export. A function
+// published through js.FuncOf is dispatched through wasm_exec.js and the Go
+// scheduler on every call; only the entry points that run once go that way.
+// The kernel does not modify its input, so nothing is restored.
+//
+//go:wasmexport run_staged
+func runStaged() uint32 {
+	olapWritten = olap.run(olapByteLength)
+	return olapWritten
+}
+
+// readRunOut copies the output words of the last run to the caller, for the
+// output check. A run that rejected its input wrote nothing.
+func readRunOut(resultJs js.Value) {
+	copyU32ToJS(resultJs, olap.result[:olapWritten])
+}
+
+// run is the kernel, a mirror of run(byte_length) in olap.c: it works on the
+// arrays of k as olap.c works on its statics.
+func (k *olapKernels) run(byteLength int) uint32 {
 	if byteLength != expectedBytes {
 		return 0
 	}
-	copyU32ToGo(k.input[:], args[0])
 	if k.input[0] != magic ||
 		k.input[1] != 1 ||
 		k.input[2] != rows ||
@@ -241,8 +284,7 @@ func (k *olapKernels) run(_ js.Value, args []js.Value) any {
 		}
 	}
 
-	copyU32ToJS(args[1], k.result[:])
-	return int(outputWords)
+	return outputWords
 }
 
 func (k *olapKernels) counter(_ js.Value, args []js.Value) any {
@@ -254,17 +296,42 @@ func (k *olapKernels) counter(_ js.Value, args []js.Value) any {
 }
 
 func main() {
-	k := &olapKernels{}
 	done := make(chan struct{})
 	var closeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("run", js.FuncOf(k.run))
-	obj.Set("counter", js.FuncOf(k.counter))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	// run stages, runs and reads back in one call, for callers that pass
+	// their arrays along. Nothing times it.
+	runFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		stageRun(args[0], args[1], args[2].Int())
+		written := runStaged()
+		readRunOut(args[1])
+		return int(written)
+	})
+	stageRunFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		stageRun(args[0], args[1], args[2].Int())
+		return nil
+	})
+	readRunOutFn := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		readRunOut(args[0])
+		return nil
+	})
+	counterFn := js.FuncOf(olap.counter)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		closeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("run", runFn)
+	obj.Set("stage_run", stageRunFn)
+	obj.Set("read_run_out", readRunOutFn)
+	obj.Set("counter", counterFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
+	runFn.Release()
+	stageRunFn.Release()
+	readRunOutFn.Release()
+	counterFn.Release()
+	disposeFn.Release()
 }

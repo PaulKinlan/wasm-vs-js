@@ -22,6 +22,7 @@ class TableSortKernels {
   final Int32List _mergeTmp = Int32List(_rows);
   final Uint8List _sa = Uint8List(8);
   final Uint8List _sb = Uint8List(8);
+  final Uint32List _results = Uint32List(5);
 
   int _seed = 0;
 
@@ -130,10 +131,11 @@ class TableSortKernels {
     }
   }
 
-  @JSExport('table_sort_trace')
-  int tableSortTrace(JSUint32Array resultsJs) {
-    final results = resultsJs.toDart;
+  @JSExport('stage_table_sort_trace')
+  void stageTableSortTrace(JSUint32Array resultsJs) {}
 
+  @JSExport('table_sort_trace_staged')
+  int tableSortTraceStaged() {
     for (var i = 0; i < _rows; i++) {
       _scores[i] = (i * 37) % 1000;
       _filt[i] = i;
@@ -190,11 +192,22 @@ class TableSortKernels {
       pageScoreSum = (pageScoreSum + _scores[_filt[i]]) & _u32;
     }
 
-    results[0] = filteredCount;
-    results[1] = totalSorts;
-    results[2] = totalFilters;
-    results[3] = sliceLen;
-    results[4] = pageScoreSum;
+    _results[0] = filteredCount;
+    _results[1] = totalSorts;
+    _results[2] = totalFilters;
+    _results[3] = sliceLen;
+    _results[4] = pageScoreSum;
+    return pageScoreSum;
+  }
+
+  @JSExport('table_sort_trace_out')
+  int tableSortTraceOut(int i) => _results[i];
+
+  @JSExport('table_sort_trace')
+  int tableSortTrace(JSUint32Array resultsJs) {
+    stageTableSortTrace(resultsJs);
+    final pageScoreSum = tableSortTraceStaged();
+    resultsJs.toDart.setRange(0, 5, _results);
     return pageScoreSum;
   }
 }

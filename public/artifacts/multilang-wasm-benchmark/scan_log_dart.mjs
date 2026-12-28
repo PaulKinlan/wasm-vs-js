@@ -43,7 +43,9 @@ class CompiledApp {
   //   callback that should be invoked for each loaded module with 2 arguments:
   //   (1) the module name, (2) the loaded module in a format supported by
   //   `WebAssembly.compile` or `WebAssembly.compileStreaming`. The callback
-  //   returns a Promise that resolves when the module is instantiated.
+  //   returns a Promise that resolves to `{module, instance}` (the compiled
+  //   `WebAssembly.Module` and instantiated `WebAssembly.Instance`) when the
+  //   module is instantiated.
   //   loadDeferredModules should return a Promise that resolves when all the
   //   modules have been loaded and the callback promises have resolved.
   // `loadDeferredId` is a JS function that takes load ID produced by the
@@ -52,8 +54,9 @@ class CompiledApp {
   //   takes a callback that should be invoked for each loaded module with 2
   //   arguments: (1) the module name, (2) the loaded module in a format
   //   supported by `WebAssembly.compile` or `WebAssembly.compileStreaming`.
-  //   The callback returns a Promise that resolves when the module is
-  //   instantiated.
+  //   The callback returns a Promise that resolves to `{module, instance}`
+  //   (the compiled `WebAssembly.Module` and instantiated
+  //   `WebAssembly.Instance`) when the module is instantiated.
   //   loadDeferredId should return a Promise that resolves when all the
   //   modules have been loaded and the callback promises have resolved.
   async instantiate(additionalImports, {loadDeferredModules, loadDeferredId} = {}) {
@@ -88,11 +91,13 @@ class CompiledApp {
 
     // Imports
     const dart2wasm = {
-            AB: (o, p) => o[p],
+            AB: Function.prototype.call.bind(DataView.prototype.getFloat64),
       B: s => printToConsole(s),
-      BB: () => globalThis,
+      BB: Function.prototype.call.bind(DataView.prototype.getFloat32),
       C: Function.prototype.call.bind(Number.prototype.toString),
-      D: Function.prototype.call.bind(BigInt.prototype.toString),
+      CB: Function.prototype.call.bind(DataView.prototype.getUint32),
+      D: Function.prototype.call.bind(String.prototype.indexOf),
+      DB: Function.prototype.call.bind(DataView.prototype.getInt32),
       E: (exn) => {
         let stackString = exn.toString();
         let frames = stackString.split('\n');
@@ -102,65 +107,27 @@ class CompiledApp {
         }
         return frames.slice(drop).join('\n');
       },
-      F: () => new Error().stack,
-      G: s => JSON.stringify(s),
-      H: Function.prototype.call.bind(Number.prototype.toString),
-      I: Function.prototype.call.bind(String.prototype.indexOf),
-      J: (s, p, i) => s.lastIndexOf(p, i),
-      K: (exn) => {
+      EB: Function.prototype.call.bind(DataView.prototype.getUint16),
+      F: o => String(o),
+      FB: Function.prototype.call.bind(DataView.prototype.getInt16),
+      G: () => new Error().stack,
+      GB: Function.prototype.call.bind(DataView.prototype.getUint8),
+      H: s => JSON.stringify(s),
+      HB: Function.prototype.call.bind(DataView.prototype.getInt8),
+      I: (s, p, i) => s.lastIndexOf(p, i),
+      IB: (o, i) => o[i],
+      J: Function.prototype.call.bind(Number.prototype.toString),
+      JB: o => o.length,
+      K: Function.prototype.call.bind(BigInt.prototype.toString),
+      KB: o => o,
+      L: (exn) => {
         if (exn instanceof Error) {
           return exn.stack;
         } else {
           return null;
         }
       },
-      L: o => o === undefined,
-      M: o => String(o),
-      N: x0 => { globalThis.dartKernels = x0 },
-      O: (l, r) => l === r,
-      P: x0 => x0.random(),
-      Q: o => o,
-      R: o => {
-        if (o === undefined || o === null) return 0;
-        if (typeof o === 'number') return 1;
-        return 2;
-      },
-      S: () => globalThis.Math,
-      T: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3,x4,x5,x6,x7,x8,x9) { return wasmFunction(f,arguments.length,x0,x1,x2,x3,x4,x5,x6,x7,x8,x9) }),
-      U: (o, p, v) => o[p] = v,
-      V: Function.prototype.call.bind(DataView.prototype.setUint32),
-      W: Function.prototype.call.bind(DataView.prototype.getUint32),
-      X: Function.prototype.call.bind(DataView.prototype.getUint8),
-      Y: (o) => new DataView(o.buffer, o.byteOffset, o.byteLength),
-      Z: Function.prototype.call.bind(Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength').get),
-      a: o => {
-        if (o === null || o === undefined) return 0;
-        if (o instanceof Uint32Array) return 1;
-        return 2;
-      },
-      b: o => {
-        if (o === null || o === undefined) return 0;
-        if (o instanceof Uint8Array) return 1;
-        return 2;
-      },
-      c: o => o,
-      d: o => o,
-      e: o => typeof o === 'function' && o[jsWrappedDartFunctionSymbol] === true,
-      f: f => f.dartFunction,
-      g: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
-      h: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1) { return wasmFunction(f,arguments.length,x0,x1) }),
-      i: (p, s, f) => p.then(s, (e) => f(e, e === undefined)),
-      j: (c) =>
-      queueMicrotask(() => dartInstance.exports.$invokeCallback(c)),
-      k: Function.prototype.call.bind(DataView.prototype.getFloat64),
-      l: Function.prototype.call.bind(DataView.prototype.getFloat32),
-      m: Function.prototype.call.bind(DataView.prototype.getInt32),
-      n: Function.prototype.call.bind(DataView.prototype.getUint16),
-      o: Function.prototype.call.bind(DataView.prototype.getInt16),
-      p: Function.prototype.call.bind(DataView.prototype.getInt8),
-      q: (o, i) => o[i],
-      r: o => o.length,
-      s: o => {
+      LB: o => {
         if (o === undefined) return 1;
         var type = typeof o;
         if (type === 'boolean') return 2;
@@ -188,13 +155,106 @@ class CompiledApp {
         if (o instanceof Promise) return 18;
         return 19;
       },
-      t: (o, m, a) => o[m].apply(o, a),
-      u: x0 => new Array(x0),
-      v: o => [o],
-      w: (o0, o1) => [o0, o1],
-      x: (o0, o1, o2) => [o0, o1, o2],
-      y: (o0, o1, o2, o3) => [o0, o1, o2, o3],
-      z: (x0,x1,x2) => { x0[x1] = x2 },
+      M: o => o === undefined,
+      MB: o => o,
+      N: x0 => { globalThis.dartKernels = x0 },
+      NB: x0 => new Uint32Array(x0),
+      O: (l, r) => l === r,
+      OB: (jsArray, jsArrayOffset, wasmArray, wasmArrayOffset, length) => {
+        const getValue = dartInstance.exports.$wasmI32ArrayGet;
+        for (let i = 0; i < length; i++) {
+          jsArray[jsArrayOffset + i] = getValue(wasmArray, wasmArrayOffset + i);
+        }
+      },
+      P: x0 => x0.random(),
+      PB: Function.prototype.call.bind(DataView.prototype.setUint32),
+      Q: o => o,
+      QB: Function.prototype.call.bind(DataView.prototype.setUint8),
+      R: o => {
+        if (o === undefined || o === null) return 0;
+        if (typeof o === 'number') return 1;
+        return 2;
+      },
+      RB: (t, s) => t.set(s),
+      S: () => globalThis.Math,
+      SB: (o, start, length) => new Uint32Array(o.buffer, o.byteOffset + start, length),
+      T: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3,x4,x5,x6,x7,x8,x9) { return wasmFunction(f,arguments.length,x0,x1,x2,x3,x4,x5,x6,x7,x8,x9) }),
+      TB: (o, start, length) => new Uint8Array(o.buffer, o.byteOffset + start, length),
+      U: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      UB: o => {
+        if (o === null || o === undefined) return 0;
+        if (o instanceof Uint32Array) return 1;
+        return 2;
+      },
+      V: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3,x4,x5) { return wasmFunction(f,arguments.length,x0,x1,x2,x3,x4,x5) }),
+      VB: b => !!b,
+      W: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1,x2,x3,x4,x5,x6,x7,x8,x9) { return wasmFunction(f,arguments.length,x0,x1,x2,x3,x4,x5,x6,x7,x8,x9) }),
+      WB: x0 => new Uint8Array(x0),
+      X: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      XB: o => {
+        if (o === null || o === undefined) return 0;
+        if (o instanceof Uint8Array) return 1;
+        return 2;
+      },
+      Y: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      YB: (helper, jsTypedArray, jsOffset, wasmArray, wasmArrayOffset, length) => {
+        if (length <= 24) {
+          helper.fromArray(wasmArray, wasmArrayOffset, length);
+          const buffer = helper.buffer;
+          for (let i = 0; i < length; i++) {
+            jsTypedArray[jsOffset + i] = buffer[i];
+          }
+          return;
+        }
+        for (let i = 0; i < length; i += 65536) {
+          const n = Math.min(length - i, 65536);
+          helper.fromArray(wasmArray, wasmArrayOffset + i, n);
+          jsTypedArray.set(helper.buffer.subarray(0, n), jsOffset + i);
+        }
+      },
+      Z: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      ZB: () => ({
+        buffer: new Uint8Array(dartInstance.exports.$copyMemory.buffer),
+        toArray: dartInstance.exports.$copyMemoryToWasmI8Array,
+        fromArray: dartInstance.exports.$copyWasmI8ArrayToMemory,
+      }),
+      a: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      aB: (o, p, v) => o[p] = v,
+      b: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      bB: (o, m, a) => o[m].apply(o, a),
+      c: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      cB: x0 => new Array(x0),
+      d: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      dB: o => [o],
+      e: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      eB: (o0, o1) => [o0, o1],
+      f: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      fB: (o0, o1, o2) => [o0, o1, o2],
+      g: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      gB: (o0, o1, o2, o3) => [o0, o1, o2, o3],
+      h: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      hB: (x0,x1,x2) => { x0[x1] = x2 },
+      i: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      iB: (o, p) => o[p],
+      j: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      jB: () => globalThis,
+      k: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      l: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      m: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      n: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      o: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      p: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      q: (wasmFunction,f) => finalizeWrapper(f, function() { return wasmFunction(f,arguments.length) }),
+      r: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      s: f => f.dartFunction,
+      t: o => typeof o === 'function' && o[jsWrappedDartFunctionSymbol] === true,
+      u: (wasmFunction,f) => finalizeWrapper(f, function(x0) { return wasmFunction(f,arguments.length,x0) }),
+      v: (wasmFunction,f) => finalizeWrapper(f, function(x0,x1) { return wasmFunction(f,arguments.length,x0,x1) }),
+      w: (p, s, f) => p.then(s, (e) => f(e, e === undefined)),
+      x: (c) =>
+      queueMicrotask(() => dartInstance.exports.$invokeCallback(c)),
+      y: Function.prototype.call.bind(Object.getOwnPropertyDescriptor(DataView.prototype, 'byteLength').get),
+      z: (o) => new DataView(o.buffer, o.byteOffset, o.byteLength),
 
     };
 

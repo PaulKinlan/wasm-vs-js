@@ -41,6 +41,9 @@ type zstdWorkspace struct {
 var (
 	uint8ArrayCtor js.Value
 	zws            zstdWorkspace
+
+	// The length of the staged input, which is in zws.inputBuf.
+	zstdInputLen int
 )
 
 func asUint8Array(ta js.Value) js.Value {
@@ -494,12 +497,33 @@ func (w *zstdWorkspace) decompressFrame(compLen int) bool {
 	return true
 }
 
-func (w *zstdWorkspace) roundtrip(inputJs js.Value, inputLen int) uint32 {
+// stageZstdRoundtrip copies the input into Go memory and remembers its
+// length. The harness calls it once, before timing, the way it writes the
+// input into a linear-memory module.
+func stageZstdRoundtrip(inputJs js.Value, inputLen int) {
+	zstdInputLen = inputLen
+	if inputLen > 0 && inputLen <= maxInput {
+		js.CopyBytesToGo(zws.inputBuf[:inputLen], asUint8Array(inputJs))
+	}
+}
+
+// zstdRoundtripStaged is the timed entry point: the kernel on the staged
+// input. It is a Wasm export, which the page calls directly, like a C
+// export. A function published through js.FuncOf is dispatched through
+// wasm_exec.js and the Go scheduler on every call; only the entry points
+// that run once go that way. The kernel does not modify its input, so
+// nothing is restored.
+//
+//go:wasmexport zstd_roundtrip_staged
+func zstdRoundtripStaged() uint32 {
+	return zws.roundtrip(zstdInputLen)
+}
+
+// roundtrip is the kernel, a mirror of zstd_roundtrip in zstd_roundtrip.c:
+// it takes the length of the input that is in the workspace's inputBuf.
+func (w *zstdWorkspace) roundtrip(inputLen int) uint32 {
 	if inputLen < 0 || inputLen > maxInput {
 		return 0
-	}
-	if inputLen > 0 {
-		js.CopyBytesToGo(w.inputBuf[:inputLen], asUint8Array(inputJs))
 	}
 	src := w.inputBuf[:inputLen]
 
@@ -528,8 +552,15 @@ func main() {
 	done := make(chan struct{})
 	closed := false
 
+	// zstd_roundtrip stages and runs in one call, for callers that pass the
+	// input along. Nothing times it.
 	zstdFn := js.FuncOf(func(this js.Value, args []js.Value) any {
-		return zws.roundtrip(args[0], args[1].Int())
+		stageZstdRoundtrip(args[0], args[1].Int())
+		return zstdRoundtripStaged()
+	})
+	stageZstdFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageZstdRoundtrip(args[0], args[1].Int())
+		return nil
 	})
 	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !closed {
@@ -541,10 +572,12 @@ func main() {
 
 	obj := js.Global().Get("Object").New()
 	obj.Set("zstd_roundtrip", zstdFn)
+	obj.Set("stage_zstd_roundtrip", stageZstdFn)
 	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done
 	zstdFn.Release()
+	stageZstdFn.Release()
 	disposeFn.Release()
 }

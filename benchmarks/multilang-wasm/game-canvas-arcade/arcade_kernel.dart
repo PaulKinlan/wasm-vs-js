@@ -18,20 +18,29 @@ const int _u32 = 0xFFFFFFFF;
 @JSExport()
 class ArcadeKernels {
   final Uint8List _fixture = Uint8List(_fixtureBytes);
+  final Uint32List _results = Uint32List(8);
+  int _fixtureLen = 0;
 
   int _read16(int at) => _fixture[at] | (_fixture[at + 1] << 8);
   int _read32(int at) => (_read16(at) | (_read16(at + 2) << 16)) & _u32;
 
   int _mix(int h, int v) => ((h ^ v) * 16777619) & _u32;
 
-  @JSExport('arcade_trace')
-  int arcade_trace(
+  @JSExport('stage_arcade_trace')
+  void stageArcadeTrace(
     JSUint8Array fixtureJs,
     JSUint32Array resultsJs,
     int fixtureLen,
   ) {
-    if (fixtureLen != _fixtureBytes) return 1;
-    _fixture.setRange(0, _fixtureBytes, fixtureJs.toDart);
+    _fixtureLen = fixtureLen;
+    if (fixtureLen == _fixtureBytes) {
+      _fixture.setRange(0, _fixtureBytes, fixtureJs.toDart);
+    }
+  }
+
+  @JSExport('arcade_trace_staged')
+  int arcadeTraceStaged() {
+    if (_fixtureLen != _fixtureBytes) return 1;
     if (_read32(0) != _frames) return 2;
 
     var state = 0x54a1c9e7;
@@ -84,16 +93,32 @@ class ArcadeKernels {
     }
 
     final semantic = _mix(_mix(state, draw), audio);
-    final results = resultsJs.toDart;
-    results[0] = semantic;
-    results[1] = state;
-    results[2] = draw;
-    results[3] = audio;
-    results[4] = entityUpdates;
-    results[5] = collisionTests;
-    results[6] = drawCommands;
-    results[7] = audioEvents;
+    _results[0] = semantic;
+    _results[1] = state;
+    _results[2] = draw;
+    _results[3] = audio;
+    _results[4] = entityUpdates;
+    _results[5] = collisionTests;
+    _results[6] = drawCommands;
+    _results[7] = audioEvents;
     return 0;
+  }
+
+  @JSExport('arcade_trace_out')
+  int arcadeTraceOut(int i) => _results[i];
+
+  @JSExport('arcade_trace')
+  int arcade_trace(
+    JSUint8Array fixtureJs,
+    JSUint32Array resultsJs,
+    int fixtureLen,
+  ) {
+    stageArcadeTrace(fixtureJs, resultsJs, fixtureLen);
+    final status = arcadeTraceStaged();
+    if (status == 0) {
+      resultsJs.toDart.setRange(0, 8, _results);
+    }
+    return status;
   }
 }
 

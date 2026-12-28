@@ -324,7 +324,7 @@ Deno.test("ml.numeric-kernels.v1: every engine runs all six kernels", () => {
   // were doing roughly twice the work and being reported as slower for it.
   for (const kernel of ["gemmI8", "convI8", "softmaxI8"]) {
     assert(
-      block.includes(`k.${kernel}(`),
+      block.includes(`k.${kernel}_staged(`),
       `the Dart engine must run ${kernel}, not only the f32 kernels`,
     );
   }

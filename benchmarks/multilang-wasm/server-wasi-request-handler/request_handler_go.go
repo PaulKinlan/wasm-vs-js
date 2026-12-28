@@ -62,6 +62,8 @@ type handlerState struct {
 	macOut   [32]byte
 	msgBuf   [64]byte
 	respBuf  [128]byte
+	inputLen int
+	results  [6]uint32
 }
 
 var rh handlerState
@@ -225,9 +227,8 @@ func hexVal(b byte) int {
 	return -1
 }
 
-func requestHandler(_ js.Value, args []js.Value) any {
+func stageRequestHandler(_ js.Value, args []js.Value) any {
 	inputJs := args[0]
-	resultsJs := args[1]
 	length := args[2].Int()
 	if length < 0 {
 		length = 0
@@ -235,11 +236,16 @@ func requestHandler(_ js.Value, args []js.Value) any {
 	if length > maxInputBytes {
 		length = maxInputBytes
 	}
-
-	inputBuf := rh.inputBuf[:length]
+	rh.inputLen = length
 	if length > 0 {
-		js.CopyBytesToGo(inputBuf, inputJs)
+		js.CopyBytesToGo(rh.inputBuf[:length], inputJs)
 	}
+	return nil
+}
+
+func runRequestHandler() uint32 {
+	length := rh.inputLen
+	inputBuf := rh.inputBuf[:length]
 
 	for sku := uint32(0); sku < skuCount; sku++ {
 		rh.invPrice[sku] = 199 + ((sku*37+13)%50)*100
@@ -485,17 +491,26 @@ func requestHandler(_ js.Value, args []js.Value) any {
 		}
 	}
 
-	var results [6]uint32
-	results[0] = totalReqs
-	results[1] = okCount
-	results[2] = authFailCount
-	results[3] = oosCount
-	results[4] = revenueCentsLo
-	results[5] = responseHash
-
-	raw := unsafe.Slice((*byte)(unsafe.Pointer(&results[0])), len(results)*4)
-	js.CopyBytesToJS(asUint8Array(resultsJs), raw)
+	rh.results[0] = totalReqs
+	rh.results[1] = okCount
+	rh.results[2] = authFailCount
+	rh.results[3] = oosCount
+	rh.results[4] = revenueCentsLo
+	rh.results[5] = responseHash
 	return responseHash
+}
+
+//go:wasmexport request_handler_staged
+func requestHandlerStaged() uint32 {
+	return runRequestHandler()
+}
+
+func requestHandler(this js.Value, args []js.Value) any {
+	stageRequestHandler(this, args)
+	hash := runRequestHandler()
+	raw := unsafe.Slice((*byte)(unsafe.Pointer(&rh.results[0])), len(rh.results)*4)
+	js.CopyBytesToJS(asUint8Array(args[1]), raw)
+	return hash
 }
 
 func main() {
@@ -503,12 +518,20 @@ func main() {
 	done := make(chan struct{})
 	var disposeOnce sync.Once
 
-	obj := js.Global().Get("Object").New()
-	obj.Set("request_handler", js.FuncOf(requestHandler))
-	obj.Set("__dispose", js.FuncOf(func(_ js.Value, _ []js.Value) any {
+	stageFn := js.FuncOf(stageRequestHandler)
+	legacyFn := js.FuncOf(requestHandler)
+	disposeFn := js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		disposeOnce.Do(func() { close(done) })
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_request_handler", stageFn)
+	obj.Set("request_handler", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done

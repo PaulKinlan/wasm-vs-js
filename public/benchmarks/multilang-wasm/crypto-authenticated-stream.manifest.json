@@ -158,7 +158,7 @@
       "baseline": "dart",
       "equivalence": "bit-identical",
       "optimizationLevel": "4",
-      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Eliminates O(N^2) Uint8List.sublist copies in Poly1305 and all per-block/per-call allocations, scalarizes the 16-word ChaCha20 state and 10 double-rounds into local registers, and uses offset-based Poly1305 accumulation. Bit-identical RFC 8439 AEAD (0x4c255808). Measured 3.15x over Dart Track A in Node v25.3.0 (0.2403 ms -> 0.0763 ms)."
+      "optimizationLog": "Compiled with dart2wasm -O4 (--no-source-maps). Eliminates O(N^2) Uint8List.sublist copies in Poly1305 and all per-block/per-call allocations, scalarizes the 16-word ChaCha20 state and 10 double-rounds into local registers, and uses offset-based Poly1305 accumulation. Bit-identical RFC 8439 AEAD (0x4c255808)."
     },
     {
       "key": "cpp-simd",

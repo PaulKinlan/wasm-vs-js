@@ -486,10 +486,15 @@ func (s *rigidState) snapshot(cp uint32) {
 	}
 }
 
-func runSim(_ js.Value, args []js.Value) any {
+var (
+	stagedSteps int
+	stagedEvery int
+)
+
+func stageRun(_ js.Value, args []js.Value) any {
 	fixtureJs := args[0]
-	timesteps := args[1].Int()
-	checkpointEvery := args[2].Int()
+	stagedSteps = args[1].Int()
+	stagedEvery = args[2].Int()
 
 	fixtureLen := fixtureJs.Get("byteLength").Int()
 	if cap(eng.fixture) < fixtureLen {
@@ -499,6 +504,14 @@ func runSim(_ js.Value, args []js.Value) any {
 	if fixtureLen > 0 {
 		js.CopyBytesToGo(eng.fixture, fixtureJs)
 	}
+	return nil
+}
+
+//go:wasmexport run_staged
+func runStaged() int32 {
+	timesteps := stagedSteps
+	checkpointEvery := stagedEvery
+	fixtureLen := len(eng.fixture)
 
 	if fixtureLen < kHeaderBytes ||
 		eng.u32(8) != 2 ||
@@ -643,6 +656,11 @@ func runSim(_ js.Value, args []js.Value) any {
 	return 0
 }
 
+func runSim(this js.Value, args []js.Value) any {
+	stageRun(this, args)
+	return int(runStaged())
+}
+
 func resultPtr(_ js.Value, _ []js.Value) any {
 	return 0
 }
@@ -670,6 +688,7 @@ func main() {
 	var disposeOnce sync.Once
 
 	obj := js.Global().Get("Object").New()
+	obj.Set("stage_run", js.FuncOf(stageRun))
 	obj.Set("run", js.FuncOf(runSim))
 	obj.Set("result_ptr", js.FuncOf(resultPtr))
 	obj.Set("counters", js.FuncOf(getCounters))

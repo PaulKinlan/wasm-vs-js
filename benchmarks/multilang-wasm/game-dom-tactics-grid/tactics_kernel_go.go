@@ -38,11 +38,15 @@ type tacticsKernel struct {
 	team      [tacticsUnits]uint8
 	position  [tacticsUnits]uint16
 
-	stamp    uint16
-	state    uint32
-	expanded uint32
-	los      uint32
+	stamp      uint16
+	state      uint32
+	expanded   uint32
+	los        uint32
+	fixtureLen int
+	results    [13]uint32
 }
+
+var globalKernel = &tacticsKernel{}
 
 func (k *tacticsKernel) read16(at int) uint32 {
 	return uint32(k.fixture[at]) | (uint32(k.fixture[at+1]) << 8)
@@ -169,15 +173,19 @@ func (k *tacticsKernel) visible(start, goal int) bool {
 	}
 }
 
-func (k *tacticsKernel) tacticsTrace(this js.Value, args []js.Value) any {
+func (k *tacticsKernel) stageTacticsTrace(this js.Value, args []js.Value) any {
 	fixtureJs := args[0]
-	resultsJs := args[1]
-	fixtureLen := args[2].Int()
+	k.fixtureLen = args[2].Int()
+	if k.fixtureLen == tacticsFixtureBytes {
+		js.CopyBytesToGo(k.fixture[:], fixtureJs)
+	}
+	return nil
+}
 
-	if fixtureLen != tacticsFixtureBytes {
+func (k *tacticsKernel) runTacticsTrace() int32 {
+	if k.fixtureLen != tacticsFixtureBytes {
 		return 1
 	}
-	js.CopyBytesToGo(k.fixture[:], fixtureJs)
 	if k.read32(0) != 64 || k.read32(8) != 128 {
 		return 2
 	}
@@ -345,23 +353,45 @@ func (k *tacticsKernel) tacticsTrace(this js.Value, args []js.Value) any {
 		}
 	}
 
-	var results [13]uint32
-	results[0] = k.state
-	results[1] = finalUnit
-	results[2] = finalOccupancy
-	results[3] = finalInitiative
-	results[4] = finalObjective
-	results[5] = finalDom
-	results[6] = finalFocus
-	results[7] = finalAccessibility
-	results[8] = turns
-	results[9] = k.expanded
-	results[10] = k.los
-	results[11] = updates
-	results[12] = mutations
+	k.results[0] = k.state
+	k.results[1] = finalUnit
+	k.results[2] = finalOccupancy
+	k.results[3] = finalInitiative
+	k.results[4] = finalObjective
+	k.results[5] = finalDom
+	k.results[6] = finalFocus
+	k.results[7] = finalAccessibility
+	k.results[8] = turns
+	k.results[9] = k.expanded
+	k.results[10] = k.los
+	k.results[11] = updates
+	k.results[12] = mutations
+	return 0
+}
 
-	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&results[0])), len(results)*4)
-	js.CopyBytesToJS(asUint8Array(resultsJs), resBytes)
+//go:wasmexport tactics_trace_staged
+func tacticsTraceStaged() int32 {
+	return globalKernel.runTacticsTrace()
+}
+
+//go:wasmexport tactics_trace_out
+func tacticsTraceOut(i uint32) uint32 {
+	return globalKernel.results[i]
+}
+
+func (k *tacticsKernel) readTacticsTraceOut(this js.Value, args []js.Value) any {
+	resBytes := unsafe.Slice((*byte)(unsafe.Pointer(&k.results[0])), len(k.results)*4)
+	js.CopyBytesToJS(asUint8Array(args[0]), resBytes)
+	return nil
+}
+
+func (k *tacticsKernel) tacticsTrace(this js.Value, args []js.Value) any {
+	k.stageTacticsTrace(this, args)
+	status := k.runTacticsTrace()
+	if status != 0 {
+		return int(status)
+	}
+	k.readTacticsTraceOut(this, args[1:2])
 	return 0
 }
 
@@ -370,16 +400,26 @@ func main() {
 	done := make(chan struct{})
 	disposed := false
 
-	kernel := &tacticsKernel{}
-	obj := js.Global().Get("Object").New()
-	obj.Set("tactics_trace", js.FuncOf(kernel.tacticsTrace))
-	obj.Set("__dispose", js.FuncOf(func(this js.Value, args []js.Value) any {
+	stageFn := js.FuncOf(globalKernel.stageTacticsTrace)
+	readFn := js.FuncOf(globalKernel.readTacticsTraceOut)
+	legacyFn := js.FuncOf(globalKernel.tacticsTrace)
+	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !disposed {
 			disposed = true
 			close(done)
 		}
 		return nil
-	}))
+	})
+	defer stageFn.Release()
+	defer readFn.Release()
+	defer legacyFn.Release()
+	defer disposeFn.Release()
+
+	obj := js.Global().Get("Object").New()
+	obj.Set("stage_tactics_trace", stageFn)
+	obj.Set("read_tactics_trace_out", readFn)
+	obj.Set("tactics_trace", legacyFn)
+	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 	<-done
 }

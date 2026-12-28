@@ -6,8 +6,10 @@
 // Builds a 1,000-entry fixed-Huffman DEFLATE ZIP archive in memory, parses the
 // EOCD and central directory, generates the listing buffer, inflates the 4
 // selected entries (< 1,000), and computes FNV-1a digests over the archive and
-// extracted buffers. All 17 u32 counters/digests are written to caller-owned
-// `resultsJs`.
+// extracted buffers. All 17 u32 counters/digests are written to a Go slice
+// allocated before timing (stage_zip_build), as the linear-memory variants
+// write them into their memory; the harness times zip_build_staged and reads
+// the counters back with read_zip_build_out.
 package main
 
 import (
@@ -402,11 +404,39 @@ func appendU32LE(dst []byte, v uint32) []byte {
 	return append(dst, byte(v), byte(v>>8), byte(v>>16), byte(v>>24))
 }
 
-func zipBuild(resultsJs js.Value) int {
-	var counters [17]uint32
-	defer func() {
-		js.CopyBytesToJS(asUint8Array(resultsJs), u32AsBytes(counters[:]))
-	}()
+// The counters of the last run.
+var zipCounters []uint32
+
+// stageZipBuild allocates the counters the kernel writes. The harness calls
+// it once, before timing, the way a linear-memory module has its counters
+// laid out in memory. The kernel has no input array; of the results argument
+// only the length is used.
+func stageZipBuild(resultsJs js.Value) {
+	zipCounters = make([]uint32, resultsJs.Length())
+}
+
+// zipBuildStaged is the timed entry point: the kernel on the staged counters.
+// It is a Wasm export, which the page calls directly, like a C export. A
+// function published through js.FuncOf is dispatched through wasm_exec.js and
+// the Go scheduler on every call; only the entry points that run once go
+// that way. The kernel has no input, so nothing is restored.
+//
+//go:wasmexport zip_build_staged
+func zipBuildStaged() int32 {
+	return int32(zipBuild(zipCounters))
+}
+
+// readZipBuildOut copies the counters of the last run to the caller, for the
+// output check.
+func readZipBuildOut(resultsJs js.Value) {
+	js.CopyBytesToJS(asUint8Array(resultsJs), u32AsBytes(zipCounters))
+}
+
+// zipBuild is the kernel, a mirror of zip_kernel.c's zip_build.
+func zipBuild(counters []uint32) int {
+	for i := 0; i < 17; i++ {
+		counters[i] = 0
+	}
 
 	archive := make([]byte, 0, 262144)
 	extracted := make([]byte, 0, 1024)
@@ -561,8 +591,21 @@ func main() {
 	done := make(chan struct{})
 	closed := false
 
+	// zip_build stages, runs and reads back in one call, for callers that
+	// pass their array along. Nothing times it.
 	zipBuildFn := js.FuncOf(func(this js.Value, args []js.Value) any {
-		return zipBuild(args[0])
+		stageZipBuild(args[0])
+		status := zipBuildStaged()
+		readZipBuildOut(args[0])
+		return status
+	})
+	stageZipBuildFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		stageZipBuild(args[0])
+		return nil
+	})
+	readZipBuildOutFn := js.FuncOf(func(this js.Value, args []js.Value) any {
+		readZipBuildOut(args[0])
+		return nil
 	})
 	disposeFn := js.FuncOf(func(this js.Value, args []js.Value) any {
 		if !closed {
@@ -574,10 +617,14 @@ func main() {
 
 	obj := js.Global().Get("Object").New()
 	obj.Set("zip_build", zipBuildFn)
+	obj.Set("stage_zip_build", stageZipBuildFn)
+	obj.Set("read_zip_build_out", readZipBuildOutFn)
 	obj.Set("__dispose", disposeFn)
 	js.Global().Set("goKernels", obj)
 
 	<-done
 	zipBuildFn.Release()
+	stageZipBuildFn.Release()
+	readZipBuildOutFn.Release()
 	disposeFn.Release()
 }
